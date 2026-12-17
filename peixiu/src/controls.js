@@ -173,17 +173,17 @@ function displayPop(){
   const cardSlot=(id,idx,len,zone)=>{
    const c=byId.get(id);if(!c)return '';
    const badge=zone==='top'?`顶 ${idx+1}`:`底 ${idx+1}`;
-   return `<div class="stargaze-item"><span class="sg-rank ${zone}">${badge}</span>${cardView(c,-1)}<div class="sg-ops">
+   return `<div class="stargaze-item" data-sg-id="${id}" data-sg-zone="${zone}" data-sg-idx="${idx}" title="按住拖动可自由排序或跨区放入牌堆顶/底"><span class="sg-rank ${zone}">${badge}</span>${cardView(c,-1)}<div class="sg-ops">
     <button type="button" class="btn sg-btn" data-c="star-move" data-i="${id}" data-dir="left" ${idx===0?'disabled':''} title="左移">←</button>
     <button type="button" class="btn sg-btn ${zone==='top'?'':'teal'}" data-c="star-move" data-i="${id}" data-dir="${zone==='top'?'bot':'top'}" title="${zone==='top'?'移至牌堆底':'移至牌堆顶'}">${zone==='top'?'堆底↓':'堆顶↑'}</button>
     <button type="button" class="btn sg-btn" data-c="star-move" data-i="${id}" data-dir="right" ${idx===len-1?'disabled':''} title="右移">→</button>
    </div></div>`
   };
-  const topHtml=x.topIds.length?x.topIds.map((id,i)=>cardSlot(id,i,x.topIds.length,'top')).join(''):'<p class="sg-empty">（暂未放置牌堆顶牌）</p>';
-  const botHtml=x.botIds.length?x.botIds.map((id,i)=>cardSlot(id,i,x.botIds.length,'bot')).join(''):'<p class="sg-empty">（暂未放置牌堆底牌）</p>';
-  modal('琅琊 · 观星排布（顶 '+(x.topIds.length+x.botIds.length)+' 牌）',`<p class="sg-tip">自由调整顺序或移至牌堆底：<strong>牌堆顶最左侧</strong>最先被摸牌摸出；<strong>牌堆底最左侧</strong>最先被裴秀【茂著】/城池摸牌从堆底摸出。</p>
-   <div class="stargaze-zone"><h4>牌堆顶（先摸在左 · ${x.topIds.length} 张）</h4><div class="stargaze-row">${topHtml}</div></div>
-   <div class="stargaze-zone bot"><h4>牌堆底（堆底先取在左 · ${x.botIds.length} 张）</h4><div class="stargaze-row">${botHtml}</div></div>
+  const topHtml=x.topIds.length?x.topIds.map((id,i)=>cardSlot(id,i,x.topIds.length,'top')).join(''):'<p class="sg-empty">（拖动卡牌到此处放入牌堆顶）</p>';
+  const botHtml=x.botIds.length?x.botIds.map((id,i)=>cardSlot(id,i,x.botIds.length,'bot')).join(''):'<p class="sg-empty">（拖动卡牌到此处放入牌堆底）</p>';
+  modal('琅琊 · 观星排布（顶 '+(x.topIds.length+x.botIds.length)+' 牌）',`<p class="sg-tip"><strong>直接拖动卡牌</strong>即可在「牌堆顶 / 牌堆底」之间或行内自由排序（亦可用下方按钮微调）。<strong>牌堆顶最左侧</strong>最先被摸牌摸出；<strong>牌堆底最左侧</strong>最先被【茂著】/城池摸牌从堆底摸出。</p>
+   <div class="stargaze-zone" data-sg-zone="top"><h4>牌堆顶（先摸在左 · ${x.topIds.length} 张）</h4><div class="stargaze-row" data-sg-zone="top">${topHtml}</div></div>
+   <div class="stargaze-zone bot" data-sg-zone="bot"><h4>牌堆底（堆底先取在左 · ${x.botIds.length} 张）</h4><div class="stargaze-row" data-sg-zone="bot">${botHtml}</div></div>
    <div class="buttons">${btn('confirm',`确认摆放（顶 ${x.topIds.length} · 底 ${x.botIds.length}）`,'primary')}</div>`,true);
  }
  if(g.phase==='mianzhu'){
@@ -800,6 +800,108 @@ if(hasDom){
  window.addEventListener('pointercancel',endDrag);
  window.addEventListener('blur',cancelGesture);
  window.addEventListener('resize',cancelGesture);
+
+ /* ===== 琅琊 · 观星直接拖动排序（支持行内任意调序 & 牌堆顶/底跨区拖放，兼容鼠键与触屏） ===== */
+ let sgDrag=null;
+ function sgCleanup(){
+  if(!sgDrag)return;
+  sgDrag.el?.classList.remove('sg-dragging');
+  sgDrag.ghost?.remove();
+  sgDrag.bar?.remove();
+  sheet.querySelectorAll('.stargaze-zone.sg-over').forEach(z=>z.classList.remove('sg-over'));
+  sgDrag=null;
+ }
+ function sgLocateDrop(cx,cy){
+  const zones=[...sheet.querySelectorAll('.stargaze-zone[data-sg-zone]')];
+  if(!zones.length)return null;
+  let bestZone=zones[0],bestDist=Infinity;
+  for(const z of zones){
+   const r=z.getBoundingClientRect();
+   const dy=cy<r.top?r.top-cy:cy>r.bottom?cy-r.bottom:0;
+   const dx=cx<r.left?r.left-cx:cx>r.right?cx-r.right:0;
+   const d=dy*2+dx;
+   if(d<bestDist){bestDist=d;bestZone=z}
+  }
+  const zone=bestZone.dataset.sgZone;
+  const row=bestZone.querySelector('.stargaze-row');
+  const sibs=[...row.querySelectorAll('.stargaze-item:not(.sg-dragging)')];
+  if(!sibs.length){
+   const rr=row.getBoundingClientRect();
+   return {zone,zoneEl:bestZone,index:0,barX:rr.left+rr.width/2,barY:rr.top+8,barH:Math.max(48,rr.height-16)};
+  }
+  // 找到垂直距离最近的一行（兼容窄屏换行），再按水平中心决定插入位置
+  const rects=sibs.map((el,i)=>({el,i,r:el.getBoundingClientRect()}));
+  let minRowDy=Infinity;
+  for(const it of rects){const dy=Math.abs(cy-(it.r.top+it.r.height/2));if(dy<minRowDy)minRowDy=dy}
+  const sameRow=rects.filter(it=>Math.abs(cy-(it.r.top+it.r.height/2))<=minRowDy+42);
+  let insertIdx=sameRow[sameRow.length-1].i+1;
+  let ref=sameRow[sameRow.length-1].r,atEnd=true;
+  for(const it of sameRow){
+   if(cx<it.r.left+it.r.width/2){insertIdx=it.i;ref=it.r;atEnd=false;break}
+  }
+  const barX=atEnd?ref.right+5:ref.left-5;
+  return {zone,zoneEl:bestZone,index:insertIdx,barX,barY:ref.top+4,barH:ref.height-8};
+ }
+ sheet.addEventListener('pointerdown',e=>{
+  if(g.phase!=='stargaze'||e.isPrimary===false||e.button!==0)return;
+  if(e.target.closest('button'))return;
+  const item=e.target.closest('.stargaze-item[data-sg-id]');
+  if(!item)return;
+  const r=item.getBoundingClientRect();
+  sgDrag={
+   id:Number(item.dataset.sgId),el:item,pid:e.pointerId,
+   x0:e.clientX,y0:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,w:r.width,h:r.height,
+   active:false,ghost:null,bar:null,drop:null
+  };
+  try{item.setPointerCapture(e.pointerId)}catch{}
+ });
+ window.addEventListener('pointermove',e=>{
+  const st=sgDrag;if(!st||e.pointerId!==st.pid||g.phase!=='stargaze')return;
+  const dx=e.clientX-st.x0,dy=e.clientY-st.y0;
+  if(!st.active){
+   if(Math.hypot(dx,dy)<5)return;
+   st.active=true;
+   const cardEl=st.el.querySelector('.card');
+   const gh=document.createElement('div');
+   gh.className='sg-drag-ghost';
+   gh.style.width=st.w+'px';
+   gh.innerHTML=cardEl?cardEl.outerHTML:st.el.innerHTML;
+   sheet.appendChild(gh);
+   const bar=document.createElement('div');
+   bar.className='sg-insert-bar';
+   sheet.appendChild(bar);
+   st.ghost=gh;st.bar=bar;
+   st.el.classList.add('sg-dragging');
+   sfx('pick');
+  }
+  if(e.cancelable)e.preventDefault();
+  st.ghost.style.left=(e.clientX-st.ox)+'px';
+  st.ghost.style.top=(e.clientY-st.oy)+'px';
+  st.ghost.style.transform='scale(1.05) rotate('+Math.max(-8,Math.min(8,dx*.04))+'deg)';
+  const drop=sgLocateDrop(e.clientX,e.clientY);
+  st.drop=drop;
+  sheet.querySelectorAll('.stargaze-zone.sg-over').forEach(z=>{if(z!==drop?.zoneEl)z.classList.remove('sg-over')});
+  if(drop){
+   drop.zoneEl.classList.add('sg-over');
+   st.bar.style.left=drop.barX+'px';
+   st.bar.style.top=drop.barY+'px';
+   st.bar.style.height=drop.barH+'px';
+   st.bar.style.display='block';
+  }else st.bar.style.display='none';
+ });
+ const sgEnd=e=>{
+  const st=sgDrag;if(!st||e.pointerId!==st.pid)return;
+  const ok=e.type==='pointerup'&&st.active&&st.drop&&g.phase==='stargaze';
+  const id=st.id,drop=st.drop;
+  sgCleanup();
+  if(ok){
+   D.act(g,'star-place',[],{id,zone:drop.zone,index:drop.index});
+   sfx('pick');save();render(true);
+  }
+ };
+ window.addEventListener('pointerup',sgEnd);
+ window.addEventListener('pointercancel',sgEnd);
+ sheet.addEventListener('dragstart',e=>{if(g.phase==='stargaze')e.preventDefault()});
  document.addEventListener('keydown',e=>{
   if(!dragState?.active)return;
   e.preventDefault();e.stopImmediatePropagation();

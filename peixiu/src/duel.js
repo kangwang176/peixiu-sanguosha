@@ -1249,6 +1249,17 @@ const Duel=(()=>{
   if(cards.some(x=>!x)||new Set(ids).size!==ids.length)return;
   if(g.phase==='stargaze'){
    const x=g.pending;
+   if(cmd==='star-place'){
+    const {id,zone,index}=opts;
+    if(!['top','bot'].includes(zone))return;
+    const inTop=x.topIds.indexOf(id),inBot=x.botIds.indexOf(id);
+    if(inTop<0&&inBot<0)return;
+    if(inTop>=0)x.topIds.splice(inTop,1);else x.botIds.splice(inBot,1);
+    const target=zone==='top'?x.topIds:x.botIds;
+    const pos=Math.max(0,Math.min(target.length,Number.isInteger(index)?index:target.length));
+    target.splice(pos,0,id);
+    return
+   }
    if(cmd==='star-move'){
     const {id,to}=opts;
     let inTop=x.topIds.indexOf(id),inBot=x.botIds.indexOf(id);

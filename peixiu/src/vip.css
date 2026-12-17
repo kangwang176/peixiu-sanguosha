@@ -1925,10 +1925,15 @@ html.mob-port #mine .skin-shirt,html.mob-land #mine .skin-shirt{
  margin:8px 0 12px;padding:10px 12px 12px;border-radius:6px;
  background:linear-gradient(180deg,rgba(12,26,34,.82),rgba(7,15,20,.92));
  border:1px solid #c9a35b88;box-shadow:inset 0 1px 0 #fff2c422,0 4px 14px #0008;
+ transition:border-color .14s ease,box-shadow .14s ease;
 }
 .stargaze-zone.bot{
  background:linear-gradient(180deg,rgba(24,18,12,.82),rgba(14,10,7,.92));
  border-color:#9a7b4c88;
+}
+.stargaze-zone.sg-over{
+ border-color:#ffe592;
+ box-shadow:inset 0 0 22px rgba(255,212,102,.18),0 0 18px rgba(255,206,92,.32);
 }
 .stargaze-zone h4{
  margin:0 0 8px;font:700 13px/1.2 var(--song);letter-spacing:.08em;color:#f7d989;
@@ -1945,6 +1950,32 @@ html.mob-port #mine .skin-shirt,html.mob-land #mine .skin-shirt{
  padding:6px 6px 7px;border-radius:5px;
  background:rgba(5,12,17,.68);border:1px solid #b5925466;
  --ch:114px;--cw:calc(var(--ch) * var(--face-r));
+ cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
+ transition:transform .14s ease,border-color .14s ease,opacity .14s ease,box-shadow .14s ease;
+}
+.stargaze-item:hover{
+ border-color:#f0cc7a;box-shadow:0 4px 12px rgba(0,0,0,.55),0 0 10px rgba(242,202,110,.22);
+ transform:translateY(-2px);
+}
+.stargaze-item:active{cursor:grabbing}
+.stargaze-item.sg-dragging{
+ opacity:.30;transform:none;border:1.5px dashed #ffe28c;
+ background:rgba(255,218,120,.08);box-shadow:none;
+}
+.sg-drag-ghost{
+ position:fixed;z-index:9999;pointer-events:none;
+ display:flex;justify-content:center;align-items:center;
+ padding:5px;border-radius:6px;
+ background:rgba(10,20,28,.88);border:1.5px solid #ffe494;
+ box-shadow:0 14px 32px rgba(0,0,0,.78),0 0 20px rgba(255,212,102,.48);
+ --ch:118px;--cw:calc(var(--ch) * var(--face-r));
+}
+.sg-drag-ghost .card{margin:0;pointer-events:none}
+.sg-insert-bar{
+ position:fixed;z-index:9998;pointer-events:none;display:none;
+ width:4px;margin-left:-2px;border-radius:3px;
+ background:linear-gradient(180deg,#fff7cf,#f5bd48,#fff7cf);
+ box-shadow:0 0 12px rgba(255,214,96,.95),0 0 4px #fff;
 }
 .stargaze-item .card{pointer-events:none;margin:0;flex:none}
 .sg-rank{
