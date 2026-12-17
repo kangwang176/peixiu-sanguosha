@@ -72,9 +72,10 @@ function checkState(u){
  if(!Array.isArray(u.pool)||!Array.isArray(u.journal)||!u.pool.length||!u.pool.every(skill)||u.buff&&!skill(u.buff)||!u.journal.every(x=>uint(x.r)&&typeof x.msg==='string'&&/^[a-z]*$/.test(x.t)))return false;
  if(u.phase==='pair'&&(!['play','answer','borrow'].includes(u.pairFrom)||!D.canPair({...u,phase:u.pairFrom})))return false;
  const phase=u.phase==='pair'?u.pairFrom:u.phase,x=u.pending;
- if(['play','exchange','choice','discard'].includes(phase)&&u.turn||phase==='ai'&&!u.turn)return false;
- if(['play','exchange','choice','discard','ai','end'].includes(phase)&&u.table.length)return false;
- if(['answer','borrow','counter','target','axe','ice','show','fire','harvest'].includes(phase)&&(!x||!Object.hasOwn(info,x.t)))return false;
+ if(['play','exchange','choice','discard','stargaze','mianzhu','skillpick'].includes(phase)&&u.turn||phase==='ai'&&!u.turn)return false;
+ if(['play','exchange','choice','discard','stargaze','mianzhu','skillpick','ai','end'].includes(phase)&&u.table.length)return false;
+ if(['answer','borrow','counter','axe','ice','show','fire','harvest'].includes(phase)&&(!x||!Object.hasOwn(info,x.t)))return false;
+ if(phase==='target'&&(!x||(!Object.hasOwn(info,x.t)&&!['居巢','临邛'].includes(x.t))))return false;
  if(phase==='jinlan'&&!validJinlan(u))return false;
  if(x?.counters&&(!Array.isArray(x.counters)||x.counters.length>u.table.length||!x.counters.every((c,i)=>side(c.p)&&u.table.at(-1-i).t==='无懈可击')))return false;
  if(x?.remaining&&(!side(x.target)||!Array.isArray(x.remaining)||!x.remaining.every(side)))return false;
@@ -86,6 +87,28 @@ function checkState(u){
  if(phase==='fire'&&(!Object.hasOwn(suit,x.s)||!u.hand[0].some(c=>c.s===x.s)))return false;
  switch(phase){
   case 'choice':return u.offers.length>0&&u.offers.length<=3&&u.offers.every(skill);
+  case 'stargaze':{
+   if(x?.t!=='琅琊'||!Array.isArray(x.topIds)||!Array.isArray(x.botIds))return false;
+   const all=[...x.topIds,...x.botIds],n=all.length;
+   if(!n||n>5||n>u.pile.length||new Set(all).size!==n)return false;
+   const topSet=new Set(u.pile.slice(u.pile.length-n).map(c=>c.id));
+   return all.every(id=>topSet.has(id))
+  }
+  case 'mianzhu':{
+   if(x?.t!=='绵竹'||!Array.isArray(x.cardIds)||!Array.isArray(x.pickIds))return false;
+   const n=x.cardIds.length;
+   if(!n||n>3||n>u.pile.length)return false;
+   const topIds=u.pile.slice(u.pile.length-n).reverse().map(c=>c.id);
+   if(!x.cardIds.every((id,i)=>id===topIds[i]))return false;
+   const seen=new Set();
+   for(const id of x.pickIds){
+    if(!x.cardIds.includes(id))return false;
+    const bk=D.bigKind(u.pile.find(c=>c.id===id));
+    if(seen.has(bk))return false;seen.add(bk)
+   }
+   return true
+  }
+  case 'skillpick':return !!x&&Object.hasOwn(talents,x.t)&&['confirm','target','board','cards'].includes(x.mode);
   case 'answer':return ['闪','杀'].includes(x.need)&&uint(x.n)&&x.n>0;
   case 'borrow':return !!u.turn&&x.t==='借刀杀人'&&!!u.equip[0].武器;
   case 'target':return !!D.board(u,1).length;

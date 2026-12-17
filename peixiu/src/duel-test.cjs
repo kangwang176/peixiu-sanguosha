@@ -245,17 +245,18 @@ test('弃牌、选技、士兵行动与弃牌、临时技能到期',()=>{
   const p=start();p.buff={name:'陈留',key:'陈留',used:false};act(p,'end');
   expectPhase(p,'choice');assert.equal(p.hand[0].length,6);assert.equal(p.buff,null);
 });
-test('主动技、黑牌转化与士兵回合护卫',()=>{
+test('回合末获技即时、回合末选发、祁县主动与士兵回合护卫',()=>{
   const g=setup(['闪'],[]);
-  g.buff={name:'北海',key:'北海',used:false};
-  assert.ok(D.able(g));act(g,'active');assert.equal(g.hand[0].length,4);unchanged(g,'active');
-  const x=setup(['U闪','D酒'],[]);x.buff={name:'凉州',key:'凉州',used:false};
-  unchanged(x,'confirm',[x.hand[0][0].id],{convert:true});
-  card(x,'D酒',{convert:true});assert.equal(x.hp[1],3);assert.equal(x.slash,1);
+  g.pool=[{name:'北海',key:'北海'}];act(g,'end');expectPhase(g,'choice');
+  act(g,'choose',[],{index:0});expectPhase(g,'ai');assert.equal(g.hand[0].length,4);
+  const x=setup(['U闪','D酒'],[]);x.pool=[{name:'凉州',key:'凉州'}];
+  act(x,'end');expectPhase(x,'choice');act(x,'choose',[],{index:0});expectPhase(x,'skillpick');
+  unchanged(x,'confirm',[x.hand[0][0].id]);
+  act(x,'confirm',[x.hand[0][1].id],{walk:false});expectPhase(x,'ai');assert.equal(x.hp[1],3);
   assert.ok(x.buff.used);
   const y=soldier([],['杀','万箭齐发']);
-  y.buff={name:'秦州',key:'秦州',used:false};tick(y);expectPhase(y,'ai');
-  assert.ok(y.buff.used);tick(y);expectPhase(y,'answer');act(y,'pass');assert.equal(y.hp[0],3);
+  y.qinzhou=true;y.buff={name:'秦州',key:'秦州',used:true};tick(y);expectPhase(y,'ai');
+  assert.ok(!y.qinzhou);tick(y);expectPhase(y,'answer');act(y,'pass');assert.equal(y.hp[0],3);
 });
 test('兖州每回合首次回复后摸牌，对手回合自救后触发且随后重置',()=>{
   const x=soldier(['桃','桃'],['杀']);
@@ -284,17 +285,49 @@ for(let i=1;i<=games;i++){
       switch(g.phase){
         case 'play':{
           if(!g.swapped&&hand.length&&(!legal.length||!rand(5))){act(g,'exchange');break}
-          if(D.able(g)&&rand(5)){
-            if(g.buff.key!=='凉州'){act(g,'active');break}
-            const valid=hand.filter(c=>!D.reason(g,c,true));
-            if(valid.length){act(g,'confirm',[choose(valid).id],{convert:true});break}
-          }
+          if(D.able(g)&&rand(5)){act(g,'active');break}
           if(!legal.length||!rand(14)||g.played>=40){act(g,'end');break}
           // 参考图可进入无法收齐剩余城市的状态。无解时仍从所有合法手牌中选牌。
           const preferred=T.solve(D.map(g),g.pos,g.mask)?.[0];
           const guided=preferred?legal.filter(c=>c.s===preferred):[];
           act(g,'confirm',[choose(guided.length&&rand(3)?guided:legal).id],{walk:rand(12)?(rand(2)?'ask':true):false});
           break;
+        }
+        case 'stargaze':{
+          const x=g.pending;
+          if(x.topIds.length>1&&rand(2))act(g,'star-move',[],{id:x.topIds[0],to:'bot'});
+          act(g,'confirm');break;
+        }
+        case 'mianzhu':act(g,rand(4)?'confirm':'pass');break;
+        case 'skillpick':{
+          const x=g.pending;
+          if(x.t==='祁县'){
+            const eqs=[...g.hand[0],...Object.values(g.equip[0])].filter(c=>!D.reason(g,c));
+            const pickC=eqs.length?choose(eqs):null;
+            if(pickC&&D.qixianCan(g,pickC,'sha')&&rand(2))act(g,'skill-sha',[pickC.id]);
+            else if(pickC&&D.qixianCan(g,pickC,'dismantle'))act(g,'skill-dismantle',[pickC.id]);
+            else act(g,'cancel');
+            break;
+          }
+          if(x.mode==='board'){
+            const opts=D.moveOptions(g);
+            if(opts.length&&rand(3))act(g,'choose',[],{index:rand(opts.length)});else act(g,'pass');
+            break;
+          }
+          if(x.mode==='target'){
+            if(x.t==='东海'){act(g,'choose',[],{index:rand(2)});break}
+            if(!rand(3)){act(g,'pass');break}
+            if(x.t==='天水'){act(g,'choose',[],{index:g.hand[1].length?1:0});break}
+            if(x.t==='临邛'){act(g,'choose',[],{index:g.hand[1].length||D.board(g,1).length?1:0});break}
+            act(g,'choose',[],{index:rand(2)});break;
+          }
+          if(x.mode==='cards'){
+            const pool=(x.allowEquip?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0]).filter(c=>!D.reason(g,c));
+            if(pool.length>=x.min&&rand(3))act(g,'confirm',pool.slice(0,Math.min(x.max,Math.max(x.min,1))).map(c=>c.id));
+            else act(g,x.sub?'cancel':'pass');
+            break;
+          }
+          act(g,rand(3)?'confirm':'pass');break;
         }
         case 'jinlan':act(g,rand(5)?'confirm':'pass');break;
         case 'exchange':{

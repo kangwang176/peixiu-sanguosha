@@ -241,50 +241,38 @@ test('先手首轮摸两张，茂著补色独立，士兵和第二轮各摸两�
  tick(a);phase(a,'play');assert.equal(a.round,2);
  assert.deepEqual(names(a.hand[0].slice(4)),['桃','酒'])
 });
-test('南涪、句町先支付体力，再自救和尽览，恢复断点后只结算一次',()=>{
+test('南涪、句町在回合结束选发：先支付体力，再自救和尽览，恢复断点后只结算一次',()=>{
  for(const key of ['南涪','句町'])for(const card of ['U桃','U酒']){
-  let g=grant(setup([card],[],['桃','闪','杀']),key);g.hp[0]=1;
-  act(g,'active');phase(g,'rescue');assert.equal(g.hp.join(),'0,4');
+  let g=setup([card],[],['桃','闪','杀']);g.hp[0]=1;g.pool=[{name:key,key}];
+  act(g,'end');phase(g,'choice');pick(g,0);phase(g,'skillpick');
+  act(g,'confirm');phase(g,'rescue');assert.equal(g.hp.join(),'0,4');
   assert.equal(g.lossSkill,key);assert.equal(g.hand[0].length,1);assert.ok(g.buff.used);
   const dead=reload(g);pass(dead);phase(dead,'end');assert.equal(dead.won,1);
   assert.equal(dead.hp[1],4);assert.equal(dead.hand[0].length,1);assert.ok(!dead.lossSkill);
   g=reload(g);use(g,card,{walk:'ask'});phase(g,'jinlan');
   assert.equal(g.pending.resume.kind,'afterDamage');assert.equal(g.lossSkill,key);
   assert.equal(g.hp.join(),'1,4');assert.equal(g.hand[0].length,0);
-  const walked=reload(g);act(walked,'confirm');phase(walked,'play');assert.equal(walked.steps,1);
+  const walked=reload(g);act(walked,'confirm');phase(walked,'ai');assert.equal(walked.steps,1);
   assert.equal(walked.hp[1],key==='南涪'?3:4);assert.ok(!walked.lossSkill);
-  g=reload(g);pass(g);phase(g,'play');assert.ok(!g.lossSkill);assert.equal(g.steps,0);
+  g=reload(g);pass(g);phase(g,'ai');assert.ok(!g.lossSkill);assert.equal(g.steps,0);
   assert.equal(g.hp.join(),key==='南涪'?'1,3':'1,4');
   assert.deepEqual(names(g.hand[0]),key==='南涪'?[]:['桃','闪','杀']);
-  const before=JSON.stringify(g);act(g,'active');assert.equal(JSON.stringify(g),before)
  }
 });
-test('南涪酒杀消耗酒效，火杀传导可再次自救且不重复出杀',()=>{
- let g=grant(setup(['酒','U桃','L桃'],[],[],{gear:[['朱雀羽扇'],[]]}),'南涪');
- g.hp[0]=2;g.chain=[true,true];use(g,'酒');act(g,'active');phase(g,'rescue');
- assert.equal(g.hp.join(),'-1,2');assert.ok(!g.drunk&&!g.lossSkill&&!g.chain.some(Boolean));
- use(g,'U桃',{walk:'ask'});phase(g,'jinlan');g=reload(g);pass(g);
- phase(g,'rescue');assert.equal(g.hp[0],0);use(g,'L桃');phase(g,'play');
- assert.equal(g.hp.join(),'1,2');assert.equal(g.hand[0].length,0)
-});
-test('襄阳只移动合法牌，原主白银狮子离场回复，双方装备不被覆盖',()=>{
+test('襄阳在回合结束列出所有合法场上牌由玩家选择，原主白银狮子离场回复',()=>{
  for(const p of [0,1]){
   const gear=[['青釭剑'],['丈八蛇矛']];gear[p].push('白银狮子');
-  const g=grant(setup([],[],[],{gear,judge:[['闪电'],['闪电']]}),'襄阳');g.hp=[2,2];
-  const lion=g.equip[p].防具;assert.ok(D.able(g));act(g,'active');
+  const g=setup([],[],[],{gear,judge:[['闪电'],['闪电']]});g.hp=[2,2];g.pool=[{name:'襄阳',key:'襄阳'}];
+  const lion=g.equip[p].防具;act(g,'end');pick(g,0);phase(g,'skillpick');
+  assert.equal(D.moveOptions(g).length,1);pick(g,0);phase(g,'ai');
   assert.equal(g.equip[1-p].防具,lion);assert.ok(!g.equip[p].防具);
   assert.equal(g.hp[p],3);assert.equal(g.hp[1-p],2);assert.equal(g.bin.length,0);
   assert.equal(g.equip[0].武器.t,'青釭剑');assert.equal(g.equip[1].武器.t,'丈八蛇矛');
   assert.ok(g.judge.every(j=>j.length===1))
  }
- for(const p of [0,1]){
-  const judge=[['闪电'],['闪电']];judge[p].unshift('兵粮寸断');
-  const g=grant(setup([],[],[],{judge}),'襄阳');act(g,'active');
-  assert.deepEqual(names(g.judge[p]),['闪电']);assert.deepEqual(names(g.judge[1-p]),['闪电','兵粮寸断'])
- }
  for(const opts of [{},{gear:[['青釭剑'],['丈八蛇矛']],judge:[['闪电'],['闪电']]}]){
-  const g=grant(setup([],[],[],opts),'襄阳'),before=JSON.stringify(g);
-  assert.ok(!D.able(g));act(g,'active');assert.equal(JSON.stringify(g),before)
+  const g=setup([],[],[],opts);g.pool=[{name:'襄阳',key:'襄阳'}];
+  act(g,'end');pick(g,0);phase(g,'ai')
  }
 });
 test('邯郸五谷先完成双方选牌，只回收原牌一次，第二次正常弃置',()=>{
@@ -313,22 +301,39 @@ test('邯郸反制、借刀与嵌套尽览不会误取无懈、杀或丈八子�
  const b=grant(setup(['决斗'],['杀']),'邯郸');use(b,'决斗');pass(b);
  assert.deepEqual(names(b.hand[0]),[]);assert.ok(!b.usedTurn.邯郸)
 });
-test('广陵两张子牌保留到五谷及无懈结算结束，旧档仍能选牌',()=>{
- let g=grant(setup(['杀','雷杀',wx],[wx],['桃','闪']),'广陵');
- act(g,'active');phase(g,'counter');assert.equal(D.harvestBase(g),2);
+test('广陵回合结束自选两牌当五谷，两张子牌保留到五谷及无懈结算结束',()=>{
+ let g=setup(['杀','雷杀',wx],[wx],['桃','闪']);g.pool=[{name:'广陵',key:'广陵'}];
+ act(g,'end');pick(g,0);phase(g,'skillpick');
+ act(g,'confirm',[g.hand[0][0].id,g.hand[0][1].id]);phase(g,'counter');assert.equal(D.harvestBase(g),2);
  assert.deepEqual(names(g.table),['杀','雷杀','桃','闪',wx]);assert.equal(g.bin.length,0);
  g=reload(g);use(g,wx);phase(g,'harvest');assert.equal(D.harvestBase(g),2);
  assert.deepEqual(names(g.table),['杀','雷杀','桃','闪']);assert.deepEqual(names(g.bin),[wx,wx]);
- const old=reload(g);delete old.pending.base;old.bin.push(old.table.splice(1,1)[0]);
- assert.equal(D.harvestBase(old),1);pick(old,0);assert.deepEqual(names(old.hand[0]),['桃']);
- g=reload(g);pick(g,1);phase(g,'play');assert.deepEqual(names(g.hand[0]),['闪']);
+ g=reload(g);pick(g,1);phase(g,'ai');assert.deepEqual(names(g.hand[0]),['闪']);
  assert.deepEqual(names(g.hand[1]),['桃']);assert.deepEqual(names(g.bin),[wx,wx,'杀','雷杀']);
- for(const left of [0,1]){
-  const x=grant(setup(['杀','雷杀'],[],['桃']),'广陵');
-  x.hand[1].push(...x.pile.splice(0,x.pile.length-left));act(x,'active');phase(x,'play');
-  assert.deepEqual(names(x.bin),['杀','雷杀']);assert.deepEqual(names(x.hand[0]),left?['桃']:[]);
-  assert.ok(!x.journal.some(j=>j.msg.includes('洗回')))
- }
+});
+test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装备重铸视为杀或拆桥，绵竹结束阶段自选类别',()=>{
+ let g=setup([],['闪'],['桃','杀','无中生有','酒','闪']);g.pool=[{name:'琅琊',key:'琅琊'}];
+ act(g,'end');pick(g,0);phase(g,'stargaze');
+ const initTop=g.pending.topIds.slice();
+ act(g,'star-move',[],{id:initTop[0],to:'bot'});
+ act(g,'star-move',[],{id:initTop[1],to:'right'});
+ g=reload(g);act(g,'confirm');phase(g,'ai');
+ assert.equal(g.pile[0].id,initTop[0],'首张置底牌应在牌堆最底');
+ assert.equal(g.pile.at(-1).id,initTop[2],'牌堆顶最左侧应在牌堆最顶');
+ // 祁县：自选装备牌 + 视为【过河拆桥】或【杀】
+ let q=grant(setup(['青釭剑'],['闪'],['桃'],{gear:[['白银狮子'],['八卦阵']]}),'祁县');
+ assert.ok(D.able(q));act(q,'active');phase(q,'skillpick');
+ const lion=q.equip[0].防具;
+ act(q,'skill-dismantle',[lion.id]);phase(q,'target');
+ pick(q,q.equip[1].防具.id);phase(q,'play');
+ assert.ok(!q.equip[0].防具&&!q.equip[1].防具&&q.usedTurn.祁县);
+ // 绵竹：结束阶段观顶三牌自选同类别牌
+ let m=grant(setup([],[],['桃','杀','八卦阵']),'绵竹');
+ act(m,'end');phase(m,'mianzhu');
+ assert.equal(m.pending.cardIds.length,3);
+ act(m,'mianzhu-toggle',[],{id:m.pending.cardIds[1]});
+ m=reload(m);act(m,'confirm');phase(m,'choice');
+ assert.deepEqual(names(m.hand[0]),['八卦阵','杀']);
 });
 test('防具使杀无效时不触发贯石斧、青龙或敦煌，八卦阵红判仍视为闪',()=>{
  for(const armor of ['藤甲','仁王盾']){

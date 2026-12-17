@@ -37,8 +37,8 @@ const peixiuOfficial={
 };
 const fmtSkill=s=>esc(s).replace(/♠\/♥\/♣\/♦/g,`${sts('R')}/${sts('L')}/${sts('D')}/${sts('U')}`);
 const shiftWord={U:'向上',D:'向下',L:'向左',R:'向右'};
-const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑'};
-const ownCards=()=>g.phase==='exchange'?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
+const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',stargaze:'琅琊 · 观星',mianzhu:'绵竹 · 观顶',skillpick:'技能发动',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑'};
+const ownCards=()=>(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
 const selectedCards=()=>ownCards().filter(c=>selected.includes(c.id));
 const first=()=>selectedCards()[0];
 const previewCard=()=>{
@@ -140,11 +140,11 @@ function spawnCityFx(pos,text){
  const tile=$('atlas')?.querySelector(`.tile[data-pos="${pos+1}"]`);
  if(tile)spawnFloat(tile,text,'city');
 }
-const instantSkills=new Set(['冀州','雁门','武乡','常山','居延','陇西','临淄','乐安','温县','幽州','北平','扶风','鄄城','琅琊','泰山']);
 const provinceSet=new Set(Terrain.maps.map(m=>m.name));
 function skillBadge(name){
  const pTag=provinceSet.has(name)?'<em class="skilltag prov">州技</em>':'';
- const kTag=talents[name]?.[1]?'<em class="skilltag act">主动</em>':instantSkills.has(name)?'<em class="skilltag inst">即时</em>':'<em class="skilltag pass">被动</em>';
+ const tm=D.skillTiming(name);
+ const kTag=tm==='active'?'<em class="skilltag act">每回合主动</em>':tm==='instant'?'<em class="skilltag inst">获技即时</em>':tm==='acquire'?'<em class="skilltag endt">回合末选发</em>':'<em class="skilltag pass">持续生效</em>';
  return pTag+kTag;
 }
 function showCityTip(btnEl){
@@ -336,7 +336,8 @@ function restore(q=initialSpec(),slot=readSlot()){
    g=u;sound=!!cache.sound;folded=!!cache.folded;hint=!!cache.hint;if(cache.sortMode==='type'||cache.sortMode==='suit')sortMode=cache.sortMode;roundHistory=(Array.isArray(cache.roundHistory)?cache.roundHistory:[]).filter(c=>publicView(c,u)).slice(-4);
    resetUI();plan=cache.plan!==false;if(hasDom&&typeof cache.walkAsk==='boolean')walkAsk=cache.walkAsk;convert=!!cache.convert&&g.buff?.key==='凉州'&&D.able(g);
    const ids=cache.selected;
-   if(Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.length<=({pair:2,axe:2,exchange:160,discard:outstanding()}[g.phase]??1)&&
+   const maxSel=g.phase==='skillpick'&&g.pending?.mode==='cards'?g.pending.max:({pair:2,axe:2,exchange:160,discard:outstanding()}[g.phase]??1);
+   if(Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.length<=maxSel&&
       ids.every(id=>ownCards().some(c=>c.id===id&&!D.reason(g,c,convert))))selected=ids
   }else if(q)g=makeGame(q)
  }catch{
@@ -367,10 +368,11 @@ function renderSide(p){
  if(!p&&typeof window!=='undefined'&&window.LiveSkin?.sync)window.LiveSkin.sync();
  if(!p){
   const b=g.buff,curMap=D.map(g).name;
+  const buffActive=D.able(g)||(g.phase==='skillpick'&&g.pending?.t===b?.key);
   $('skills').innerHTML=`<div class="skillname" id="handinfo"></div><div class="skillset">
   <button data-c="mao" title="茂著：${peixiuOfficial.mao}"><i>${skIcon.lock}</i><span>茂著</span></button>
   <button data-c="jin" title="尽览：${peixiuOfficial.jin}"><i>${skIcon.map}</i><span>尽览</span></button>
-  ${b?`<button data-c="buff" class="${D.able(g)?'exchange':''} ${convert?'on':''}" title="${talents[b.key][0]}"><i>${skIcon.seal}</i><span>${b.name}</span></button>`:`<button data-c="maps" class="reserve" title="当前地图 ${curMap} · 已解锁 ${g.pool.length} 项技能 · 点击查看十六州"><i>${skIcon.seal}</i><span>${curMap}</span></button>`}
+  ${b?`<button data-c="buff" class="${buffActive?'exchange':''} ${convert||(g.phase==='skillpick'&&g.pending?.t===b.key)?'on':''}" title="${talents[b.key][0]}"><i>${skIcon.seal}</i><span>${b.name}</span></button>`:`<button data-c="maps" class="reserve" title="当前地图 ${curMap} · 已解锁 ${g.pool.length} 项技能 · 点击查看十六州"><i>${skIcon.seal}</i><span>${curMap}</span></button>`}
   <button data-c="exchange" title="采风：${peixiuOfficial.cai}" ${g.swapped||!['play','exchange'].includes(g.phase)||(!g.hand[0].length&&!Object.keys(g.equip[0]).length)?'disabled':''} class="exchange ${g.phase==='exchange'?'on':''}"><i>${skIcon.swap}</i><span>${g.swapped?'已采风':'采风'}</span></button></div>`
  }
 }
@@ -461,7 +463,7 @@ function cardView(c,idx){
  const urgent=!read&&!why&&['answer','rescue','counter','borrow','fire'].includes(g.phase);
  const type=Junzheng.kinds[t],kind=type==='防御马'?'+1马':type==='进攻马'?'−1马':type;
  const kCls=type==='基本'?'basic':type==='锦囊'?'trick':type==='延时'?'delay':type==='宝物'?'equip treasure':['武器','防具','防御马','进攻马'].includes(type)?'equip':'';
- const dropCls=!read&&['exchange','discard'].includes(g.phase)?'dropmark':'';
+ const dropCls=!read&&(['exchange','discard'].includes(g.phase)||(g.phase==='skillpick'&&g.pending?.mode==='cards'))?'dropmark':'';
  const freshCls=!read&&freshIds.has(c.id)?'fresh':'';
  const dragCls=!read&&typeof dragState!=='undefined'&&dragState?.active&&dragState.id===c.id?'dragging':'';
  const skin=typeof CardArt!=='undefined'&&CardArt.get(c);
@@ -538,7 +540,8 @@ function playerCrest(){
 function renderHand(){
  const slotHtml=(k,i,nm,cls='')=>{
   const c=g.equip[0][k],label=c?D.fmt(c)+' · '+info[c.t]:nm+'栏空';
-  const pick=c&&g.phase==='exchange',marked=pick&&selected.includes(c.id);
+  const pick=!!c&&(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip&&!D.reason(g,c)));
+  const marked=pick&&selected.includes(c.id);
   return `<button class="slot ${c?'filled':''} ${cls} ${pick?'selectable':''} ${marked?'selected':''}" data-c="${pick?'cost':'person'}" data-i="${pick?c.id:0}" ${pick?'aria-pressed="'+!!marked+'"':''} title="${label}" aria-label="${label}"><i>${marked?'✓':eqIcon[i]}</i><b>${c?c.t:nm}</b><span>${c?c.r+sts(c.s):'—'}</span></button>`
  };
  const row4=g.equip[0].宝物?`<div class="slotpair">${slotHtml('进攻马',3,'−1 马')}${slotHtml('宝物',4,'宝物','treasure')}</div>`:slotHtml('进攻马',3,'−1 马');
