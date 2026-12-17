@@ -1,0 +1,53 @@
+/* 桌面结算的临时牌面置于逻辑世界坐标中，永不参与点击和焦点顺序。 */
+#foeshow.flow-stage{position:absolute;inset:0;pointer-events:none;z-index:34;overflow:hidden}
+.flow-stage *{pointer-events:none!important}
+.flow-stage .flow-face,.flow-stage .flow-ring{
+ position:absolute;translate:-50% -50%;transform-origin:center
+}
+.flow-face{--cw:calc(var(--ch)*var(--face-r));width:var(--cw);height:var(--ch);z-index:3}
+.flow-face .card,.flow-face .fx-cardback{width:100%;height:100%;margin:0}
+.flow-face .fx-cardback{font-size:calc(var(--cw)*.4)}
+.flow-play .card,.flow-equip .card{
+ box-shadow:0 1px 0 1px #fbeabc85,0 2px 6px #1b0d03a6,0 9px 18px #0603016e
+}
+.flow-tag{
+ position:absolute;bottom:3%;left:4%;right:4%;text-align:center;
+ font:700 clamp(8px,calc(var(--cw)*.158),16px)/1.4 var(--song);overflow:hidden;
+ white-space:nowrap;color:#fff9e8;text-shadow:0 1px 1px #000,1px 0 1px #000,-1px 0 1px #000,0 -1px 1px #000;
+ background:linear-gradient(90deg,transparent,#1424378a 15%,#1f2c40c7 52%,#1424378a 85%,transparent)
+}
+.flow-face[data-player="1"] .flow-tag{color:#ffe4c7;background:linear-gradient(90deg,transparent,#612318ab 24%,#612318be 76%,transparent)}
+.flow-as{
+ position:absolute;top:41%;left:10%;right:10%;text-align:center;color:#4e2613;
+ font:900 calc(var(--cw)*.24)/1.32 var(--song);background:#fff3dfdc;border:1px solid #2b120a
+}
+#tabletop #played{transition:opacity .19s ease}
+#tabletop.flow-playing #played{opacity:0;transition:none}
+#tabletop.flow-playing .fx-banner{top:35%;z-index:17}
+.flow-ring{border-radius:3px;outline:2px solid #f12d14;box-shadow:inset 0 0 10px #ff250fbc,0 0 0 2px #ff4229cc,0 0 12px 4px #e62a12d0}
+.flow-link{position:absolute;height:2px;transform-origin:left center;z-index:1;
+ background:linear-gradient(90deg,#f1ac2982,#fee691 30%,#fffbd3 78%,#fff176);
+ box-shadow:0 0 1px #85410d,0 0 5px #ffbe20c4
+}
+#tabletop #beamlayer .beam-preview{
+ stroke:#ffda78;stroke-width:1.8;stroke-dasharray:none;filter:drop-shadow(0 0 2px #b95617);
+ animation:none;opacity:.78
+}
+html #mine.targeted .portrait,html #theirs.targeted .portrait{
+ outline:2px solid #ff3317;outline-offset:1px;
+ box-shadow:0 0 0 3px #ff4229cc,0 0 14px 5px #e62a12c4
+}
+.flow-chain{position:absolute;inset:0;display:grid;place-items:center;z-index:4}
+.flow-chain>div{position:absolute;display:flex;justify-content:center;align-items:center;filter:drop-shadow(1px 2px 2px #03080c)}
+.flow-chain i{
+ width:calc(var(--cw)*.29);height:calc(var(--cw)*.152);margin-left:calc(var(--cw)*-.047);
+ border:clamp(2px,calc(var(--cw)*.038),4px) solid #8c9299;border-top-color:#ecf6ff;border-bottom-color:#58606e;
+ border-radius:999px;box-shadow:0 0 0 1px #1d2026,inset 0 0 0 1px #2d394a
+}
+.flow-chain i:nth-child(2n){
+ width:calc(var(--cw)*.235);height:calc(var(--cw)*.075);border:0;
+ background:linear-gradient(#2f3844,#d7e8f1 33%,#8494ae 49%,#373d48);position:relative;z-index:1
+}
+@media (prefers-reduced-motion:reduce){.flow-stage{display:none}}
+html.quiet-fx .flow-stage{display:none}
+

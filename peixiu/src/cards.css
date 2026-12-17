@@ -1,0 +1,289 @@
+/* 以用户提供的 135 × 190 纸牌为基准。所有视图先定高度，再等比求宽。 */
+.suit{font:700 1em/1 "Segoe UI Symbol",Georgia,serif}
+.red{color:#c61812}
+.card{
+ --cw:calc(var(--ch)*var(--face-r));--ink-color:#24150e;
+ position:relative;isolation:isolate;flex:0 0 var(--cw);width:var(--cw);height:var(--ch);padding:0;
+ color:var(--ink-color);font:700 16px/1 var(--song);
+ border:0 solid #27160c;border-radius:calc(var(--cw)*.045);
+ background:linear-gradient(155deg,#c5b398,#f8f1e1 35%,#e6d7bb);
+ box-shadow:0 0 0 1px #130c07,0 3px 6px #000b;
+ overflow:hidden;
+ transition:transform .16s cubic-bezier(.2,.85,.3,1),margin-left .16s ease,filter .14s ease,box-shadow .16s ease;
+}
+#cards .card{touch-action:pinch-zoom;-webkit-touch-callout:none}
+.card+.card{margin-left:var(--overlap,4px)}
+.card:after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:inherit;
+ box-shadow:inset 0 0 0 1px #462d1955;
+}
+/* 图鉴 127 × 179 原格。图鉴保留印在牌上的数量，实战牌由真实花色点数和无数量的版面组成。 */
+.card:is([data-skin=builtin],.virtual){border-radius:calc(var(--cw)*.014);background:#211919}
+.card:is([data-skin=builtin],.virtual):after{box-shadow:inset 0 0 0 1px #c2b4a987}
+.card .cardart{
+ position:absolute;display:block;inset:0;pointer-events:none;
+ background-repeat:no-repeat;background-size:400% 400%;background-image:var(--ink0)
+}
+/* 覆盖图鉴的代表花色，避免同名异花色重影。两位数牌的题框自带让位。 */
+.cardart:before{
+ content:"";position:absolute;left:4.15%;top:3.55%;width:22.2%;height:25.9%;
+ background:linear-gradient(100deg,#ce9e7b 0%,#edd7c1 26%,#efe1d0 86%),#eddeca;
+ mask-image:linear-gradient(90deg,transparent,#000 15% 82%,transparent),linear-gradient(transparent,#000 5% 88%,transparent);
+ mask-composite:intersect;
+}
+/* 锦囊的牌名框紧贴角标，保留框线。兵粮寸断的原格印有两位数。 */
+.card:is(.trick,.delay) .cardart:before{clip-path:polygon(0 0,69% 0,69% 60%,100% 65%,100% 100%,0 100%)}
+.card.equip .cardart:before{clip-path:polygon(0 0,77% 0,77% 52%,100% 58%,100% 100%,0 100%)}
+.card.delay .cardart[data-face="兵粮寸断"]:before{clip-path:polygon(0 0,84% 0,84% 57%,100% 62%,100% 100%,0 100%)}
+/* 实战的插画及牌脚来自用户给出的无计数手牌。 */
+.cardart:after{
+ content:"";position:absolute;inset:0;background:var(--ink3) 66.666667% 0/400% 400% no-repeat;
+ clip-path:inset(74.8% 5.3% 4% 36%);
+ mask-image:linear-gradient(90deg,transparent 36%,#000 41% 89%,transparent 94.7%),linear-gradient(transparent 74.8%,#000 76% 93%,transparent 96%);
+ mask-composite:intersect;
+}
+.card:is(.basic,.virtual) .cardart:after{
+ background-position:0 0;clip-path:inset(38.3% 6% 4% 6%);
+ mask-image:linear-gradient(90deg,transparent 6%,#000 12% 89%,transparent 94%),linear-gradient(transparent 38.3%,#000 42% 91%,transparent 96%);
+}
+.card.basic .cardart[data-face="闪"]:after{background-position:33.333333% 0}
+/* 仅在计数所占区域叠加用户另附的无计数同图。位置按两张原图的插画对应点对齐。 */
+.card.basic .cardart:is([data-face="桃"],[data-face="酒"]):after{
+ background-image:var(--basic-sheet);background-position:0 33.333333%;
+ transform:translate(5.12%,12.29%) scale(.886,.915);transform-origin:0 0;
+ clip-path:inset(60% 1% 8% 35%);
+ mask-image:linear-gradient(90deg,transparent 40%,#000 56% 93%,transparent 98%),linear-gradient(transparent 62%,#000 73% 87%,transparent 92%);
+ filter:contrast(1.24) brightness(.84);
+}
+.card.basic .cardart[data-face="酒"]:after{
+ background-position:33.333333% 33.333333%;transform:translate(8.27%,3.07%) scale(.857,1.002);
+ mask-image:linear-gradient(90deg,transparent 57%,#000 69% 94%,transparent 99%),linear-gradient(transparent 67%,#000 77% 89%,transparent 92%);
+ filter:contrast(1.2) brightness(.8);
+}
+.skin-gallery .cardart:before,.skin-gallery .cardart:after{content:none}
+.skin-gallery .card[data-skin=builtin] .corner{display:none}
+
+.card .imported{object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+.card[data-skin=face] .imported{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.card[data-skin=face]{background:#20160f}
+.card[data-skin=name] .imported{position:absolute;bottom:3%;left:3%;width:94%;height:58%;border-radius:2px}
+.card .name,.card .kind,.card .heading,.card[data-skin=face] .corner{display:none}
+.card[data-skin=name] .name{
+ display:flex;align-items:center;justify-content:center;position:absolute;
+ left:21%;right:4%;top:2%;height:34%;
+ color:#24170f;font:700 calc(var(--cw)*.183)/1.03 var(--song);
+ text-shadow:0 0 2px #fff8de;
+}
+.card[data-skin=name] .name.n1{font-size:calc(var(--cw)*.31)}
+.card[data-skin=name] .name.n5{font-size:calc(var(--cw)*.139)}
+
+.card.virtual .kind{
+ display:block;position:absolute;bottom:5%;left:5%;padding:3% 4%;border:1px solid #6c3d24;
+ color:#452616;background:#f6edd6ef;border-radius:2px;font:700 calc(var(--cw)*.112)/1 var(--song)
+}
+
+/* 只叠加左上方的点数和花色。左侧给两位数预留一整列。 */
+.card .corner{
+ position:absolute;left:2.1%;top:4%;width:17%;z-index:3;display:flex;flex-direction:column;align-items:center;
+ font:900 calc(var(--cw)*.20)/.93 "Times New Roman",Georgia,serif;letter-spacing:-.045em;
+ color:#17100b;text-shadow:0 0 2px #ffefce,0 1px 0 #fff5da;
+ background:radial-gradient(ellipse closest-side,#fff2d9ad,transparent);
+}
+.card .corner.ten{font-size:calc(var(--cw)*.174);line-height:1.04}
+.card .corner .suit,#sheet .card .corner .suit{font-size:calc(var(--cw)*.18);line-height:1;color:inherit;letter-spacing:0}
+.card .corner.red{color:#b50e0b}
+.card[data-skin=builtin] .corner{
+ top:4.1%;left:5.2%;width:17%;color:#130d09;background:none;
+ font:500 calc(var(--cw)*.186)/.93 Arial,"Segoe UI",sans-serif;
+ font-variant-numeric:lining-nums tabular-nums;letter-spacing:0;
+ text-shadow:0 0 1px #ffedc5,0 0 3px #ffffd9;-webkit-text-stroke:calc(var(--cw)*.003) currentColor;
+}
+.card[data-skin=builtin] .corner.ten{font-size:calc(var(--cw)*.149);line-height:1.16;letter-spacing:-.025em}
+.card[data-skin=builtin] .corner.red{color:#bd1407}
+.card[data-skin=builtin] .corner .suit{transform:scaleX(1.2)}
+.card[data-skin=builtin] .corner .suit,#sheet .card[data-skin=builtin] .corner .suit{
+ font:700 calc(var(--cw)*.156)/.96 "Segoe UI Symbol",Georgia,serif;color:inherit;
+}
+.card[data-blank] .corner{display:none}
+/* 牌面交互状态：可用与不可用保持完全一致的明暗色彩，以拖放出牌限制、确认钮禁用与选框色区分 */
+.card.off{filter:none;cursor:pointer}
+.card.off:hover{filter:none;transform:translateY(-6px);z-index:8;box-shadow:inset 0 0 0 1px #e2e8f088,0 0 0 1.5px #9aa6b5cc,0 8px 16px #000000c8}
+#cards .card:not(.off){cursor:grab}
+#cards .card:not(.off):hover{
+ transform:translateY(-10px) scale(1.014);z-index:9;
+ box-shadow:inset 0 0 0 1px #fff4c9,0 0 0 1.5px #ffd269,0 10px 20px #000000d9;
+}
+
+#cards .card.sel{
+ transform:translateY(-10px) scale(1.015)!important;z-index:11;
+ border-color:#ffd770;
+ box-shadow:inset 0 0 0 2px #ffe699,0 0 0 2px #ffbf3b,0 0 16px 3px #f09518d4,0 14px 24px #000000de;
+}
+#cards .card.sel.off{
+ filter:none;
+ border-color:#b8c7d9;outline:1px solid #d5e2f0cc;outline-offset:-2px;
+ box-shadow:inset 0 0 0 1.5px #dce6f2aa,0 0 0 2px #7e8fa3,0 0 12px 2px #52647888,0 12px 22px #000000d4;
+}
+#cards .card.nope{animation:cardNope .26s ease-out}
+@keyframes cardNope{
+ 0%,100%{transform:translateX(0)}
+ 22%{transform:translateX(-5px) rotate(-1.2deg)}
+ 55%{transform:translateX(5px) rotate(1.2deg)}
+ 80%{transform:translateX(-3px)}
+}
+#cards .card.sel.dropmark{
+ border-color:#ff7e5c;
+ box-shadow:inset 0 0 0 2px #ffb899,0 0 0 2px #e64528,0 0 18px 3px #d93518c9,0 14px 24px #000000d9;
+}
+#cards .card.sel.dropmark:before{
+ content:"弃";position:absolute;right:5%;top:5%;z-index:5;
+ width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 35% 30%,#e63e22,#871409);
+ border:1.5px solid #ffd88a;color:#fff4cc;
+ font:900 12px/1 var(--song);box-shadow:0 2px 6px #000c;
+}
+#cards .card.fresh{animation:cardDeal .34s cubic-bezier(.18,.84,.28,1)}
+@keyframes cardDeal{
+ 0%{opacity:0;transform:translateY(-22px) scale(.92)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+#cards .card.urgent:not(.sel){
+ border-color:#f2b644;
+ animation:cardPrompt 1.3s ease-in-out infinite;
+}
+@keyframes cardPrompt{
+ 0%,100%{box-shadow:inset 0 0 0 1px #ffefb8,0 0 0 1px #ffbe3b99,0 3px 8px #000a}
+ 50%{box-shadow:inset 0 0 0 2px #ffe694,0 0 14px 3px #ffb326d9,0 6px 14px #000b}
+}
+#cards .card.dragging{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;transform:none!important}
+
+/* 叠放保持自然遮挡，不改变牌图或额外显示牌名。只在选中与弃牌时提示状态。 */
+#cards.lapped .card,#cards.lapped .card.sel,#cards.lapped .card:hover{z-index:auto}
+@media(hover:none){
+ #cards.lapped .card:not(.sel):hover{transform:none!important;z-index:auto}
+}
+
+#cards.dense .sel:not(.dropmark):not(:last-child):before{
+ content:"✓";position:absolute;left:25%;top:5%;z-index:4;
+ padding:1px 2px;background:#9c3219;border:1px solid #ffd88a;
+ color:#fff5bf;font:700 calc(var(--cw)*.12)/1 var(--font);border-radius:2px;
+}
+#cards.dense .card.sel.dropmark:before{left:24%;right:auto}
+#cards .card.sel.dropmark:before{
+ top:56%;right:6%;width:calc(var(--cw)*.225);height:calc(var(--cw)*.225);
+ font-size:calc(var(--cw)*.14);
+}
+
+/* 图鉴与查牌共用手牌部件。 */
+#sheet:has(.skin-gallery){width:min(96vw,1120px)}
+.skin-gallery{
+ --gallery-width:clamp(86px,8vw,116px);--ch:calc(var(--gallery-width)/var(--face-r));
+ display:grid;grid-template-columns:repeat(auto-fit,var(--gallery-width));justify-content:center;gap:12px 8px;
+}
+.skin-gallery .card+.card{margin-left:0}
+.gallery-tools{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 0 16px}
+.cat-preview{--ch:clamp(54px,10dvh,92px);--cw:calc(var(--ch)*var(--face-r))}
+.cat-preview .card:hover,.skin-gallery .card:hover{transform:none}
+
+/* 图鉴中的大图是只读的，说明和牌面分区，避免读图时碰到出牌指令。 */
+.gallery-item{display:block;border-radius:4px}
+.gallery-item .card{display:block}
+.gallery-item:not(:disabled):hover{filter:none;transform:translateY(-2px);box-shadow:0 0 0 1px #e8bc65}
+.gallery-tools small{font:14px var(--song);color:#e1c797}
+#sheet:has(.art-reader){width:min(94vw,724px)}
+.art-reader{
+ --ch:min(52dvh,410px,53vw);
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;
+ column-gap:clamp(14px,3vw,32px);align-items:center;margin:14px 2px 2px;
+}
+.art-reader>.card{grid-row:1 / 3;flex:none}
+.reader-meta{color:#d6b881;font-size:14px}
+#sheet .reader-meta h3{font:700 clamp(22px,3vw,30px)/1.3 var(--song);color:#ffe6af;margin:0 0 8px}
+#sheet .reader-meta p{border-top:1px solid #d7aa634d;padding:12px 0 4px;margin-top:10px}
+.reader-nav{display:flex;gap:7px;justify-content:center;margin-top:10px}
+#sheet .reader-nav .btn{flex:1;min-width:0;white-space:nowrap;font-size:14px;padding:8px 4px}
+#sheet .reader-nav .teal{flex:1.25}
+@media(max-width:560px) and (orientation:portrait){
+ .art-reader{--ch:min(42dvh,83vw,394px);display:flex;flex-direction:column;gap:10px}
+ .reader-meta{width:100%;text-align:center}
+ #sheet .reader-meta h3{font-size:20px;margin-bottom:4px}
+ #sheet .reader-meta p{text-align:left;margin:6px 0 0;padding:7px 0 0;line-height:1.45}
+ .reader-nav{width:100%;margin:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .art-reader{--ch:min(60dvh,42vw);margin-top:3px;gap:0 16px}
+ #sheet:has(.art-reader){padding:8px 13px}
+ #sheet .reader-meta p{margin-top:6px;font-size:13px;padding-top:6px;line-height:1.4}
+ #sheet .reader-meta h3{font-size:20px;margin-bottom:2px}
+ #sheet .reader-nav .btn{font-size:13px;padding:6px 3px}
+}
+@media(max-width:380px){
+ #sheet:has(.art-reader,.skin-gallery) .sheethead h2{font-size:17px;letter-spacing:.04em}
+}
+
+/* ===== 简图与参考图（十六州 5×5）统一保持 OL 梁州/徐州同款斜透视无缝凹格 ===== */
+.grid{grid-template:repeat(var(--rows,5),minmax(0,1fr))/repeat(var(--cols,7),minmax(0,1fr))}
+.compact .field,.reference .field{
+ transform:skewX(-8.5deg);margin:0;width:min(92%,102cqh);height:88%;justify-self:center;
+}
+.compact .grid{translate:var(--balance,0) 0}
+.reference .grid{translate:none}
+.compact .tile.rock,.reference .tile.rock{visibility:hidden}
+.compact .tile:not(.rock),.reference .tile:not(.rock){
+ outline:1px solid #8a623045;outline-offset:-.5px;
+ background:linear-gradient(155deg,#d6b87f96,#ebd5a355 58%,#bd995e88);
+ box-shadow:inset 1px 1px 8px #784e1e48,inset -1px -1px 2px #fff2cc55;
+}
+.compact .tile.town,.reference .tile.town{background:linear-gradient(155deg,#dec089a8,#f0daa86e 58%,#c49f6396)}
+.compact .tile.town:hover,.reference .tile.town:hover{background:#ffe5a0d9}
+.compact .tile.done,.reference .tile.done{background:#cbb28088}
+.compact .tile.last,.reference .tile.last{background:#cca66494}
+.compact .tile.here,.reference .tile.here{
+ background:radial-gradient(ellipse,#fff0b3bf,#d1a95f75);
+ box-shadow:inset 0 0 12px #d48c1e75,0 0 0 1px #9c6822aa;
+}
+.compact .tile.will,.reference .tile.will{
+ background:linear-gradient(155deg,#ffcf5ec2,#f0a53599);
+ outline:2px solid #b84b18cc;outline-offset:-2px;
+}
+.compact .pinpoint,.reference .pinpoint{display:block}
+.compact .tile .piece,.reference .tile .piece{height:76%}
+.compact .tile.town .reward,.reference .tile.town .reward{height:54%}
+.compact .reward svg,.reference .reward svg{max-width:7.2cqw}
+.compact .routevec,.reference .routevec{z-index:4}
+
+/* 窄屏与卡面导入对话框适配 */
+#sheet .skin-panel .skin-pickers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#sheet .skin-panel .skin-pickers .btn{min-width:0;padding:7px 4px;font-size:14px}
+.skin-panel summary{cursor:pointer;font-size:14px;color:var(--gold);padding:8px 0 0}
+.skin-panel details .formrow{margin:10px 0;gap:9px;flex-wrap:wrap}
+.skin-panel details select{flex:1;max-width:100%;min-width:144px}
+#sheet .skin-panel details .btn{min-width:72px;font-size:14px;padding:6px}
+@media(max-width:790px){
+ html:not(.mob-land):not(.mob-port) .compact .field,html:not(.mob-land):not(.mob-port) .reference .field{transform:skewX(-4deg);width:94%}
+}
+@media(max-width:560px){
+ html:not(.mob-land):not(.mob-port) .compact .field,html:not(.mob-land):not(.mob-port) .reference .field{transform:none;width:min(88%,74cqh)}
+ #sheet .skin-panel .skin-pickers{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
+html.mob-land .compact .field,html.mob-land .reference .field{
+ transform:skewX(-6deg);width:min(94%,110cqh);height:92%;
+}
+html.mob-port .compact .field,html.mob-port .reference .field{
+ transform:skewX(-5deg);width:min(92%,116cqh);height:93%;margin:0;justify-self:center;
+}
+
+/* 移动时先预览插入位置，松开前不改动牌序。 */
+#cards.reordering{cursor:grabbing}
+#cards.reordering .card{
+ cursor:grabbing;translate:var(--slide,0) 0;
+ transition:translate .115s ease-out,opacity .08s;
+}
+#cards.reordering .card:not(.sel):hover{transform:none;box-shadow:none;z-index:auto}
+#cards.reordering .card.dragging{opacity:0;transform:none!important}
+#cards .card.ready-move{outline:2px solid #ffde6c;outline-offset:-2px;transform:translateY(-5px)}
+#cards.insertion:after{
+ content:"";position:absolute;left:var(--insert);bottom:1%;height:98%;width:3px;
+ box-shadow:0 0 6px #ffcf44;background:#fff1a8;z-index:14;pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){#cards.reordering .card{transition:none}}

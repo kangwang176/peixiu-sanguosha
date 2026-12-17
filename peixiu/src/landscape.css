@@ -1,0 +1,163 @@
+/* 仅针对手机横屏。使用换算后的尺寸，竖持网页横屏与原生横屏共用同一套布局。 */
+html.mob-land{
+ --safeL:env(safe-area-inset-left,0px);
+ --safeR:env(safe-area-inset-right,0px);
+ --safeT:env(safe-area-inset-top,0px);
+ --safeB:env(safe-area-inset-bottom,0px);
+ --usable-h:calc(var(--vh) - var(--safeT) - var(--safeB));
+ --cap:clamp(28px,calc(var(--usable-h)*.085),34px);
+ --cmd:clamp(50px,calc(var(--usable-h)*.144),58px);
+ --dock:104px;
+ --hero-h:clamp(90px,calc(var(--usable-h) - var(--dock) - var(--cap) - 65px),136px);
+ --rail:calc(var(--hero-w) + 16px);
+}
+html.mob-land.turn-right{
+ --safeL:env(safe-area-inset-top,0px);--safeR:env(safe-area-inset-bottom,0px);
+ --safeT:env(safe-area-inset-right,0px);--safeB:env(safe-area-inset-left,0px);
+}
+html.mob-land.mob-tight{
+ --usable-w:calc(var(--vw) - var(--safeL) - var(--safeR));
+ --dock:96px;
+ --hero-h:clamp(86px,calc(var(--usable-h) - var(--dock) - var(--cap) - 64px),122px);
+ --rail:calc(var(--hero-w) + 14px);
+}
+html.mob-land .world{padding:var(--safeT) var(--safeR) var(--safeB) var(--safeL)}
+html.mob-land header{padding-inline:6px}
+html.mob-land header nav :is(.navbtn,.navrand,.navnew,.navicon){height:calc(var(--cap) - 5px);font-size:11.5px}
+html.mob-land header nav .navicon{width:28px}
+html.mob-land header .court-seal{width:25px;height:25px}
+html.mob-land .tabletools{left:5px;top:4px;gap:3px}
+html.mob-land .tabletools button{height:24px;padding:1px 5px}
+html.mob-land #command{height:var(--cmd);padding:0 5px 3px;justify-content:flex-end;gap:1px}
+html.mob-land #command .buttons .btn{height:calc(var(--cmd) - 23px);min-width:74px;padding:1px 12px;font-size:14px}
+html.mob-land #command .message{min-height:18px;font-size:12px}
+html.mob-land #command .message i{width:17px;height:17px}
+html.mob-land #command .buttons{gap:9px}
+html.mob-tight #command .buttons .btn{min-width:62px;padding-inline:9px;font-size:13px}
+html.mob-tight #command .buttons{gap:6px}
+html.mob-land #mine .skin-shirt{
+ right:calc(100% + var(--skills-w) - 20px);top:5px;bottom:auto;width:24px;height:23px;padding:3px;
+ background:linear-gradient(#344740,#112129);color:#f8dc98;opacity:1;border-color:#bf9b56;
+}
+html.mob-land{--skills-w:112px}
+html.mob-land.mob-tight{--skills-w:clamp(88px,calc(var(--usable-w) - 480px),98px)}
+html.mob-land.mob-tight .desk .leftdock{width:clamp(88px,calc(var(--usable-w) - 488px),100px)}
+html.mob-land.mob-tight .desk{gap:3px;padding-inline:3px}
+html.mob-land .desk #skills{width:var(--skills-w);justify-content:flex-start;gap:3px}
+html.mob-land #skills #handinfo{width:calc(100% - 30px);height:23px;padding:1px 4px;border-radius:3px}
+html.mob-land #skills .skillset{flex:1;grid-template-rows:1fr 1fr;min-height:0}
+html.mob-land #mine .judge-side.me{right:auto;left:1px;top:auto;bottom:22px;gap:1px;flex-flow:column-reverse wrap;max-height:calc(100% - 44px)}
+html.mob-land #theirs .judge-side.foe{gap:2px;top:calc(100% + 3px);flex-wrap:nowrap}
+html.mob-land .side .judge-side .jtok{padding:1px;gap:0}
+html.mob-land .side .judge-side :is(b,em){position:absolute;clip-path:inset(50%)}
+html.mob-land #theirs:has(.foestatus) .judge-side.foe{top:auto;bottom:19%;left:0}
+html.mob-land #theirs .foestatus{bottom:-18px;font-size:10px}
+html.mob-land #skills .skillset button{height:100%;min-height:0;font-size:13px}
+html.mob-land #skills .skillset{gap:4px}
+html.mob-land .desk #handstat .slot:not(.filled):not(:hover):not(:focus-visible)>:is(i,b){opacity:.68;color:#c9b788}
+html.mob-land #skills #handinfo{font-size:12px}
+html.mob-land .phaseribbon{bottom:5px;left:5px}
+html.mob-land #atlas .scroll{grid-template-columns:74px minmax(0,1fr) 84px}
+html.mob-land #atlas .maphead{gap:4px;padding:0}
+html.mob-land #atlas .maphead b{white-space:nowrap}
+html.mob-land #atlas .maphead .study-button{max-width:68px;min-height:25px;line-height:1.16}
+html.mob-land #atlas .mapfooter{transform:none;padding:40px 0 1px;align-self:stretch;gap:4px}
+html.mob-land #atlas .mapfooter>:is(button,label){
+ display:flex;align-items:center;justify-content:center;min-height:25px;width:70px;padding:1px 2px;
+ font-size:12px;line-height:1.15;gap:4px
+}
+html.mob-land #atlas .mapfooter input{width:14px;height:14px;margin:0}
+html.mob-land #atlas .hintpanel{max-width:calc(100% - 172px)}
+html.mob-land #supply{right:10px;top:6px}
+html.mob-land #supply .stack{gap:4px;padding:2px 6px}
+@container (max-height:165px){
+ html.mob-land #atlas .maphead .chop{writing-mode:horizontal-tb;font-size:15px;letter-spacing:2px;padding:3px 6px}
+ html.mob-land #atlas .mapfooter{gap:3px;padding-top:36px}
+ html.mob-land #atlas .mapfooter>:is(button,label){min-height:clamp(19px,calc((100cqh - 48px) / 3),25px);font-size:11px}
+}
+@container (max-height:205px){
+ html.mob-land #supply .stack i{display:none}
+ html.mob-land #supply .stack span{display:flex;flex-direction:row;align-items:center;gap:6px}
+ html.mob-land #supply .stack b{font-size:11px;letter-spacing:0}
+ html.mob-land #supply .stack{min-height:23px;padding-block:1px}
+ html.mob-land #theirs .judge-side.foe{top:auto;bottom:16%;left:0}
+ html.mob-land #theirs:has(.feq.filled) .judge-side.foe{bottom:21%;left:1px}
+ html.mob-land #theirs .foestatus{bottom:1px}
+ html.mob-land #atlas .mapfooter{padding-top:28px}
+ html.mob-land #atlas .maphead .study-button{font-size:10.5px}
+ html.mob-land #atlas .maphead b{font-size:10px}
+}
+@media(max-width:620px){
+ html.mob-land header nav :is(.navbtn,.navrand,.navnew){font-size:11px;padding-inline:5px}
+ html.mob-land .brand h1{display:none}
+ html.mob-land #atlas .scroll{grid-template-columns:65px minmax(0,1fr) 75px}
+ html.mob-land .tabletools button{font-size:10.5px;padding-inline:4px}
+ html.mob-land #command .message{font-size:11.4px}
+ html.mob-land .desk #handstat>.slot.filled{grid-template-columns:11px minmax(0,1fr) auto;gap:1px}
+}
+@media(max-height:311px){
+ html.mob-land #atlas{top:4px;bottom:calc(var(--cmd) + 1px)}
+ html.mob-land #atlas .maphead b,html.mob-land #atlas .maphead button{padding-block:2px}
+ html.mob-land .tabletools button{font-size:10px;padding-inline:3px}
+ html.mob-land .phaseribbon{font-size:10px;bottom:2px}
+}
+@container (max-width:645px){
+ html.mob-land #tabletop:not(.folded):has(.btn.arrange) #played{max-width:max(0px,calc(50% - 146px - var(--rail)));overflow:hidden;white-space:nowrap;pointer-events:none}
+ html.mob-land #tabletop:not(.folded):has(.btn.arrange) #played figure{min-width:0}
+ html.mob-land #tabletop:not(.folded):has(.btn.arrange) #played figure:after{font-size:10px;padding:2px}
+}
+@container (max-width:537px){
+ html.mob-land #command .buttons:has(.arrange){gap:4px}
+ html.mob-land #command .buttons .btn{min-width:52px;padding-inline:5px}
+}
+@media(max-width:550px){
+ html.mob-land .brand .olcrest{display:none}
+ html.mob-land header nav{gap:2px}
+ html.mob-land header nav :is(.navbtn,.navnew,.navrand){padding-inline:3px}
+}
+@container (max-height:111px){
+ html.mob-land #atlas .mapfooter{padding-top:25px;gap:2px}
+ html.mob-land #atlas .mapfooter>:is(button,label){min-height:18px}
+ html.mob-land #atlas .maphead{gap:2px}
+}
+html.mob-land #welcome .court-bar{left:max(3.6vw,var(--safeL));right:max(3.6vw,var(--safeR));top:max(3.5dvh,var(--safeT))}
+html.mob-land #welcome .welcome-copy{margin-left:max(7vw,calc(var(--safeL) + 6px))}
+html.mob-land #sheet[open]:not(:has(.skin-cabinet)){max-width:calc(var(--vw) - 2 * max(6px,var(--safeL),var(--safeR)))}
+/* 鉴赏阁横屏时左侧始终显示完整横幅，右栏独立滚动。 */
+html.mob-land #sheet[open]:has(.skin-cabinet){
+ display:flex;flex-direction:column;width:calc(var(--vw) - 2 * max(7px,var(--safeL),var(--safeR)));
+ height:calc(var(--vh) - 2 * max(6px,var(--safeT),var(--safeB)));max-height:none;max-width:none;
+ padding:6px 12px 9px;overflow:hidden
+}
+html.mob-land #sheet:has(.skin-cabinet) .sheethead{position:static;padding:0 0 3px;margin-bottom:5px}
+html.mob-land #sheet:has(.skin-cabinet) .sheethead h2{font-size:17px}
+html.mob-land .skin-cabinet{min-height:0;flex:1;gap:5px;overflow:clip;padding:2px;margin:-2px}
+html.mob-land .gal-topbar,html.mob-land .gal-tabs{flex-wrap:nowrap;gap:6px}
+html.mob-land .gal-tab{gap:6px;padding:3px 6px;flex-wrap:nowrap}
+html.mob-land .gal-tab-thumb{width:23px}
+html.mob-land .gal-tab b{font-size:13px}
+html.mob-land .gal-tab small{font-size:10px}
+html.mob-land .gal-custom-btn{font-size:12px;padding:6px 9px}
+html.mob-land .gal-body{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) clamp(196px,34%,324px);gap:10px;grid-template-rows:minmax(0,1fr)}
+html.mob-land .gal-stage-pad{padding:7px;align-self:stretch;container-type:size;display:grid;place-items:center;grid-template-columns:100%}
+html.mob-land .gal-stage-wrap{width:min(100%,177.777cqh)}
+html.mob-land .gal-stage-hud{top:6px;left:6px;gap:4px}
+html.mob-land .gal-limited-seal{width:29px;height:29px;font-size:11px;top:8px;right:8px}
+html.mob-land .gal-state-pill,html.mob-land .gal-hud-btn{padding:3px 5px;font-size:10px}
+html.mob-land .gal-panel{
+ align-self:stretch;overflow-y:auto;overscroll-behavior:contain;gap:7px;padding:4px 4px 0;
+ scrollbar-width:thin;scroll-padding-bottom:46px
+}
+html.mob-land .gal-panel>*{flex:none}
+html.mob-land #sheet .gal-skin-title{font-size:15px;padding-bottom:4px}
+html.mob-land #sheet .gal-bio-box{padding:4px 6px;gap:5px}
+html.mob-land #sheet .gal-bio-box p{font-size:11px;line-height:1.35}
+html.mob-land .gal-fx-grid,html.mob-land .gal-voice-grid{gap:4px}
+html.mob-land .gal-fx-grid .gal-fx-btn{font-size:11.5px;padding:5px;min-height:28px}
+html.mob-land .gal-actions{position:sticky;bottom:0;gap:5px;margin-top:auto;padding:5px 0 2px;background:#0c1c22;box-shadow:0 -3px 6px #0c1c22}
+html.mob-land #sheet .gal-actions .btn{font-size:13px;min-width:0;padding:4px 7px;white-space:nowrap;min-height:30px}
+@media(max-width:699px),(max-height:333px){
+ html.mob-land .gal-tabs .gal-tab small,html.mob-land .gal-tabs .gal-lim-tag{display:none}
+ html.mob-land .gal-tabs .gal-tab-thumb{width:18px}
+ html.mob-land .gal-topbar .gal-custom-btn{font-size:11px;padding:4px 7px}
+}

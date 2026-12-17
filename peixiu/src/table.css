@@ -1,0 +1,970 @@
+/* 《三国杀 OL》网页端底栏、金属浮雕指令钮、出牌处理区、拖拽交互与响应式排版 */
+
+/* ===== 中央实时出牌处理区（展开地图时优雅停靠右上留白不挡走图格，收起地图时居中放大展示） ===== */
+.played{
+ position:absolute;left:auto;right:clamp(14px,2.8%,42px);top:calc(var(--hero-h) + 22px);
+ height:clamp(94px,16cqh,126px);z-index:7;
+ pointer-events:none;display:flex;align-items:center;justify-content:flex-end;gap:0;
+ --ch:clamp(84px,14.5cqh,116px);--cw:calc(var(--ch)*var(--face-r));
+ transition:top .24s ease;
+}
+.played .shownCard+.shownCard{margin-left:calc(var(--cw)*-.28)}
+.played>p{display:none}
+.folded .played{
+ left:0;right:0;top:34%;height:38%;justify-content:center;gap:12px;
+ --ch:clamp(124px,28cqh,176px);--cw:calc(var(--ch)*var(--face-r));
+}
+.folded .played .shownCard+.shownCard{margin-left:0}
+.folded .played>p{
+ display:block;font:700 18px var(--song);color:#ffe4a866;letter-spacing:.26em;
+}
+.shownCard{
+ position:relative;transform:rotate(var(--rot,0deg));
+ text-align:center;animation:cardSlap .32s cubic-bezier(.16,.84,.28,1);
+ filter:drop-shadow(0 8px 16px #000000b8);
+}
+.shownCard.dim{opacity:.58;transform:scale(.86) rotate(var(--rot,0deg));transition:opacity .35s ease,transform .35s ease}
+.shownCard:last-child{z-index:3;filter:drop-shadow(0 10px 18px #000000d4)}
+.shownCard:last-child .card{border-color:#2b1c10;box-shadow:0 0 0 1px #e8c782,0 6px 16px #000000cc}
+.shownCard figcaption{
+ position:absolute;left:50%;top:-19px;transform:translateX(-50%);
+ white-space:nowrap;padding:1px 8px;border-radius:10px;
+ background:#140d09de;border:1px solid #b58d5288;
+ color:#ffebb5;text-shadow:0 1px 2px #000;font:700 11px/1.4 var(--font);
+}
+.shownCard figcaption.foetag{background:#4f1610e8;border-color:#eb896e;color:#ffe6d1}
+.shownCard .card{border-width:1.5px;pointer-events:none}
+
+/* ===== 中央对手出牌与弃牌放大展示层（确保每一张对手打出的牌和弃牌都清晰可见） ===== */
+.foeshow{
+ position:absolute;left:50%;top:32%;transform:translate(-50%,-8px) scale(.92);
+ z-index:13;pointer-events:none;opacity:0;
+ display:flex;flex-direction:column;align-items:center;gap:8px;
+ padding:10px 18px 12px;border-radius:8px;
+ background:linear-gradient(180deg,#241812eb,#140d09f0);
+ border:1.5px solid #d4945a;
+ box-shadow:0 0 0 2px #120906cc,0 14px 36px #000000d9;
+ transition:opacity .22s ease,transform .24s cubic-bezier(.18,.86,.28,1);
+ --ch:clamp(112px,20cqh,152px);--cw:calc(var(--ch)*var(--face-r));
+}
+.foeshow.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.foeshow-head{
+ font:700 14px/1.2 var(--font);color:#ffe299;letter-spacing:.04em;
+ text-shadow:0 1px 3px #000;white-space:nowrap;
+ padding:2px 12px;border-radius:10px;
+ background:linear-gradient(90deg,transparent,#782214cc 20%,#782214cc 80%,transparent);
+}
+.foeshow-cards{display:flex;align-items:center;justify-content:center;gap:8px}
+.foeshow-cards .card+.card{margin-left:0}
+.foeshow-cards .card{border-color:#d9b56c;box-shadow:0 6px 16px #000c}
+
+/* 顶栏「随机重开」快捷按钮 & 地图「询问走图」切换钮 */
+nav .navrand{
+ height:23px;padding:0 9px;border-radius:2px;
+ border:1px solid #5e9c82;color:#dbffef;font:700 12px/1 var(--font);
+ background:linear-gradient(180deg,#2d6153,#1a3d35 65%,#122b25);
+ box-shadow:inset 0 1px 0 #9effd838,0 1px 2px #0009;
+}
+nav .navrand:hover{border-color:#9ef0cc;color:#fff}
+.walkmodebtn{font-size:11.5px!important;padding:4px 8px!important}
+.shownCard .kind,.shownCard .heading{font-size:max(9px,calc(var(--cw)*.105))}
+@keyframes cardSlap{
+ 0%{opacity:0;transform:translateY(34px) scale(1.16) rotate(0deg)}
+ 65%{opacity:1;transform:translateY(-3px) scale(.98) rotate(var(--rot,0deg))}
+ 100%{opacity:1;transform:translateY(0) scale(1) rotate(var(--rot,0deg))}
+}
+
+/* 拖拽甩牌时的桌面投放提示 */
+main.drop-ready:after{
+ content:"松手出牌";
+ position:absolute;inset:12% 16% calc(var(--cmd) + 18px);z-index:12;
+ display:grid;place-items:center;
+ font:700 22px/1 var(--song);letter-spacing:.22em;color:#ffeca8;
+ text-shadow:0 2px 10px #000;
+ border:2px dashed #ffca57cc;border-radius:12px;
+ background:radial-gradient(ellipse,#ffb73322,#00000028);
+ pointer-events:none;
+}
+
+/* ===== 阶段红丝带（OL 标志性手牌左上角红色渐隐横标） ===== */
+.phaseribbon{
+ position:absolute;left:10px;bottom:4px;z-index:9;
+ padding:2px 26px 2px 14px;
+ font:700 13px/1.4 var(--font);letter-spacing:.08em;color:#fff4cf;
+ text-shadow:0 1px 2px #000;
+ background:linear-gradient(90deg,#8c1912 0%,#d12f20 45%,#a81e1588 82%,transparent 100%);
+ border-left:3px solid #ffd57a;
+ pointer-events:none;white-space:nowrap;
+}
+.phaseribbon.other{
+ background:linear-gradient(90deg,#1f3f63 0%,#2d5d94 45%,#1f3f6388 82%,transparent 100%);
+ border-left-color:#8fd4ff;
+}
+.phaseribbon.warn{
+ background:linear-gradient(90deg,#8c2a0a 0%,#d95814 45%,#a83a0d88 82%,transparent 100%);
+ border-left-color:#ffe066;
+}
+
+/* ===== 中下指令操作区：提示文字 + 金色分隔线 + 银雕金属三钮 ===== */
+.command{
+ position:absolute;bottom:0;left:0;right:0;height:var(--cmd);
+ flex-direction:column;justify-content:flex-end;gap:4px;
+ padding:0 12px 12px;z-index:8;
+ background:linear-gradient(180deg,transparent,#18120c66 64%,#140e09b8 100%);
+ pointer-events:none;
+}
+.command>*{pointer-events:auto}
+.message{
+ gap:8px;line-height:1.25;justify-content:center;
+ color:#fff8e0;
+ text-shadow:0 1px 2px #000,0 -1px 2px #000,1px 0 2px #000,-1px 0 2px #000;
+ font:700 clamp(13px,1.7dvh,15.5px)/1.25 var(--font);
+ max-width:92%;text-align:center;
+}
+.message strong{color:#ffd96b;font:700 1.04em var(--font);white-space:nowrap}
+.message span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 离线对局没有响应时限。 */
+.timertrack{
+ width:min(460px,52vw);height:3px;display:flex;align-items:center;pointer-events:none;
+}
+.timerfill{
+ height:1px;width:100%;
+ background:linear-gradient(90deg,transparent,#ac7d38 16%,#ffe29a,#ac7d38 84%,transparent);
+}
+.timertrack.paused .timerfill{background:linear-gradient(90deg,transparent,#8aa4bf,transparent)}
+
+.buttons{gap:clamp(14px,2vw,34px);justify-content:center}
+/* 1:1 复刻 OL 钢银金属底板按钮与右下角「点盏/涵限/蹈节/烈誓」技能金属牌 */
+.btn,.skillset button{
+ position:relative;min-width:clamp(92px,8.5vw,136px);
+ font:700 clamp(15px,2dvh,18.5px)/1.15 var(--song);letter-spacing:.12em;
+ text-shadow:0 1px 2px #000,0 -1px 1px #000;
+ color:#f2f6fa;padding:5px 18px;border-radius:3px;
+ border:1px solid #aeb8c4;
+ background:linear-gradient(180deg,#6c7680,#464f58 24%,#2c3239 50%,#1e2329 53%,#373f47 88%,#636d78);
+ box-shadow:0 0 0 1.5px #0f1215,inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #0a0d10cc,inset 0 0 0 2px #161a1fc2,0 3px 6px #00000099;
+ white-space:nowrap;
+}
+.btn.primary,.skillset .exchange{
+ background:linear-gradient(180deg,#dca54d,#a66520 22%,#794315 50%,#572d0b 53%,#884a19 88%,#d0963f);
+ border-color:#ffe08c;color:#fff6cc;
+ box-shadow:0 0 0 1.5px #110d0b,inset 0 1px 0 #fff2c275,inset 0 -1px 0 #2b1304cc,inset 0 0 0 2px #1c1008bd,0 0 12px #e68c2255,0 3px 6px #0009;
+}
+/* 结束钮（1:1 复刻梁州截图右方的青绿光辉「结束」钮） */
+.btn.endturn,.btn.teal,.btn.spear{
+ background:linear-gradient(180deg,#7ba699,#3f736d 20%,#265452 50%,#173837 53%,#2d5c57 88%,#759e8d);
+ border-color:#d5eccf;color:#f3ffea;
+ box-shadow:0 0 0 2px #110d0b,inset 0 0 0 2px #0d1c1ad9,inset 0 0 0 3px #b8ffe055,0 0 10px #3fa88c44,0 3px 6px #0009;
+}
+.btn.danger{
+ background:linear-gradient(180deg,#b85240,#7d251b 30%,#4a130d 62%,#872c21);
+ border-color:#eba594;color:#ffe6dd;
+}
+.btn:active:not(:disabled),.skillset button:active:not(:disabled){transform:translateY(1px) scale(.97)}
+.skillset .exchange:not(:disabled):not(.on){animation:skillReady 2.4s ease-in-out infinite}
+@keyframes skillReady{
+ 0%,100%{box-shadow:0 0 0 2px #110d0b,inset 0 0 0 2px #1a0f08d9,inset 0 0 0 3px #ffe09970,0 0 10px #e68c2255,0 3px 6px #0009}
+ 50%{box-shadow:0 0 0 2px #110d0b,inset 0 0 0 2px #1a0f08d9,inset 0 0 0 3px #fff0b8aa,0 0 18px #ffae2b99,0 3px 8px #000b}
+}
+/* 采风四花色实时状态胶囊 */
+.cfsuits{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:middle}
+.cfsuit{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-width:20px;height:18px;padding:0 4px;border-radius:9px;
+ font:700 12px/1 "Segoe UI Symbol",Georgia,serif;
+ border:1px solid #8a7352;background:#1e1610e8;color:#f5e6c8;
+}
+.cfsuit.red{color:#ff7d66}
+.cfsuit.keep{border-color:#72d9b6;background:#143b2fe8;box-shadow:0 0 6px #3db88a66}
+.cfsuit.cut{opacity:.42;text-decoration:line-through;border-color:#8a3a2e;background:#2b120ee0}
+.btn:disabled,.skillset button:disabled{filter:grayscale(.9) brightness(.72);opacity:.82}
+.command .btn:before,.command .btn:after,.skillset button:before,.skillset button:after{
+ content:"";position:absolute;width:8px;height:8px;top:2px;left:2px;
+ border-top:1.5px solid #e6d5b3;border-left:1.5px solid #e6d5b3;
+ border-radius:0 0 85% 0;pointer-events:none;opacity:.85;
+}
+.command .btn:after,.skillset button:after{top:auto;left:auto;bottom:2px;right:2px;transform:rotate(180deg)}
+
+/* ===== 一体化 OL 金属底栏（1:1 复刻实机截图深铜暗金祥云纹底槽 + 双道金线收边） ===== */
+.desk{
+ position:relative;grid-area:hand;z-index:6;
+ gap:clamp(6px,.7vw,12px);padding:5px clamp(6px,.75vw,12px) 4px;
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23c9a056' stroke-width='1.1' opacity='.11'%3E%3Cpath d='M0 30c12 0 14-14 26-14 8 0 12 6 12 11 0 4-3 7-7 7-3 0-5-2-5-5 0-2 1.8-3.5 3.8-3.5M60 30c12 0 14 14 26 14 8 0 12-6 12-11 0-4-3-7-7-7-3 0-5 2-5 5 0 2 1.8 3.5 3.8 3.5M38 30h22M98 30h22'/%3E%3Cpath d='M16 54c10 0 12-10 22-10 6 0 9 4 9 8M76 6c10 0 12 10 22 10 6 0 9-4 9-8' opacity='.7'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 60px repeat,
+  linear-gradient(180deg,#2b2117,#1b140e 26%,#120d09 100%);
+ border-top:2px solid #b58f4c;
+ box-shadow:0 -1px 0 #1f160d,inset 0 1px 0 #ffe1966b,inset 0 4px 10px #080503c4;
+}
+
+/* 左下角：整理工具条（按类型/按花色） + 4 格 OL 经典横条装备栏 */
+.leftdock{
+ display:flex;flex-direction:column;gap:4px;
+ height:100%;width:clamp(148px,13.2vw,210px);flex-shrink:0;
+}
+#handstat{
+ display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;
+ padding:0;border:0;width:100%;
+}
+.desk #handstat .slot{
+ position:relative;display:grid;grid-template-columns:26px 1fr auto;align-items:center;
+ width:100%;flex:1;min-height:0;gap:5px;padding:0 7px 0 4px;
+ border:1px solid #8a6c3e;border-radius:2px;
+ box-shadow:inset 0 1px 0 #e6c67e28,inset 0 -1px 0 #0a0704b3,inset 0 2px 7px #080503b8;
+ background:linear-gradient(180deg,#1a140d,#261d14 52%,#16100a);
+ color:#8f7a5c;font:600 clamp(12px,1.55dvh,14px)/1 var(--font);
+ text-align:left;overflow:hidden;
+ transition:border-color .16s ease,box-shadow .16s ease;
+}
+.desk #handstat .slot:after{
+ content:"";position:absolute;inset:1.5px;pointer-events:none;
+ border:1px solid #d4af681a;border-radius:1px;
+}
+.slot i{
+ font:700 11px/1 var(--font);color:#a88f68;
+ border-right:1px solid #6b533455;
+ width:24px;height:18px;display:grid;place-items:center;
+ background:transparent;flex-shrink:0;opacity:.62;
+}
+.slot i svg{width:14px;height:14px}
+#handstat .slot b{font:600 clamp(12px,1.55dvh,13.5px)/1 var(--font);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot span{font:700 clamp(12px,1.65dvh,15px)/1 Georgia,serif;white-space:nowrap}
+.slot span .red{color:#c91f14}
+
+/* 装备后变成 OL 标志性的亮米白/香槟金金属铭牌（1:1 复刻「诸葛连弩 A♦」「+1 绝影 5♦」） */
+.desk #handstat .slot.filled{
+ background:linear-gradient(180deg,#fcf5e2 0%,#eee2c5 52%,#d2b987 100%);
+ color:#1a120c;border-color:#e5c683;
+ box-shadow:inset 0 1px 0 #fffdf4,inset 0 -1px 0 #99794288,0 1px 4px #000b;
+ text-shadow:0 1px 0 #fff9e6b3;
+}
+.desk #handstat .slot.filled:after{border-color:#fff8e044}
+.desk #handstat .slot.filled b{font-weight:700}
+.slot.filled i{background:transparent;color:#241910;border-right-color:#8c6a3855;opacity:.95}
+.desk #handstat .slot.selectable{border-color:#ffd36d;cursor:pointer;box-shadow:0 0 8px #ffae2b}
+.desk #handstat .slot.selected{background:linear-gradient(180deg,#ffdfa0,#f5be58);box-shadow:0 0 0 2px #ffe07d,inset 0 0 0 2px #b53d1b}
+/* 装备宝物后，第 4 格（−1马）与宝物栏严格左右 50%/50% 平分空间 */
+#handstat .slotpair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;flex:1;min-height:0;width:100%}
+.desk #handstat .slotpair .slot{grid-template-columns:13px 1fr auto;gap:1.5px;padding:0 3px 0 2px;height:100%}
+.desk #handstat .slotpair .slot i{width:13px;height:14px}
+.desk #handstat .slotpair .slot i svg{width:10.5px;height:10.5px}
+.desk #handstat .slotpair .slot b{font-size:clamp(10px,1.25dvh,11.5px);letter-spacing:-.02em}
+.desk #handstat .slotpair .slot span{font-size:clamp(10px,1.25dvh,11.5px)}
+.desk #handstat .slot.treasure.filled{
+ background:linear-gradient(180deg,#fff7df 0%,#f5e3b3 52%,#d6b164 100%);
+ border-color:#f5ce70;
+ box-shadow:inset 0 1px 0 #fffdf4,0 0 6px #e6a82e44,0 1px 4px #000b;
+}
+.desk #handstat .slot.treasure.filled i{color:#5e3508;border-right-color:#a8792866}
+
+/* 中间手牌托盘 */
+#tray{
+ min-width:0;flex:1;height:100%;
+ overflow:auto hidden;padding:25px 6px 1px;
+ scrollbar-width:thin;scrollbar-color:#916f40 #140e0a;
+ background:radial-gradient(ellipse at 50% 100%,#2e22174a,transparent 74%);
+ border-radius:4px;
+}
+#cards{
+ margin:auto;display:flex;align-items:flex-end;justify-content:center;
+ width:max-content;min-width:100%;height:var(--ch);position:relative;
+}
+#cards>span{color:#9e8868;font:600 14px var(--song);letter-spacing:.12em}
+
+/* 右侧 2×2 钢银/暗金浮雕技能区 + 手牌上限胶囊（1:1 复刻 OL 右下角「点盏/涵限/蹈节/烈誓」技能牌） */
+#skills{
+ width:clamp(168px,14.8vw,224px);flex-shrink:0;
+ display:flex;flex-direction:column;justify-content:center;gap:5px;height:100%;
+}
+#handinfo{
+ font:600 11.5px/1 var(--font);justify-content:space-between;gap:4px;
+ color:#d9c298;padding:0 2px;white-space:nowrap;
+}
+#handinfo:before,#handinfo:after{display:none}
+.handpill{
+ display:inline-flex;align-items:center;gap:4px;
+ padding:2px 8px;border-radius:10px;
+ background:linear-gradient(180deg,#2b649c,#15385c);
+ border:1px solid #8ac5f7;color:#fff;font:700 11.5px/1 Georgia,var(--font);
+ box-shadow:inset 0 1px 0 #c9e8ff55,0 1px 3px #000a;
+}
+.handpill.over{background:linear-gradient(180deg,#b32e1e,#66160c);border-color:#ffad8c;color:#ffe8bd}
+
+.skillset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.skillset button{
+ min-width:0;padding:0 6px 0 5px;letter-spacing:.05em;
+ height:clamp(32px,calc(var(--ch)*.31),44px);
+ font:700 clamp(13px,1.22vw,16px)/1 var(--song);
+ display:flex;align-items:center;justify-content:center;gap:5px;
+}
+.skillset button:before,.skillset button:after{width:6px;height:6px;border-color:#cad4df99}
+.skillset .exchange:before,.skillset .exchange:after{border-color:#ffe599cc}
+.skillset button i{
+ width:18px;height:18px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;
+ border:1px solid #b6c2cf;color:#e3ebf2;
+ background:radial-gradient(circle at 35% 30%,#4d5762,#21272e);
+ box-shadow:inset 0 1px 0 #ffffff40,0 1px 2px #000a;
+}
+.skillset button i svg{width:11px;height:11px}
+.skillset .exchange i{
+ border-color:#ffe18f;color:#fff3bf;
+ background:radial-gradient(circle at 35% 30%,#b87324,#572c08);
+}
+.skillset button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skillset .on{outline:2px solid #ffe485;box-shadow:0 0 14px #ffc43d99}
+.skillset .reserve{font-size:clamp(12px,1.1vw,14px);color:#e4e9ef}
+
+.cat-line{display:flex;gap:12px;align-items:center}
+.cat-line>button{flex:none;color:#ffe3a0;text-decoration:underline;font-size:13px;text-underline-offset:3px}
+.cat-line .cat-info{min-width:0;flex:1}
+
+button.equipmenu{display:none}
+
+/* ===== 响应式适配（1366×768、平板、手机竖屏与横屏） ===== */
+@media(max-width:1240px){
+ :root{--rail:200px}
+ .leftdock{width:150px}
+ #skills{width:162px}
+ .skillset button{gap:4px;padding:0 4px}
+ .skillset button i{width:16px;height:16px}
+ .skillset button i svg{width:10px;height:10px}
+}
+@media(max-width:980px){
+ :root{--rail:172px;--ch:clamp(102px,16.5dvh,148px)}
+ .brand .mode,.matchclock{display:none}
+ .leftdock{width:124px}
+ .slot i{display:none}
+ .desk #handstat .slot{grid-template-columns:1fr auto;padding-left:6px}
+ #skills{width:136px}
+ .skillset button i{display:none}
+ .command .btn{min-width:82px;padding:5px 12px;font-size:15px}
+}
+@media(max-width:790px){
+ :root{--rail:124px;--ch:clamp(102px,15.5dvh,138px);--dock:calc(var(--ch) + 28px);--cap:34px;--cmd:86px;--hero-h:min(clamp(108px,22dvh,144px),calc((var(--rail) - 12px) / var(--hero-r)));--hero-panel:clamp(17px,calc(var(--hero-h) * .14),24px);--hero-w:calc(var(--hero-h) * var(--hero-r))}
+ .world{grid-template-areas:"bar bar" "arena arena" "hand hero"}
+ #rail{display:none}
+ #toast{left:50%}
+ .leftdock{display:none}
+ button.equipmenu{display:inline-flex}
+ .phaseribbon{display:none}
+ #skills{width:118px}
+ #handinfo{display:none}
+ .skillset button{height:34px;font-size:14px}
+ .side.me .rolebadge{display:grid}
+ .scroll{grid-template-columns:11% minmax(0,1fr) 11%}
+ .field{transform:skewX(-4deg)}
+ .tile .cityname,.tile .reward,.tile .piece,.tile .pinpoint{transform:skewX(4deg)}
+ .timertrack{width:min(320px,70vw)}
+ .command .btn{min-width:74px;padding:5px 11px;font-size:14px}
+}
+@media(max-width:560px){
+ :root{--rail:102px;--cap:36px;--ch:106px;--dock:176px;--cmd:86px;--hero-h:min(120px,calc((var(--rail) - 10px) / var(--hero-r)));--hero-panel:clamp(16px,calc(var(--hero-h) * .14),22px);--hero-w:calc(var(--hero-h) * var(--hero-r))}
+ .olcrest small,.brand h1,#stage{display:none}
+ nav{gap:4px}nav .navbtn{padding:0 5px;font-size:11px}
+ .desk{display:grid;grid-template-columns:1fr;grid-template-rows:1fr 38px;padding:2px 4px 4px;gap:2px}
+ #skills{width:100%;height:auto}
+ #skills .skillset{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .skillset button{height:30px;font-size:13px}
+ .me.side{align-items:flex-start;padding:6px 4px}
+ .scroll{grid-template-columns:1fr;grid-template-rows:32px 1fr 30px}
+ .field{grid-row:2;height:100%;margin:0 5%;transform:none}
+ .tile .cityname,.tile .reward,.tile .piece,.tile .pinpoint{transform:none}
+ .maphead,.mapfooter{flex-direction:row;justify-content:space-between;padding:0 12px}
+ .chop{writing-mode:horizontal-tb;font-size:15px;padding:2px 8px;transform:none}
+ .roller{display:none}
+ .command .buttons{gap:8px}
+ .command .btn{min-width:64px;padding:5px 9px;font-size:13px}
+ .played{top:27%;--ch:16vw}
+}
+@media(max-height:660px) and (min-width:791px){
+ :root{--ch:clamp(94px,16dvh,132px);--dock:calc(var(--ch) + 22px);--cmd:68px}
+ .timertrack{height:6px}
+ .command .btn{padding:4px 14px;font-size:15px}
+}
+
+/* ===== 手机竖屏专属适配（原生竖屏不旋转，全宽手牌、等大武将框、大比例古卷地图、完整装备与技能栏） ===== */
+nav .navfs{display:none}
+html.mob-land nav .navfs{display:inline-flex}
+html.mob-port,html.mob-port body,html.mob-land,html.mob-land body{
+ overflow:hidden;width:100%;height:100%;background:#0e0a07;overscroll-behavior:none;
+}
+
+html.mob-port{
+ --cap:36px;
+ --tray-h:134px;
+ --info-h:140px;
+ --ch:102px;
+ --cw:calc(var(--ch)*var(--face-r));
+ --hero-h:132px;
+ --hero-panel:clamp(18px,calc(var(--hero-h) * .14),22px);
+ --hero-w:calc(var(--hero-h) * var(--hero-r));
+ --hero-col:calc(var(--hero-w) + 12px);
+ --cmd:72px;
+}
+html.mob-port-short{
+ --cap:32px;
+ --tray-h:112px;
+ --info-h:118px;
+ --ch:84px;
+ --cw:calc(var(--ch)*var(--face-r));
+ --hero-h:112px;
+ --hero-panel:clamp(16px,calc(var(--hero-h) * .14),20px);
+ --hero-w:calc(var(--hero-h) * var(--hero-r));
+ --hero-col:calc(var(--hero-w) + 10px);
+ --cmd:62px;
+}
+html.mob-port .world{
+ width:100%;height:var(--vh,100dvh);min-height:0!important;
+ padding-top:env(safe-area-inset-top,0px);
+ padding-bottom:env(safe-area-inset-bottom,0px);
+ grid-template-columns:minmax(0,1fr) minmax(0,1.06fr) var(--hero-col);
+ grid-template-rows:var(--cap) minmax(0,1fr) var(--tray-h) var(--info-h);
+ grid-template-areas:
+  "bar bar bar"
+  "arena arena arena"
+  "tray tray tray"
+  "equip skills hero";
+}
+html.mob-port #rail{display:none}
+html.mob-port .desk{display:contents}
+
+/* 竖屏顶栏：简洁单行，零挤压 */
+html.mob-port header{padding:0 8px;gap:6px}
+html.mob-port .olcrest{font-size:15px}
+html.mob-port .olcrest small,html.mob-port .brand .mode,html.mob-port .matchclock,html.mob-port #stage{display:none}
+html.mob-port .brand h1{display:block;font-size:13px;padding-left:6px}
+html.mob-port nav{gap:4px;flex-shrink:0;white-space:nowrap}
+html.mob-port nav [data-c="skins"],html.mob-port nav [data-c="art"]{display:none}
+html.mob-port nav .navbtn,html.mob-port nav .navrand,html.mob-port nav .navnew{height:23px;padding:0 6px;font-size:11.5px}
+html.mob-port nav .navicon{width:24px;height:23px}
+html.mob-port-short nav .navbtn,html.mob-port-short nav .navrand,html.mob-port-short nav .navnew{height:21px;padding:0 5px;font-size:10.5px}
+@media(max-width:359px){
+ html.mob-port .brand h1{display:none}
+ html.mob-port header{padding-inline:5px}
+ html.mob-port .command .buttons:has(> :nth-child(4)){gap:6px}
+ html.mob-port .command .buttons:has(> :nth-child(4)) .btn{min-width:56px;padding-inline:7px}
+}
+@media(max-height:600px){
+ html.mob-port-short{--hero-h:96px;--hero-panel:15px;--hero-w:calc(var(--hero-h) * var(--hero-r));--hero-col:calc(var(--hero-w) + 8px);--tray-h:96px;--ch:74px;--cw:calc(var(--ch)*var(--face-r));--info-h:104px;--cmd:54px}
+}
+
+/* 竖屏牌桌上方：左浮动工具与阶段丝带 + 中央等大士兵牌 + 右上角轮次余牌胶囊 */
+html.mob-port .tabletools{
+ left:8px;top:7px;flex-direction:column;align-items:flex-start;gap:5px;
+}
+html.mob-port .tabletools button{padding:4px 8px;font-size:11.5px}
+html.mob-port .tabletools button i{width:15px;height:15px;font-size:10px}
+html.mob-port .phaseribbon{
+ display:block;left:8px;top:68px;bottom:auto;
+ font-size:11px;padding:2px 14px 2px 8px;
+}
+html.mob-port-short .phaseribbon{top:60px;font-size:10px}
+html.mob-port #supply{top:7px;right:8px}
+html.mob-port .stack{padding:4px 9px 4px 7px;gap:6px}
+html.mob-port .stack i{width:20px;height:26px;font-size:11px}
+html.mob-port .stack b{font-size:13px}
+html.mob-port .stack small{font-size:10.5px}
+
+/* 竖屏士兵与裴秀完全等大，侧栏零遮挡且形象严格锁定 3:4 原图比例 */
+html.mob-port .enemy{
+ top:6px;left:50%;transform:translateX(-50%);
+ width:var(--hero-w);height:var(--hero-h);
+}
+html.mob-port .me.side{
+ grid-area:hero;align-items:center;justify-content:center;
+ padding:4px 4px 5px 2px;
+ border-top:0;border-left:1px solid #4a3723;
+ background:linear-gradient(180deg,#231b15,#120e0b);
+}
+html.mob-port .side.me .portrait{
+ width:var(--hero-w);height:var(--hero-h);margin-top:0;
+}
+html.mob-port .rolebadge,html.mob-port .side.me .rolebadge{display:grid}
+html.mob-port .judge-side.foe{left:calc(100% + 6px);top:46px;align-items:flex-start;gap:4px}
+html.mob-port .judge-side.me{right:calc(100% + 4px);top:2px;align-items:flex-end;gap:4px}
+html.mob-port .jtok{font-size:10px;padding:1.5px 5px 1.5px 2px}
+html.mob-port .jtok i{width:16px;height:16px;font-size:10px}
+html.mob-port .lockon{left:-34px;right:auto;top:4px;font-size:10.5px;padding:2px 6px}
+html.mob-port .side.me .lockon{left:auto;right:4px;top:30px}
+html.mob-port .foestatus{bottom:-17px;font-size:10.5px;line-height:15px}
+
+/* 竖屏古卷地图：严格位于等大士兵下方、指令条上方，宽敞美观 5×5 斜透视格 */
+html.mob-port #atlas{inset:calc(var(--hero-h) + 14px) 8px calc(var(--cmd) + 4px)}
+html.mob-port .scroll{
+ grid-template-columns:1fr;
+ grid-template-rows:30px minmax(0,1fr) 30px;
+ border-top:4px solid #4a4c52;border-bottom:2px solid #967242;border-radius:3px;
+}
+html.mob-port-short .scroll{grid-template-rows:25px minmax(0,1fr) 26px}
+html.mob-port .scroll:after{inset:5px 7px}
+html.mob-port .roller{display:none}
+html.mob-port .maphead,html.mob-port .mapfooter{
+ flex-direction:row;justify-content:space-between;align-items:center;
+ padding:0 10px;gap:6px;
+}
+html.mob-port .chop{
+ writing-mode:horizontal-tb;font-size:14.5px;letter-spacing:.12em;
+ padding:2px 8px;transform:none;
+}
+html.mob-port .maphead b{font-size:11.5px}
+html.mob-port .mapfooter>button,html.mob-port .study-button{
+ max-width:none;font-size:11.5px;padding:3px 8px;
+}
+html.mob-port .check{font-size:11.5px;padding:2px 6px}
+html.mob-port .field{
+ grid-row:2;margin:0;width:min(92%,116cqh);height:93%;
+ justify-self:center;align-self:center;transform:skewX(-5deg);--deskew:5deg;
+}
+html.mob-port .tile .cityname,html.mob-port .tile .reward,html.mob-port .tile .piece,html.mob-port .tile .pinpoint{
+ transform:skewX(5deg);
+}
+html.mob-port .town .cityname{font-size:10.5px}
+html.mob-port .reward i{width:14px;font-size:10px;right:-12%;bottom:-4%}
+html.mob-port .tile.shift .reward i{right:-3px;bottom:0}
+html.mob-port .shifticon{font-size:13px;padding-right:11px}
+html.mob-port-short .shifticon{font-size:11px;padding-right:9px}
+html.mob-port .pinpoint{font-size:12px}
+html.mob-port .scroll:has(.hintpanel) .field{height:84%;align-self:start;margin-top:4px}
+html.mob-port .hintpanel{bottom:30px;padding:2px 11px;font-size:11.5px;max-width:95%}
+html.mob-port-short .hintpanel{bottom:26px;font-size:10.5px;padding:2px 8px}
+
+html.mob-port .played{
+ top:calc(var(--hero-h) + 18px);right:10px;height:82px;
+ --ch:76px;--cw:calc(var(--ch)*var(--face-r));
+}
+html.mob-port .folded .played{top:34%;--ch:116px;--cw:calc(var(--ch)*var(--face-r))}
+html.mob-port .foeshow{top:30%;padding:8px 14px 10px;max-width:92%;--ch:96px;--cw:calc(var(--ch)*var(--face-r))}
+html.mob-port .foeshow-head{font-size:13px}
+html.mob-port .fx-banner{font-size:22px;padding:5px 22px}
+html.mob-port .cfsuit{min-width:17px;height:16px;font-size:11px}
+
+/* 竖屏指令操作条 */
+html.mob-port .command{padding:0 10px 9px;gap:3px}
+html.mob-port .message{font-size:12px;max-width:96%}
+html.mob-port .timertrack{width:min(320px,80%);height:6px}
+html.mob-port .buttons{gap:10px}
+html.mob-port .command .btn{min-width:74px;padding:5px 14px;font-size:14px}
+html.mob-port-short .command .btn{min-width:64px;padding:4px 10px;font-size:13px}
+html.mob-port .command .btn:before,html.mob-port .command .btn:after{width:6px;height:6px}
+
+/* 竖屏第三行：全宽大牌面手牌托盘（深铜暗金云纹底槽，单手拇指极易点选与上拖出牌） */
+html.mob-port #tray{
+ grid-area:tray;width:100%;height:100%;
+ padding:28px 8px 3px;
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23c9a056' stroke-width='1.1' opacity='.11'%3E%3Cpath d='M0 30c12 0 14-14 26-14 8 0 12 6 12 11 0 4-3 7-7 7-3 0-5-2-5-5 0-2 1.8-3.5 3.8-3.5M60 30c12 0 14 14 26 14 8 0 12-6 12-11 0-4-3-7-7-7-3 0-5 2-5 5 0 2 1.8 3.5 3.8 3.5M38 30h22M98 30h22'/%3E%3C/g%3E%3C/svg%3E") 0 0/120px 60px repeat,
+  linear-gradient(180deg,#2c2218,#1a130e 26%,#120d09 100%);
+ border-top:2px solid #b58f4c;border-bottom:1px solid #4a3723;
+ border-radius:0;box-shadow:inset 0 1px 0 #ffe19655,inset 0 3px 6px #090604;
+}
+html.mob-port-short #tray{padding:24px 6px 2px}
+html.mob-port #cards .card:not(.off):hover{transform:translateY(-6px)}
+html.mob-port #cards .card.sel{transform:translateY(-9px)!important}
+
+/* 竖屏第四行：左 4 格完整装备栏 + 中 2×2 技能钮 + 右等大裴秀武将牌 */
+html.mob-port .leftdock{
+ grid-area:equip;display:flex;width:100%;height:100%;gap:3px;
+ padding:4px 4px 5px 6px;
+ background:linear-gradient(180deg,#231b15,#120e0b);
+}
+html.mob-port #handstat{display:flex;gap:3px}
+html.mob-port-short #handstat{gap:2px}
+html.mob-port .desk #handstat .slot{
+ grid-template-columns:19px 1fr auto;padding:0 4px 0 3px;font-size:11px;gap:3px;
+}
+html.mob-port .slot i{display:grid;width:17px;height:15px;font-size:9.5px}
+html.mob-port .slot i svg{width:11px;height:11px}
+html.mob-port .desk #handstat .slotpair{gap:2px}
+html.mob-port .desk #handstat .slotpair .slot{grid-template-columns:1fr auto;padding:0 3px;gap:2px}
+html.mob-port .desk #handstat .slotpair .slot i{display:none}
+html.mob-port .desk #handstat .slotpair .slot b,html.mob-port .desk #handstat .slotpair .slot span{font-size:9.5px}
+html.mob-port #handstat .slot b,html.mob-port .slot span{font-size:11px}
+html.mob-port-short #handstat .slot b,html.mob-port-short .slot span{font-size:10px}
+
+html.mob-port #skills{
+ grid-area:skills;width:100%;height:100%;gap:4px;
+ padding:4px 4px 5px;
+ background:linear-gradient(180deg,#231b15,#120e0b);
+ border-left:1px solid #3c2c1d;
+}
+html.mob-port #handinfo{display:flex;font-size:10.5px;padding:0 2px}
+html.mob-port .handpill{padding:1.5px 6px;font-size:10.5px}
+html.mob-port #skills .skillset{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:1}
+html.mob-port .skillset button{height:100%;min-height:36px;font-size:13.5px;gap:2px;padding:0 3px;letter-spacing:.03em}
+html.mob-port-short .skillset button{min-height:30px;font-size:12px}
+html.mob-port .skillset button i{display:none}
+html.mob-port button.equipmenu{display:none}
+html.mob-port #toast{left:50%;max-width:88vw}
+html.mob-port #sheet{width:min(94vw,460px);max-height:86dvh;padding:14px 16px}
+
+/* ===== 手机原生横屏专属布局（横握手机时自动切换：士兵置左、地图全高置中、手牌底栏全宽） ===== */
+html.mob-land{
+ --cap:28px;
+ --ch:92px;
+ --cw:calc(var(--ch)*var(--face-r));
+ --dock:108px;
+ --hero-h:124px;
+ --hero-panel:18px;
+ --hero-w:calc(var(--hero-h) * var(--hero-r));
+ --rail:calc(var(--hero-w) + 16px);
+ --cmd:46px;
+}
+html.mob-tight{
+ --cap:26px;
+ --ch:84px;
+ --cw:calc(var(--ch)*var(--face-r));
+ --dock:100px;
+ --hero-h:112px;
+ --hero-panel:17px;
+ --hero-w:calc(var(--hero-h) * var(--hero-r));
+ --rail:calc(var(--hero-w) + 14px);
+ --cmd:44px;
+}
+html.mob-land .world{
+ width:100%;height:var(--vh,100dvh);min-height:0!important;
+ padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ grid-template-columns:minmax(0,1fr) var(--rail);
+ grid-template-rows:var(--cap) minmax(0,1fr) var(--dock);
+ grid-template-areas:"bar bar" "arena arena" "hand hero";
+}
+html.mob-land #rail{display:none}
+html.mob-land header{padding:0 8px;gap:6px}
+html.mob-land .olcrest{font-size:14px}
+html.mob-land .olcrest small,html.mob-land .brand .mode,html.mob-land .matchclock{display:none}
+html.mob-land .brand h1{display:block;font-size:12.5px;padding-left:6px}
+html.mob-land #stage{display:flex;position:static;transform:none;font-size:11.5px;gap:5px;flex-shrink:1;overflow:hidden}
+html.mob-land nav{gap:4px;flex-shrink:0;white-space:nowrap}
+html.mob-land nav .navbtn,html.mob-land nav .navrand,html.mob-land nav .navnew{height:21px;padding:0 6px;font-size:11px}
+html.mob-land nav .navicon{width:22px;height:21px}
+html.mob-tight #stage{display:none}
+html.mob-tight nav .navbtn,html.mob-tight nav .navrand,html.mob-tight nav .navnew{padding:0 5px;font-size:10.5px}
+
+html.mob-land .tabletools{left:8px;top:5px;gap:5px}
+html.mob-land .tabletools button{padding:3px 7px;font-size:11px}
+html.mob-land .tabletools button i{width:14px;height:14px;font-size:10px}
+html.mob-land #supply{top:5px;right:8px}
+html.mob-land .stack{padding:3px 9px 3px 7px;gap:6px}
+html.mob-land .stack i{width:20px;height:26px;font-size:11px}
+html.mob-land .stack b{font-size:12.5px}
+html.mob-land .stack small{font-size:10.5px}
+
+html.mob-land .enemy{
+ top:32px;left:10px;transform:none;
+ width:var(--hero-w);height:var(--hero-h);
+}
+html.mob-land .side.me .portrait{
+ width:var(--hero-w);height:var(--hero-h);
+ margin-top:0;
+}
+html.mob-land .rolebadge,html.mob-land .side.me .rolebadge{display:grid}
+html.mob-land .judge-side.foe{left:0;top:calc(100% + 4px);flex-direction:row;flex-wrap:wrap;gap:3px;max-width:130px}
+html.mob-land .judge-side.me{right:calc(100% + 4px);top:2px}
+html.mob-land .jtok{font-size:9.5px;padding:1px 5px 1px 2px}
+html.mob-land .jtok i{width:15px;height:15px;font-size:9.5px}
+
+html.mob-land #atlas{inset:5px 8px calc(var(--cmd) + 2px) calc(var(--hero-w) + 22px)}
+html.mob-land .scroll{
+ grid-template-columns:62px minmax(0,1fr) 72px;
+ grid-template-rows:minmax(0,1fr);
+}
+html.mob-land .roller{display:block;width:12px;left:-6px}
+html.mob-land .maphead,html.mob-land .mapfooter{
+ flex-direction:column;justify-content:center;padding:0;gap:5px;
+}
+html.mob-land .chop{writing-mode:vertical-rl;font-size:17px;padding:5px 3px;transform:rotate(1.5deg)}
+html.mob-land .maphead b{font-size:10.5px}
+html.mob-land .mapfooter>button,html.mob-land .study-button{max-width:none;font-size:10.5px;padding:3px 5px}
+html.mob-land .check{font-size:10.5px;padding:2px 5px}
+html.mob-land .field{grid-row:auto;margin:0;height:92%;width:min(94%,112cqh);justify-self:center;transform:skewX(-6deg);--deskew:6deg}
+html.mob-land .tile .cityname,html.mob-land .tile .reward,html.mob-land .tile .piece,html.mob-land .tile .pinpoint{transform:skewX(6deg)}
+html.mob-land .town .cityname{font-size:9.5px}
+html.mob-land .reward i{width:12px;font-size:8.5px;right:-14%;bottom:-4%}
+html.mob-land .tile.shift .reward i{right:-4px;bottom:0}
+html.mob-land .shifticon{font-size:11px;padding-right:9px}
+html.mob-land .pinpoint{font-size:11px}
+html.mob-land .hintpanel{bottom:2px;padding:2px 10px;font-size:11px}
+
+html.mob-land .played{top:38px;right:12px;height:76px;--ch:70px;--cw:calc(var(--ch)*var(--face-r))}
+html.mob-land .foeshow{top:18%;padding:6px 12px 8px;--ch:86px;--cw:calc(var(--ch)*var(--face-r))}
+html.mob-land .foeshow-head{font-size:12px}
+
+html.mob-land .phaseribbon{display:block;left:8px;bottom:2px;font-size:11px;padding:1px 16px 1px 8px}
+html.mob-land .command{padding:0 8px 3px;gap:2px}
+html.mob-land .message{font-size:11.5px;max-width:86%}
+html.mob-land .timertrack{width:min(300px,46%);height:5px}
+html.mob-land .buttons{gap:10px}
+html.mob-land .command .btn{min-width:68px;padding:3px 12px;font-size:13px}
+html.mob-land .command .btn:before,html.mob-land .command .btn:after{width:5px;height:5px}
+
+html.mob-land .desk{display:flex;grid-template-columns:none;grid-template-rows:none;padding:3px 5px;gap:5px}
+html.mob-land .leftdock{display:flex;width:114px;gap:2px}
+html.mob-tight .leftdock{width:100px}
+html.mob-land #handstat{display:flex;gap:2px}
+html.mob-land .desk #handstat .slot{grid-template-columns:18px 1fr auto;padding:0 3px 0 2px;font-size:10.5px;gap:2px}
+html.mob-land .slot i{display:grid;width:16px;height:14px;font-size:9px}
+html.mob-land .slot i svg{width:10.5px;height:10.5px}
+html.mob-land .desk #handstat .slotpair{gap:2px}
+html.mob-land .desk #handstat .slotpair .slot{grid-template-columns:1fr auto;padding:0 2.5px;gap:1.5px}
+html.mob-land .desk #handstat .slotpair .slot i{display:none}
+html.mob-land .desk #handstat .slotpair .slot b,html.mob-land .desk #handstat .slotpair .slot span{font-size:9px}
+html.mob-land #handstat .slot b,html.mob-land .slot span{font-size:10.5px}
+html.mob-land #tray{padding:12px 3px 1px}
+html.mob-land #cards .card:not(.off):hover{transform:translateY(-8px)}
+html.mob-land #cards .card.sel{transform:translateY(-13px)!important}
+html.mob-land #skills{width:112px;height:100%;gap:3px}
+html.mob-tight #skills{width:98px}
+html.mob-land #handinfo{display:flex;font-size:10px}
+html.mob-land .handpill{padding:1px 5px;font-size:10px}
+html.mob-land #skills .skillset{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+html.mob-land .skillset button{height:29px;font-size:12px}
+html.mob-land .skillset button i{display:none}
+html.mob-land .me.side{align-items:flex-end;padding:0 4px 4px}
+html.mob-land button.equipmenu{display:none}
+html.mob-land .mapfooter{padding-top:34px}
+html.mob-land .tabletools button i{display:none}
+@media(max-width:610px){
+ html.mob-land .tabletools{gap:3px;left:5px}
+ html.mob-land .tabletools button{padding-inline:4px}
+ html.mob-land .maphead{padding-top:12px}
+ html.mob-land .mapfooter{gap:3px}
+ html.mob-land .mapfooter>button{padding-block:2px}
+ html.mob-land .brand h1{display:none}
+}
+
+/* 对局底栏：装备槽采用乌铁饰角。已装备的一栏翻成象牙色，保留交换选中状态。 */
+.desk .leftdock{background:linear-gradient(90deg,#16151766,#110f11c9);padding-inline:1px}
+.desk #handstat .slot{
+ background:
+  repeating-linear-gradient(124deg,#dbd5c907 0 1px,transparent 1px 4px),
+  linear-gradient(#130f13,#262226 38%,#1b181b 85%,#110f11);
+ border:1px solid #746653;border-radius:0;
+ box-shadow:inset 0 0 0 1.5px #0d0b0b,inset 0 0 0 2.5px #79716752,inset 0 2px 8px #000b,0 0 0 1px #0e0e10;
+ color:#9c9081;
+}
+.desk #handstat .slot:after{
+ --cap-metal:linear-gradient(135deg,#241d16 10%,#c1b28e 25%,#574635 38%,#e8d8ae 48%,#181211 54%,transparent 55%);
+ content:"";inset:0;border:0;border-radius:0;
+ background:var(--cap-metal) top left no-repeat,linear-gradient(315deg,#241d16 10%,#c1b28e 25%,#574635 38%,#e8d8ae 48%,#181211 54%,transparent 55%) bottom right no-repeat;
+ background-size:7px 7px;
+}
+.desk #handstat .slot:not(.filled)>span{display:none}
+.desk #handstat .slot:not(.filled) i{opacity:.8;color:#b5a286}
+.desk #handstat .slot.filled:not(.selected){
+ color:#221716;border-color:#d0b790;
+ background:linear-gradient(100deg,#fff3daaa,#fffdf255 50%,#baa27a18),linear-gradient(#c2aa86,#f3e8d0 25%,#ebdfc5 88%,#a38a64);
+ box-shadow:inset 0 0 0 1px #231d18,inset 0 0 0 2px #fdf6da,0 0 0 1px #141211,0 1px 2px #000a;
+}
+.desk #handstat .slot.filled b{font-family:var(--song);text-align:center}
+.desk #handstat .slot.filled>span:has(.red){color:#c21e13}
+.desk #handstat .slot.selectable{border-color:#ffe9a6;outline:1px solid #ce8829;filter:drop-shadow(0 0 2px #ffbf4c)}
+.desk #handstat .slot.selected{background:linear-gradient(180deg,#ffdfa0,#f5be58);box-shadow:0 0 0 2px #ffe07d,inset 0 0 0 2px #b53d1b}
+@media(min-width:981px){
+ .desk #handstat>.slot.filled b{font-size:clamp(13px,1.8dvh,17px);letter-spacing:.04em}
+ .desk #handstat>.slot.filled i{border:0}
+ .desk #handstat>.slot.filled i svg{width:clamp(14px,2.35dvh,24px);height:auto}
+ .desk #handstat>.slot.filled>span{font-size:clamp(12px,1.8dvh,17px)}
+ #skills{justify-content:flex-end;gap:clamp(6px,1dvh,12px);padding-bottom:4px}
+ .skillset button{border-radius:2px;background:linear-gradient(#4e4b4c,#302d31 42%,#19181b 50%,#2c2a29 86%,#6f6b65);border-color:#aca597}
+ .skillset .exchange{background:linear-gradient(#b77940,#75451e 44%,#4e2811 51%,#9c622a);border-color:#edcb85}
+}
+.handpill{border-radius:2px 9px 2px 2px;border-color:#9eb6d6;box-shadow:inset 0 1px 0 #91c8ed,0 1px 3px #000;background:linear-gradient(#3a9dc7,#195084 50%,#15385c)}
+/* 魏将横向名旌，士兵竖向名旌。身份在上，勾玉贴右下，不遮挡角色面部。 */
+.side .portrait{border:2px solid #151214;border-radius:2px}
+.side .portrait .cr{width:13%;color:#d2be8f}
+.side .portrait .leftpanel{inset:0;width:auto;padding:0;border:0;box-shadow:none;background:none;display:block}
+.side .portrait .hp{
+ position:absolute;right:0;bottom:0;width:var(--hero-panel);padding:2px 0;z-index:5;pointer-events:none;
+ background:linear-gradient(90deg,#0e0e0da6,#11100fef);border-radius:5px 0 0 0;
+ box-shadow:-1px -1px 0 #b49d6944;
+}
+.side .portrait .hp:not(.many) .life{height:24%;width:auto;aspect-ratio:1}
+.side .portrait .hp.many{font-size:10px;color:#fff}
+.side .portrait .hp.many b{font-size:clamp(7px,calc(var(--hero-h)*.056),11px);white-space:nowrap}
+.side:is(.me,.enemy) .portrait .rolebadge{
+ width:clamp(15px,calc(var(--hero-h)*.112),26px);height:clamp(21px,calc(var(--hero-h)*.167),38px);
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;writing-mode:vertical-rl;font-size:clamp(9px,calc(var(--hero-h)*.064),14px);font-weight:900;line-height:1;
+ text-shadow:0 1px #fffaea;color:#1c642e;
+}
+.side.me .portrait .rolebadge{color:#99431f}
+.side .portrait .rolebadge:before{
+ inset:0;transform:none;border-radius:55% 39% 55% 39%;
+ background:linear-gradient(110deg,#e7cfa6 2%,#fffbdf 48%,#f1dfb6);
+ border:1px solid #a9946c;box-shadow:0 0 3px #000a;
+}
+.side .badge{
+ left:1px;right:auto;bottom:1px;min-width:var(--hero-panel);justify-content:center;
+ border:1px solid #98b8cc;border-radius:1px 6px 1px 1px;
+ background:linear-gradient(#2685b2,#19437b 54%,#182a43);text-shadow:0 1px #000;
+}
+.side .portrait .ribbon{
+ position:absolute;left:0;top:0;flex-flow:row nowrap;
+ width:64%;height:clamp(17px,calc(var(--hero-h)*.127),28px);
+ clip-path:polygon(0 0,88% 0,100% 48%,88% 100%,0 100%);
+ padding-left:2px;background:linear-gradient(175deg,#51a8db,#16477d 48%,#0c3264 72%,#4a90ba);
+ box-shadow:inset 0 1px #b4d7f1,inset 0 -1px #7b91a3;
+}
+.side .portrait .ribbon i,.side .portrait .ribbon strong{writing-mode:horizontal-tb;font-size:clamp(11px,calc(var(--hero-h)*.089),19px)}
+.side .portrait .ribbon i{border:none;box-shadow:none;background:transparent;color:#ffdd73}
+.enemy .portrait .ribbon{
+ flex-direction:column;padding:2px 0 0;width:var(--hero-panel);height:47%;
+ background:linear-gradient(90deg,#621c10,#ad3e21 30%,#61190f 91%,#e0b569);
+ box-shadow:inset 1px 0 #f4c786;
+ clip-path:polygon(0 0,100% 0,100% 89%,50% 100%,0 89%);
+}
+.enemy .portrait .ribbon strong{writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.03em}
+.enemy .portrait .ribbon i{flex:none;height:1em}
+html:is(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled{grid-template-columns:minmax(0,1fr) auto;gap:1px;padding-inline:2px}
+html:is(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled b{font-size:9px;letter-spacing:-.085em}
+html:is(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled>span,html:is(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled .suit{font-size:8px}
+html.mob-land .desk #handstat .slotpair .slot.filled b{font-size:8.5px}
+html.mob-tight .desk #handstat .slotpair .slot.filled b{font-size:8px}
+@media(min-width:791px) and (max-width:980px){
+ html:not(.mob-land) .desk #handstat .slotpair .slot{grid-template-columns:minmax(0,1fr) auto}
+}
+.enemy .portrait .badge{top:43.5%;bottom:auto;padding-inline:2px;border-color:#d5b782;background:linear-gradient(#b97436,#73371f 55%,#541d15)}
+.enemy .portrait .badge svg{display:none}
+.enemy .foe-equips{left:2px;right:calc(var(--hero-panel) + 2px);bottom:1px}
+.enemy .feq:not(.filled){opacity:0}
+.enemy .portrait:is(:hover,:focus-visible) .feq:not(.filled){opacity:1;background:#120f10bc;color:#d6cbb6}
+.side.drunk .portrait:after{top:24%;right:1px;width:var(--hero-panel);height:var(--hero-panel);font-size:clamp(10px,calc(var(--hero-h)*.08),16px)}
+.side.me{background:linear-gradient(90deg,#211d1bd9,#141111);border-color:#6f614e}
+.side.current:not(.targeted):not(.drunk) .portrait{
+ animation:none;box-shadow:0 0 0 1px #a1d16e,0 0 0 2px #54973a,0 0 10px 3px #70e7439c,0 6px 12px #000c;
+}
+.side:not(.current,.targeted,.drunk) .portrait{box-shadow:0 0 0 1px #928467,0 0 0 2px #221d1b,0 6px 16px #000b}
+
+/* 手牌区与我方武将相接。身份和手牌上限在一列，避免挤占装备槽。 */
+#mine .badge{display:none}
+.player-crest{
+ order:-1;isolation:isolate;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;gap:5px;
+ position:relative;flex:none;width:var(--seal);height:100%;padding:4px 0 2px;z-index:6;
+ background:linear-gradient(90deg,#110e0cbb,#342b23 31%,#12100f 86%,#070606);
+ box-shadow:inset 1px 0 #a39372,inset 3px 0 #231a11,inset -2px 0 #544638;
+}
+.player-crest:before{content:"";position:absolute;z-index:-1;opacity:.78}
+/* 身份牌下的卷草纹，随侧栏高度收放。 */
+.player-crest:before{
+ top:calc(var(--seal)*1.23);bottom:32px;left:5%;width:90%;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 108'%3E%3Cg fill='none' stroke='%23b19764' stroke-width='2'%3E%3Cpath d='M20 0C20 16 37 11 34 24C32 35 19 28 25 22C24 33 10 30 17 45L28 55L20 65L12 55L20 47 M20 108C20 92 3 97 6 84C8 73 21 80 15 86C16 75 30 78 23 63M9 11Q-2 17 8 29T10 47M31 97Q42 91 32 79T30 61'/%3E%3Cpath fill='%23c7aa75' d='M20 51L23 55L20 59L17 55Z M6 36Q1 45 7 52L11 40Z M34 72Q39 63 33 56L29 68Z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+}
+html:not(.mob-port,.mob-land) #brief{padding-bottom:max(10px,calc(var(--me-height) - var(--dock) + 14px))}
+.desk #handstat .slot:not(.filled):not(:hover):not(:focus-visible)>*{opacity:.34;transition:opacity .16s ease}
+.desk #cards .card.off,.desk #cards .card.off:hover{filter:none}
+.player-crest .identity{
+ margin-bottom:auto;writing-mode:vertical-rl;display:grid;place-items:center;
+ color:#9d391b;background:linear-gradient(120deg,#edd3a1,#fffbea 45%,#ebcb8d);
+ font:900 calc(var(--seal)*.37)/1 var(--song);text-shadow:0 1px #fff;
+ width:70%;height:calc(var(--seal)*1.08);border-radius:50% 36% 53% 34%;
+ box-shadow:0 0 0 2px #4f3923,0 0 0 3px #bba574,0 0 0 5px #171211,1px 3px 5px 5px #000a;
+}
+#mine .handpill{
+ font:700 clamp(11px,calc(var(--seal)*.36),16px)/1.2 Georgia,var(--font);
+ display:block;letter-spacing:-.035em;padding:1px 3px;white-space:nowrap;text-align:center;
+ min-width:92%;color:#fff4d5;text-shadow:1px 1px 1px #14171c;
+ border-radius:9px 1px 7px 1px;border:1px solid #b6b9a0;
+ box-shadow:0 0 0 1px #100f0e,0 2px 4px #050402;
+ background:linear-gradient(176deg,#5199b9,#186797 44%,#163f66 50%,#1b3455);
+}
+#mine .handpill.over{color:#fff0c5;border-color:#e2b266}
+#skills #handinfo{display:flex;justify-content:flex-end;align-items:center;text-shadow:1px 1px #0b0807;letter-spacing:.03em;font-family:var(--song)}
+html:not(.mob-port,.mob-land){--me-height:min(calc(var(--hero-h)*1.08),calc((var(--rail) - 46px)*1.3))}
+html:not(.mob-port,.mob-land) .desk{
+ border-top:1px solid #998369;
+ background:linear-gradient(90deg,#211c20ed,#281c1ea1 35%,#23191ed1 80%,#120f13ec),var(--scene) center bottom/100vw auto;
+ box-shadow:inset 0 2px #100d0fc4,inset 0 -1px #3e352b,0 -3px 7px #1a100b70;
+ padding:3px 6px 3px 2px;gap:7px;
+}
+html:not(.mob-port,.mob-land) body #tray{background:transparent;box-shadow:none;padding-inline:5px}
+html:not(.mob-port,.mob-land) .desk #skills{padding-bottom:2px;gap:5px}
+html:not(.mob-port,.mob-land) #mine{
+ justify-content:flex-end;align-items:flex-end;gap:2px;padding:0 4px 3px 0;
+ border:0;background:linear-gradient(#161116,#1a1417);
+}
+html:not(.mob-port,.mob-land) #mine .portrait{
+ width:min(calc(var(--hero-h)*.905),calc(100% - clamp(32px,2.72vw,44px) - 2px));
+ height:var(--me-height);
+}
+html:not(.custom-me,.mob-port,.mob-land) #mine .artbox{background-size:200.5% auto;background-position:left top}
+html:not(.mob-port,.mob-land) #mine .rolebadge{display:none}
+html:not(.mob-port,.mob-land) #mine .hp{height:65%;width:16%;padding:5% 0 3%;background:linear-gradient(90deg,#10121394,#0c0e10de)}
+html:not(.mob-port,.mob-land) #mine .hp:not(.many) .life{height:auto;width:90%;aspect-ratio:1;max-height:25%}
+/* 实战姓名旗的左端在身份栏上方。右端留在立绘左侧 42%，避开冠冕。 */
+#mine{
+ --seal:clamp(32px,2.72vw,44px);
+ --flag-out:calc(var(--seal) + 2px);
+ --flag-h:clamp(17px,calc(var(--me-height)*.105),26px);
+ --flag-font:clamp(12px,calc(var(--me-height)*.084),19px);
+}
+html:not(.mob-port,.mob-land) #mine .portrait{z-index:7}
+#mine .portrait .cr.nw{z-index:4}
+#mine .portrait .ribbon{
+ left:calc(-1 * var(--flag-out));top:0;width:calc(42% + var(--flag-out));height:var(--flag-h);
+ display:flex;align-items:center;justify-content:center;gap:.18em;
+ padding:0 8% 0 3%;font-size:var(--flag-font);white-space:nowrap;
+ background:linear-gradient(#67aeda,#125294 18%,#0c3265 68%,#24528b 91%,#629bd9);
+ clip-path:polygon(0 0,93% 0,100% 50%,93% 100%,0 100%);
+ box-shadow:inset 0 1px #82b7d3,inset 0 -1px #030e20;
+}
+#mine .portrait .ribbon i,#mine .portrait .ribbon strong{
+ font-size:inherit;line-height:1;letter-spacing:.04em;width:auto;height:auto;flex:none
+}
+html:not(.mob-port,.mob-land) #mine .player-crest{
+ height:min(100%,calc(var(--me-height) - var(--flag-h) - 6px))
+}
+html:is(.mob-port,.mob-land) #mine{
+ --flag-out:4px;--flag-h:clamp(14px,calc(var(--hero-h)*.13),18px);
+ --flag-font:clamp(8.5px,calc(var(--hero-h)*.085),12px)
+}
+html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
+ padding:0 3px 0 1px;gap:1px;
+}
+html:is(.mob-port,.mob-land) #mine .portrait .ribbon strong{letter-spacing:0}
+
+html:not(.mob-port,.mob-land) #mine .portrait{box-shadow:0 0 0 2px #0e0e0e,0 0 0 3px #80715a}
+html:not(.mob-port,.mob-land) #mine:is(.targeted,.current) .portrait{box-shadow:0 0 0 2px #0b1306,0 0 0 3px #93c85f,0 0 9px #89dc57ad}
+@media(min-width:991px) and (min-height:600px){
+ html:not(.mob-port,.mob-land){--dock:calc(var(--ch) + 14px)}
+ .desk .leftdock{width:clamp(136px,12vw,206px)}
+ .desk #handstat .slot{padding-inline:4%}
+ #handstat .slot.filled b{font:700 clamp(14px,1.2vw,19px)/1 var(--song)}
+ #handstat .slot.filled>span{font-size:clamp(13px,1vw,18px)}
+ .desk #handstat .slotpair .slot.filled b,.desk #handstat .slotpair .slot.filled>span{font-size:clamp(10px,.8vw,13px)}
+ .desk #skills{width:clamp(151px,12.5vw,205px)}
+ .desk .skillset{gap:4px}
+ .desk .skillset button{height:clamp(32px,4dvh,42px);padding-inline:2px;gap:3px;letter-spacing:0;font:700 clamp(14px,1.2vw,19px)/1 var(--song)}
+}
+html:is(.mob-port,.mob-land) .player-crest{
+ --seal:32px;position:absolute;left:5px;bottom:5px;height:auto;gap:2px;padding:0;
+ background:transparent;box-shadow:none;
+}
+html:is(.mob-port,.mob-land) .player-crest :is(.identity),html:is(.mob-port,.mob-land) .player-crest:before{display:none}
+html:is(.mob-port,.mob-land) #mine .handpill{font-size:11px}
+html.mob-port #skills #handinfo,html.mob-land #skills #handinfo{justify-content:center;min-height:12px;font-size:11px}
+
+/* 装备栏保留可读文字，优先使用系统隶书。手机和并排槽位单独限宽。 */
+.desk #handstat .slot.filled b{
+ font-family:LiSu,"隶书",STLiti,"华文隶书",var(--song);
+ font-weight:500;line-height:1.13;letter-spacing:.035em;
+ text-shadow:0 0 .45px currentColor;
+ -webkit-text-stroke:.02em currentColor;
+}
+.desk #handstat .slot.filled>span{
+ font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.05em;
+}
+html:not(.mob-land,.mob-port) .desk #handstat>.slot.filled b{font-size:clamp(14px,1.23vw,21px)}
+html:not(.mob-land,.mob-port) .desk #handstat>.slot.filled>span{font-size:clamp(13px,1.07vw,18px)}
+html:not(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled b{font-size:clamp(10px,.81vw,13px);letter-spacing:-.045em}
+html.mob-port .desk #handstat>.slot.filled b{font-size:clamp(11px,3.35vw,14px)}
+html.mob-land .desk #handstat>.slot.filled b{font-size:clamp(11px,1.55vw,13px);letter-spacing:0}
+html.mob-tight .desk #handstat>.slot.filled{grid-template-columns:12px minmax(0,1fr) auto;gap:1px;padding-inline:2px}
+html.mob-tight .desk #handstat>.slot.filled i{width:12px}
+html.mob-tight .desk #handstat>.slot.filled b{font-size:10.5px;letter-spacing:0}
+html.mob-port-short .desk #handstat>.slot.filled b{font-size:10.5px;letter-spacing:0}
+@media(max-width:1330px){
+ html:not(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled{grid-template-columns:minmax(0,1fr) auto}
+ html:not(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled i{display:none}
+}
+@media(min-width:981px) and (max-width:1240px){
+ html:not(.mob-land,.mob-port) .desk #handstat>.slot.filled{grid-template-columns:19px minmax(0,1fr) auto;gap:3px;padding-inline:3px}
+ html:not(.mob-land,.mob-port) .desk #handstat>.slot.filled i{width:18px}
+}

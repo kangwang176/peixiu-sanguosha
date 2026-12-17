@@ -1,0 +1,79 @@
+/* 参考地图固定五行五列，留白也参与定位。 */
+.study-button{font:600 clamp(13px,1.36cqw,18px) var(--song);color:#5d3015;padding:6px 9px;border:1px solid #916435;border-radius:3px;background:#ffefbc66}
+.study-button:hover{background:#ffe59e}
+.reference .grid{translate:none}
+.reference .tile.here{background:radial-gradient(ellipse,#fff0b3bf,#d1a95f75)}
+.reference .field{width:min(92%,102cqh)}
+.reference .tile.town{gap:2px}
+.reference .tile.town .reward{height:54%}
+.reference .tile.town .reward i{right:-10%}
+.study-tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.study-tabs button,.study-top button{font:600 16px var(--song);padding:6px 2px;border-radius:3px;border:1px solid #967348;background:#55402c}
+.study-top button{padding-inline:10px}
+.study-tabs button[aria-pressed=true],.study-tabs button:hover,.study-top button:hover{color:#38200f;background:#edcd86}
+.study-top{display:flex;align-items:center;justify-content:space-between;margin:12px 0 9px;color:var(--gold)}
+.study-board{container-type:size;display:grid;grid-template:repeat(5,1fr)/repeat(5,1fr);margin:auto;width:min(100%,max(310px,calc(101dvh - 415px)));aspect-ratio:1.18;background:radial-gradient(ellipse,#ffecca,#d9b573);border:5px double #9b7347;padding:6px;gap:2px}
+.study-cell{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:0;min-width:0;color:#39200e;border:1px solid #a47940;border-radius:2px;background:#fff0c6;gap:2px;font:700 clamp(11px,4.25cqh,17px) var(--song)}
+.study-cell.current{background:#b3d3c3;border-color:#366256}
+.study-cell:hover{background:#ffdd85}
+.study-cell small,.study-cell em{position:absolute;top:2px;font:700 clamp(9px,3.5cqh,14px) Georgia}
+.study-cell small{left:3px;color:#986527}
+.study-cell em{right:3px;background:#9f321e;color:#fff0ba;display:grid;place-items:center;width:1.35em;aspect-ratio:1;border-radius:50%}
+.study-cell .reward{height:44%}
+.study-cell .reward svg{max-width:9cqw}
+.study-cell .reward i{right:-24%;width:clamp(10px,4.7cqh,16px);font-size:clamp(9px,4cqh,13px)}
+.study-cell .piece{height:75%}
+.study-cell .shifticon{font-size:clamp(17px,8cqh,30px)}
+.study-moves{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;color:#3f2715;background:#f4dfac;font:bold 19px var(--song);padding:8px 3px;margin-top:12px;border-radius:3px}
+.study-moves b{font-size:15px;color:#674931}
+#sheet .study-panel p{font-size:14px;color:#e4cfae}
+#sheet .study-panel .buttons{margin-top:12px}
+@media(max-width:790px){.study-button{max-width:52px;font-size:12px;padding:3px}.reference .field{width:93%}.reference .tile.town .reward{height:45%}}
+@media(max-width:560px){
+ .study-button{max-width:none;font-size:13px;padding:3px 5px}
+ .reference .field{width:min(87%,75cqh)}
+ .study-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .study-tabs button{padding:4px 0;font-size:14px}
+ .study-moves{font-size:16px;gap:5px}
+ .study-cell .reward{height:39%}
+ .study-top{font-size:14px}
+ .study-cell small{left:2px;top:1px}
+ .study-cell em{right:2px;top:1px}
+}
+@media(min-width:561px) and (max-height:574px){
+ .study-button{padding:2px 3px;font-size:11px;max-width:70px;line-height:1.2}
+ .reference .field{width:76%}
+ .reference .tile.town .reward{height:73%}
+ .study-board{width:min(100%,310px)}
+ #sheet:has(.study-panel){width:min(94vw,760px);padding:8px 14px;max-height:96dvh}
+ #sheet:has(.study-panel) .sheethead{margin-bottom:5px;padding-bottom:4px}
+ .study-panel{display:grid;grid-template-columns:47% 51%;gap:4px 2%;align-items:center}
+ .study-panel .study-board{grid-column:1;grid-row:1 / 6}
+ .study-panel .study-tabs{grid-template-columns:repeat(4,1fr);gap:3px}
+ .study-panel .study-tabs button,.study-panel .study-top button{font-size:13px;padding:3px}
+ .study-panel .study-moves{font-size:14px;margin-top:0;gap:4px;padding:5px 1px}
+ .study-panel .study-top{margin:0;font-size:13px}
+ #sheet .study-panel p{font-size:12px;margin:0;line-height:1.5}
+ #sheet .study-panel .buttons{margin:2px 0 4px}
+ #sheet .study-panel .buttons button{font-size:13px;padding:5px 8px;min-width:76px}
+}
+/* 手机竖屏 & 手机横屏高优先级规则（防止上方窄屏媒体查询挤压参考图与位移徽标） */
+html.mob-port .study-button{max-width:none;font-size:11.5px;padding:3px 7px;line-height:1.15}
+html.mob-port .reference .field,html.mob-port .compact .field{
+ grid-row:2;margin:0;width:min(92%,116cqh);height:93%;justify-self:center;align-self:center;transform:skewX(-5deg);
+}
+html.mob-port .reference .tile.town .reward,html.mob-port .compact .tile.town .reward{height:52%}
+html.mob-port .reference .tile.town .reward i,html.mob-port .compact .tile.town .reward i{right:-12%;width:14px;font-size:10px}
+html.mob-port .reference .tile.shift .reward i,html.mob-port .compact .tile.shift .reward i{right:-3px;bottom:0}
+html.mob-port .study-cell .shifticon{padding-right:0;font-size:clamp(12px,5.8cqh,18px)}
+html.mob-port .study-board{width:min(100%,316px)}
+html.mob-port #sheet:has(.study-panel){width:min(94vw,440px);padding:12px 14px;max-height:88dvh}
+
+html.mob-land .study-button{max-width:none;font-size:10.5px;padding:3px 5px;line-height:1.2}
+html.mob-land .reference .field,html.mob-land .compact .field{
+ grid-row:auto;margin:0;width:min(94%,112cqh);height:92%;transform:skewX(-6deg);
+}
+html.mob-land .reference .tile.town .reward,html.mob-land .compact .tile.town .reward{height:50%}
+html.mob-land .reference .tile.town .reward i,html.mob-land .compact .tile.town .reward i{right:-14%;width:12px;font-size:8.5px}
+html.mob-land .reference .tile.shift .reward i,html.mob-land .compact .tile.shift .reward i{right:-4px;bottom:0}
+html.mob-land .study-cell .shifticon{padding-right:0;font-size:clamp(10px,5.2cqh,14px)}

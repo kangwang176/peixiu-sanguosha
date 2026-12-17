@@ -1,0 +1,28 @@
+/* 仅供本地卡面设置对话框使用。 */
+.skin-panel .skin-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.skin-panel .skin-examples>div{border:1px solid #9d794b;border-radius:4px;background:linear-gradient(140deg,#59412a75,#1c100986);padding:12px 14px;font-size:13px;line-height:1.6}
+.skin-panel .skin-examples b{display:block;font:700 19px var(--song);letter-spacing:.08em;color:var(--gold)}
+.skin-panel .skin-examples span{display:block;color:#f4e5cc;margin:6px 0}
+.skin-panel code{font:13px Consolas,var(--font);color:#aedbc5;white-space:nowrap}
+#sheet .skin-panel .buttons{margin:14px 0 6px}
+#sheet .skin-panel .btn{font-size:16px;min-width:124px}
+.skin-panel .skin-count{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:18px 0 6px;padding-top:12px;border-top:1px solid #a781525e;color:var(--gold);font:600 16px var(--song)}
+.skin-panel #skin-pager{font:14px var(--font)}
+.skin-panel #skin-index{padding:0 10px}
+.skin-panel #skin-pager button{color:var(--jade);padding:4px}
+.skin-panel #skin-pager button:disabled{opacity:.48}
+.skin-panel #skin-preview:not([hidden]){display:flex;gap:10px;overflow-x:auto;overscroll-behavior-inline:contain;padding:6px 2px;scrollbar-width:thin}
+.skin-panel figure{margin:0;flex:0 0 82px;text-align:center}
+.skin-panel figure img{display:block;width:100%;height:104px;object-fit:contain;border:1px solid #b59465;background:#1a110b;border-radius:4px}
+.skin-panel figcaption{font:13px/1.65 var(--font);margin-top:4px;color:#fff1d5}
+.skin-panel progress{height:7px;width:100%;accent-color:#7fcaad}
+#sheet .skin-panel #skin-status{color:var(--jade);line-height:1.5}
+#sheet .skin-panel .skin-note{font-size:13px;color:#dec5a1}
+@media(max-width:520px){
+ .skin-panel .skin-examples{grid-template-columns:1fr;gap:6px}
+ .skin-panel .skin-examples>div{padding:8px 10px}
+ .skin-panel .skin-examples b{display:inline;font-size:16px;margin-right:8px}
+ .skin-panel .skin-examples span{display:inline}
+ .skin-panel .skin-examples span:after{content:"";display:block}
+ #sheet .skin-panel .btn{min-width:104px;font-size:14px}
+}

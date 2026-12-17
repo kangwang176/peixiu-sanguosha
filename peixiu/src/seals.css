@@ -1,0 +1,119 @@
+/* 印谱由黛色印匣和一页州图组成。沿用牌桌的逻辑宽高，兼容旋转全屏。 */
+#sheet:has(.sealbook){
+ width:min(748px,calc(var(--vw) - 24px));max-height:calc(var(--vh) - 24px);
+ padding:16px 21px 14px;overflow:auto;border:1px solid #cda972;
+ background:radial-gradient(ellipse at 12% 0%,#23515875,transparent 62%),linear-gradient(140deg,#10272cfa,#08161cfb);
+ box-shadow:inset 0 0 0 3px #0c1c21,inset 0 0 0 4px #a486545e,0 18px 70px #000e
+}
+#sheet:has(.sealbook) .sheethead{
+ position:static;background:none;box-shadow:none;margin-bottom:10px;
+ border-color:#c0a36859;padding-bottom:8px
+}
+#sheet .sealbook{font:14px/1.45 var(--font);color:#cfddce}
+.seal-rank,.seal-caption,.seal-legend{display:flex;align-items:center;justify-content:space-between}
+.seal-rank{gap:14px;margin:0 1px 12px;white-space:nowrap;color:#b6cac7}
+.seal-rank span{font:700 20px var(--song);letter-spacing:.13em;color:#fff0c2}
+.seal-rank i{flex:1;height:1px;background:linear-gradient(90deg,#ba9d64,transparent)}
+.seal-rank b{color:#ffdf98;font:600 21px Georgia,serif;font-variant-numeric:tabular-nums}
+.seal-spread{display:grid;grid-template-columns:1.18fr 1fr;gap:20px}
+.seal-dies{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;
+ padding:6px 0;align-content:stretch;grid-auto-rows:1fr
+}
+#sheet .seal-die{
+ position:relative;display:grid;justify-items:center;align-content:center;gap:11px;min-width:0;
+ color:#c1bfaa;border:1px solid #a88e5469;border-radius:4px 7px 3px 6px;
+ background:linear-gradient(135deg,#173133c9,#07191def 80%),var(--atlasink) center/cover;
+ box-shadow:inset 0 0 0 2px #0e2021,inset 0 0 0 3px #9279454d,0 3px 6px #0006;
+ padding:6px 0;min-height:58px
+}
+.seal-die:before,.seal-die:after{
+ content:"";position:absolute;width:6px;height:6px;pointer-events:none;
+ border:1px solid #c8ae6c66;border-width:1px 0 0 1px
+}
+.seal-die:before{top:5px;left:5px}
+.seal-die:after{bottom:5px;right:5px;transform:rotate(180deg)}
+#sheet .seal-die b{font:700 22px/1.1 var(--song);text-shadow:0 2px 4px #0007;letter-spacing:.04em}
+#sheet .seal-die span{display:flex;gap:5px}
+.seal-die i{display:block;transform:rotate(45deg);width:5px;height:5px;border:1px solid #c6c4a880}
+.seal-die .noted{background:#efd496;border-color:#ffe7a9;box-shadow:0 0 6px #dfb96366}
+#sheet .seal-die.sealed{
+ color:#fff1d4;border-color:#d18060;
+ background:radial-gradient(ellipse at 50% 14%,#b8422bdf,#872616ee 80%),var(--atlasink) center/cover;
+ box-shadow:inset 0 0 0 2px #8c2a18,inset 0 0 0 3px #ffcc958c,0 3px 6px #0007
+}
+#sheet .seal-die[aria-pressed=true]{
+ color:#ffedbf;border-color:#ffe5a2;outline:1px solid #b58e4a;outline-offset:2px;
+ box-shadow:inset 0 0 0 2px #18181199,inset 0 0 15px #ffc96450,0 0 12px #face702b
+}
+#sheet .seal-die:focus-visible{outline:2px solid #ffdf8e;outline-offset:2px}
+#seal-detail{
+ display:flex;flex-direction:column;justify-content:center;gap:11px;padding:15px 20px 16px;
+ color:#372313;border:1px solid #dfc48a;position:relative;
+ background:linear-gradient(110deg,#98714455,transparent 7%,transparent 90%,#825d3233),
+ linear-gradient(#fbe9c2e6,#fae5baae 56%,#eed4a9f5 76%),var(--atlasink) 44% center/cover;
+ box-shadow:inset 0 0 0 3px #e7ca90,inset 0 0 0 4px #95703b9c,inset 0 0 28px #7c522353,0 5px 14px #0005
+}
+.seal-legend{border-bottom:1px solid #8a5f3491;padding:0 0 5px}
+#seal-detail .seal-legend b{font:700 30px/1.12 var(--song);letter-spacing:.14em;color:#352920}
+#seal-detail .seal-legend span{
+ border:1px solid #a0412e;color:#8b2f20;box-shadow:inset 0 0 0 1px #eccb9999;
+ padding:2px 7px;font:700 15px var(--song);transform:rotate(-3deg);border-radius:2px
+}
+#seal-detail .seal-route{width:100%;height:151px;overflow:visible}
+.seal-route rect{fill:#ffecc472;stroke:#8c6a3fb8;stroke-width:.8}
+.seal-route .named rect{fill:#fae9bd}
+.seal-route .inked rect{fill:#a73e28;stroke:#713526}
+.seal-route text{font:700 15px var(--song);fill:#392c20}
+.seal-route .inked text{fill:#fff6d2}
+#seal-detail ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 11px;margin:0;padding:0}
+#sheet #seal-detail li{
+ display:flex;align-items:center;gap:5px;min-width:0;
+ line-height:1.4;color:#583d23;font-size:12px;white-space:nowrap;margin:0
+}
+#seal-detail li b{font:700 16px var(--song);color:#332313}
+#seal-detail li i{
+ display:inline-grid;place-items:center;width:17px;height:17px;
+ color:#775939;border:1px solid #947247a8;font:600 12px var(--song);border-radius:2px
+}
+#seal-detail li.noted i{background:#a23824;color:#ffeac7;border-color:#943e2c;transform:rotate(-6deg)}
+#sheet #seal-detail .seal-start{
+ display:block;width:100%;padding:8px 4px;color:#ffedb8;font:700 17px var(--song);letter-spacing:.08em;
+ border:1px solid #674727;background:linear-gradient(#255456,#0c2e34);
+ box-shadow:inset 0 0 0 1px #c9a9779e,0 2px 4px #613e2844
+}
+#sheet #seal-detail .seal-start:focus-visible{outline-color:#622019}
+#sheet .seal-caption{gap:4px 10px;flex-wrap:wrap;margin-top:13px;color:#bdcfcd;font-size:13px}
+#sheet .seal-caption span+span{color:#f1d59b}
+.seal-warning{font-size:13px;color:#ffbe8e;margin-top:4px}
+html:is(.mob-port,.mob-land) #sheet:has(.sealbook){
+ padding:10px 13px 12px;width:min(730px,calc(var(--vw) - 16px));max-height:calc(var(--vh) - 16px)
+}
+html:is(.mob-port,.mob-land) #sheet:has(.sealbook) .sheethead{margin-bottom:6px;padding-bottom:5px}
+html:is(.mob-port,.mob-land) #sheet:has(.sealbook) .sheethead h2{font-size:18px}
+html:is(.mob-port,.mob-land) .seal-rank{gap:7px;font-size:12px;margin:0 0 7px}
+html:is(.mob-port,.mob-land) .seal-rank span{font-size:16px}
+html:is(.mob-port,.mob-land) .seal-rank b{font-size:17px}
+html:is(.mob-port,.mob-land) .seal-spread{gap:10px}
+html:is(.mob-port,.mob-land) .seal-dies{gap:7px;padding:3px}
+html:is(.mob-port,.mob-land) #sheet .seal-die{gap:6px;min-height:0;padding:5px 0}
+html:is(.mob-port,.mob-land) #sheet .seal-die b{font-size:18px}
+html:is(.mob-port,.mob-land) #seal-detail{gap:7px;padding:10px 13px}
+html:is(.mob-port,.mob-land) #seal-detail .seal-legend b{font-size:22px}
+html:is(.mob-port,.mob-land) #seal-detail .seal-route{height:min(18vh,144px);height:min(calc(var(--vh) * .18),144px)}
+html:is(.mob-port,.mob-land) #sheet .seal-caption{margin-top:7px;font-size:12px}
+html.mob-port .seal-spread{grid-template-columns:1fr}
+html.mob-port .seal-dies{grid-auto-rows:clamp(44px,calc(var(--vh)*.065),60px)}
+html.mob-port-short #seal-detail .seal-route,html.mob-tight #seal-detail .seal-route{display:none}
+html.mob-land #seal-detail .seal-route{height:min(calc(var(--vh)*.22),112px)}
+html.mob-land #sheet .seal-die b{font-size:17px}
+html.mob-land #sheet .seal-caption{font-size:11px}
+html.mob-tight #sheet:has(.sealbook){padding-block:6px 7px}
+html.mob-tight .seal-spread{grid-template-columns:1.1fr 1fr}
+html.mob-tight .seal-dies{padding-block:1px;gap:6px}
+html.mob-tight #sheet #seal-detail .seal-start{padding:5px 1px;font-size:15px}
+html.mob-tight #seal-detail li b{font-size:14px}
+html.mob-tight #seal-detail ul{gap:3px 6px}
+html.mob-tight #sheet .seal-die{gap:4px;padding:4px 0}
+html.mob-tight #sheet .seal-caption{margin-top:4px}
+html:is(.mob-tight,.mob-port-short) .seal-die:before,html:is(.mob-tight,.mob-port-short) .seal-die:after{display:none}

@@ -1,0 +1,479 @@
+{
+  "w": 127,
+  "h": 179,
+  "cells": [
+    {
+      "name": "杀",
+      "page": 1,
+      "left": 352,
+      "top": 505,
+      "quantity": 30,
+      "suit": "U",
+      "rank": 6,
+      "sha256": "efc02afff36175d29795c47b1185aba628ed9bfcb1f3a20c21da2a9c411af4ca"
+    },
+    {
+      "name": "火杀",
+      "page": 1,
+      "left": 643,
+      "top": 505,
+      "quantity": 5,
+      "suit": "L",
+      "rank": 4,
+      "sha256": "3c339f931b5c2beddbac92879fedeca9fcb1a4ab946a62cf83f0220ec276392c"
+    },
+    {
+      "name": "雷杀",
+      "page": 1,
+      "left": 497,
+      "top": 505,
+      "quantity": 9,
+      "suit": "R",
+      "rank": 4,
+      "sha256": "c8ed081bbca82e9ce0d78481a5f85e6718e7dc02782919318fe9c32719d849d1"
+    },
+    {
+      "name": "闪",
+      "page": 1,
+      "left": 788,
+      "top": 505,
+      "quantity": 24,
+      "suit": "U",
+      "rank": 2,
+      "sha256": "f60d6ce4228939d8b849c3c386b37d507c3da80b453ad734bedc72cdd801292f"
+    },
+    {
+      "name": "桃",
+      "page": 1,
+      "left": 934,
+      "top": 505,
+      "quantity": 12,
+      "suit": "U",
+      "rank": "Q",
+      "sha256": "57a8ffd571b0f591262915ef10cf6199b23cac72b96b91b66e50f7771a9767e1"
+    },
+    {
+      "name": "酒",
+      "page": 1,
+      "left": 1080,
+      "top": 505,
+      "quantity": 5,
+      "suit": "U",
+      "rank": 9,
+      "sha256": "b676708202ca9b52060085256fdc491d2f642907ffaa99bd86bab958fdb11ff8"
+    },
+    {
+      "name": "无中生有",
+      "page": 3,
+      "left": 352,
+      "top": 909,
+      "quantity": 4,
+      "suit": "L",
+      "rank": 7,
+      "sha256": "2689da158ba35ff887e0c74a02e48af90bb059c1ec7a4e9bb69bc2277bd63abf"
+    },
+    {
+      "name": "顺手牵羊",
+      "page": 3,
+      "left": 352,
+      "top": 511,
+      "quantity": 5,
+      "suit": "U",
+      "rank": 3,
+      "sha256": "a27074bb8154ab44db0e833ccd26c6ac7c33a9d85f9c17b3820790d33d23c54c"
+    },
+    {
+      "name": "过河拆桥",
+      "page": 3,
+      "left": 497,
+      "top": 511,
+      "quantity": 6,
+      "suit": "L",
+      "rank": "Q",
+      "sha256": "1e93f245afb0b19cb363a0e8604e0410505c60c47b1b8ff8482fb7b6f173774a"
+    },
+    {
+      "name": "决斗",
+      "page": 3,
+      "left": 788,
+      "top": 511,
+      "quantity": 3,
+      "suit": "U",
+      "rank": "A",
+      "sha256": "e6e51cf1c36f6fedf566312bbfa34f2d7b9293a57d26ab613ab5f62a509de78c"
+    },
+    {
+      "name": "万箭齐发",
+      "page": 3,
+      "left": 1080,
+      "top": 511,
+      "quantity": 1,
+      "suit": "L",
+      "rank": "A",
+      "sha256": "fc99964c70eb564176f8bf7090608fbc282f1a5a081d6a84eada3deb94b5903d"
+    },
+    {
+      "name": "南蛮入侵",
+      "page": 3,
+      "left": 934,
+      "top": 511,
+      "quantity": 3,
+      "suit": "R",
+      "rank": 7,
+      "sha256": "21dd0b73e8e4a94bc01677712ca11e2ea0ce2caf31b1d1647a62658cacac9d99"
+    },
+    {
+      "name": "五谷丰登",
+      "page": 3,
+      "left": 643,
+      "top": 511,
+      "quantity": 2,
+      "suit": "L",
+      "rank": 3,
+      "sha256": "8d734bb0f29bb3c4e0b5bbc88282866617c2dea98eca1b8c9f90802fe4d832bb"
+    },
+    {
+      "name": "桃园结义",
+      "page": 3,
+      "left": 352,
+      "top": 710,
+      "quantity": 1,
+      "suit": "L",
+      "rank": "A",
+      "sha256": "95475f51456c16ee2eec80e123d91e34f802a96165f1f51c7af4979f5d4d012e"
+    },
+    {
+      "name": "无懈可击",
+      "page": 3,
+      "left": 497,
+      "top": 710,
+      "quantity": 7,
+      "suit": "D",
+      "rank": "Q",
+      "sha256": "be199da3c88771da916e3a428986e5cd3c9b133c835b59b1757ac9a5038bfde8"
+    },
+    {
+      "name": "铁索连环",
+      "page": 3,
+      "left": 788,
+      "top": 710,
+      "quantity": 6,
+      "suit": "D",
+      "rank": "J",
+      "sha256": "855214a7715683e70e8b6397cddf2e34c9309136924ac10d7d50619ea64592b5"
+    },
+    {
+      "name": "火攻",
+      "page": 3,
+      "left": 1225,
+      "top": 710,
+      "quantity": 3,
+      "suit": "L",
+      "rank": 2,
+      "sha256": "34a4726019e72d2843bdce50611708989adc174a0bde34654e941e404599768e"
+    },
+    {
+      "name": "借刀杀人",
+      "page": 3,
+      "left": 1080,
+      "top": 710,
+      "quantity": 2,
+      "suit": "D",
+      "rank": "Q",
+      "sha256": "9009d9eadddf85b24943f5a8f4daa4454bdebfd31c575a43a66ea6b24c42227f"
+    },
+    {
+      "name": "闪电",
+      "page": 3,
+      "left": 1225,
+      "top": 511,
+      "quantity": 2,
+      "suit": "R",
+      "rank": "A",
+      "sha256": "dbdabd8e6e1d5da001b7a1e274a74aa4a0d234c349abe5836765611dedebb970"
+    },
+    {
+      "name": "乐不思蜀",
+      "page": 3,
+      "left": 643,
+      "top": 710,
+      "quantity": 3,
+      "suit": "L",
+      "rank": 6,
+      "sha256": "ee34362163cbf78a34b2e45a249dfc000a3d94b2430be66dc7c99d4d377ef8ee"
+    },
+    {
+      "name": "兵粮寸断",
+      "page": 3,
+      "left": 934,
+      "top": 710,
+      "quantity": 2,
+      "suit": "R",
+      "rank": 10,
+      "sha256": "ba35ef74d40eea7919111422083e74ff9b546dae36dd50f459e3a1c6047ad24b"
+    },
+    {
+      "name": "诸葛连弩",
+      "page": 1,
+      "left": 1225,
+      "top": 505,
+      "quantity": 2,
+      "suit": "U",
+      "rank": "A",
+      "sha256": "927cc89f2fc01e7c373c8a205773035d6813f61e4064136da64ac76433d74c9d"
+    },
+    {
+      "name": "雌雄双股剑",
+      "page": 1,
+      "left": 352,
+      "top": 704,
+      "quantity": 1,
+      "suit": "R",
+      "rank": 2,
+      "sha256": "e864d57d7d6b98a96fef459bff43d464fe6d652934d1b31a1279a334db44617b"
+    },
+    {
+      "name": "青釭剑",
+      "page": 1,
+      "left": 497,
+      "top": 704,
+      "quantity": 1,
+      "suit": "R",
+      "rank": 6,
+      "sha256": "8b5e671eae2e89073f8174c99e8ce01edd729d8e452571b6d459a117ea5cda6c"
+    },
+    {
+      "name": "寒冰剑",
+      "page": 1,
+      "left": 643,
+      "top": 903,
+      "quantity": 1,
+      "suit": "R",
+      "rank": 2,
+      "sha256": "724d3a04bc39f3a058e9e2738530927aa954dff590fecf433ae36a7d275f50ca"
+    },
+    {
+      "name": "古锭刀",
+      "page": 1,
+      "left": 1225,
+      "top": 704,
+      "quantity": 1,
+      "suit": "R",
+      "rank": "A",
+      "sha256": "db120b0a3175b9a070c4f17a49e77398a2826fb9e385911e07abe2e6ea6b52ff"
+    },
+    {
+      "name": "青龙偃月刀",
+      "page": 1,
+      "left": 643,
+      "top": 704,
+      "quantity": 1,
+      "suit": "R",
+      "rank": 5,
+      "sha256": "399dbfd8e2b44f8bdc29366cb1974431cc5ccfba735529e9bc2877f3168a5cf5"
+    },
+    {
+      "name": "丈八蛇矛",
+      "page": 1,
+      "left": 788,
+      "top": 704,
+      "quantity": 1,
+      "suit": "R",
+      "rank": "Q",
+      "sha256": "95f5aaebe5d90a05917ec66c831baa070e7dd9ea743b470e3ba560a128dd1b19"
+    },
+    {
+      "name": "贯石斧",
+      "page": 1,
+      "left": 934,
+      "top": 704,
+      "quantity": 1,
+      "suit": "U",
+      "rank": 5,
+      "sha256": "262a0c38c8927fad9ca11ee7983ae82f510392b2051a957b8b3c13c18d3655d9"
+    },
+    {
+      "name": "方天画戟",
+      "page": 1,
+      "left": 497,
+      "top": 903,
+      "quantity": 1,
+      "suit": "U",
+      "rank": "Q",
+      "sha256": "c237325527d052d6b56a177e45d85cdd9aea9b94cb8f25fa3a4722a62cfe2897"
+    },
+    {
+      "name": "朱雀羽扇",
+      "page": 1,
+      "left": 352,
+      "top": 903,
+      "quantity": 1,
+      "suit": "U",
+      "rank": "A",
+      "sha256": "e53f0707fd4943ea163ad7d943b1811e0b5992c5c8077488cbac101ae5c1d435"
+    },
+    {
+      "name": "麒麟弓",
+      "page": 1,
+      "left": 1080,
+      "top": 704,
+      "quantity": 1,
+      "suit": "L",
+      "rank": 5,
+      "sha256": "54dcf2300cb659f365f5537870d9d5b80e201c0604acd5ad1afd768dba7f05f3"
+    },
+    {
+      "name": "八卦阵",
+      "page": 1,
+      "left": 788,
+      "top": 903,
+      "quantity": 2,
+      "suit": "R",
+      "rank": 2,
+      "sha256": "d4c671c41cf283dab47e83db8e908b0d9affe3878c2cc57d50f9fd2116b0d77b"
+    },
+    {
+      "name": "仁王盾",
+      "page": 1,
+      "left": 934,
+      "top": 903,
+      "quantity": 1,
+      "suit": "D",
+      "rank": 2,
+      "sha256": "08fadc6eb1aeb5f53f095418bef7dabe975fb1d30f5b1879f5cd9a1ba2e2a906"
+    },
+    {
+      "name": "藤甲",
+      "page": 1,
+      "left": 1080,
+      "top": 903,
+      "quantity": 2,
+      "suit": "D",
+      "rank": 2,
+      "sha256": "a11a89daac19bd8bf9221a7bcdfd49a9c78567267abd0f6ab608daea1b2f4114"
+    },
+    {
+      "name": "白银狮子",
+      "page": 1,
+      "left": 1225,
+      "top": 903,
+      "quantity": 1,
+      "suit": "D",
+      "rank": "A",
+      "sha256": "8e9b77e4deefe2e6b038b509fd4fdf5c09f888a004bf9cf8686713a15bde5b04"
+    },
+    {
+      "name": "赤兔",
+      "page": 2,
+      "left": 352,
+      "top": 515,
+      "quantity": 1,
+      "suit": "L",
+      "rank": 5,
+      "sha256": "e0342d999a479d7aaed63e263de832d89c2695954108633f0034e10c184f84ef"
+    },
+    {
+      "name": "大宛",
+      "page": 2,
+      "left": 643,
+      "top": 515,
+      "quantity": 1,
+      "suit": "R",
+      "rank": "K",
+      "sha256": "a7c4b33a0450d4ec34728f0c2b54b59765a7db573f2b5ccae986e38bfcbbd067"
+    },
+    {
+      "name": "紫骍",
+      "page": 2,
+      "left": 497,
+      "top": 515,
+      "quantity": 1,
+      "suit": "U",
+      "rank": "K",
+      "sha256": "1abdd8b7a1fb70614da77253f2ed6e306b0cba34aa5efd4d7cf1f17c0e166a86"
+    },
+    {
+      "name": "的卢",
+      "page": 2,
+      "left": 934,
+      "top": 515,
+      "quantity": 1,
+      "suit": "D",
+      "rank": 5,
+      "sha256": "cb219a907deda02145348820a90a3266ecad05f5df2225da3fa2aef50397ec0c"
+    },
+    {
+      "name": "绝影",
+      "page": 2,
+      "left": 788,
+      "top": 515,
+      "quantity": 1,
+      "suit": "R",
+      "rank": 5,
+      "sha256": "25f6c60047305bedd4e0ac23e3a16faf88bcf5ebcd09a27c00b38c84fc8439d8"
+    },
+    {
+      "name": "爪黄飞电",
+      "page": 2,
+      "left": 1080,
+      "top": 515,
+      "quantity": 1,
+      "suit": "L",
+      "rank": "K",
+      "sha256": "72b2c330f42bc9a0b0feaf8f3aee9e827a527c57364e9ba6a56971d198e4c7a3"
+    },
+    {
+      "name": "骅骝",
+      "page": 2,
+      "left": 1225,
+      "top": 515,
+      "quantity": 1,
+      "suit": "U",
+      "rank": "K",
+      "sha256": "9af8b7b7953794deaf2dd1f4647ed129401b8d92b8b22f618f78452da5fe2119"
+    },
+    {
+      "name": "虚妄之冕",
+      "page": 4,
+      "left": 497,
+      "top": 490,
+      "quantity": 1,
+      "suit": "D",
+      "rank": 4,
+      "sha256": "c81c42b5888a8d77e96fb6c324170e23f0fc885c95ba61173543915bff135f99"
+    },
+    {
+      "name": "螭纹玉佩",
+      "page": 4,
+      "left": 788,
+      "top": 888,
+      "quantity": 1,
+      "suit": "L",
+      "rank": 5,
+      "sha256": "9a63349447571492e76e47ed8d39ffeb86b21b70f8736b0074f1a45616fbf8a7"
+    }
+  ],
+  "hand": [
+    {
+      "name": "杀",
+      "page": 5,
+      "left": 607,
+      "top": 1180,
+      "sha256": "784a0c850b6cdc76b8c9dc59ae5219c76623b33377ca2d044a4944811c59c14c"
+    },
+    {
+      "name": "闪",
+      "page": 5,
+      "left": 220,
+      "top": 1180,
+      "sha256": "88af1fa5fab0a237c4ce2454a75ea50dad7574c5e2643147f6a6d0d5d6374efe"
+    },
+    {
+      "name": "青釭剑",
+      "page": 5,
+      "left": 349,
+      "top": 1180,
+      "sha256": "095c7f58cd6612581c6249e0952e3f38cf6cac22068b5ac1ae40d25d935441bf"
+    }
+  ]
+}

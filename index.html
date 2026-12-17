@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>裴秀 · 十六州舆图 1v1 对局与三阶动态皮肤</title>
+<style>
+:root{
+  --bg:#0b1116;--panel:#111a22;--panel-hi:#16222c;
+  --gold:#e8c77b;--gold-dim:#a68649;--ink:#f5eedc;--muted:#a9b4bd;
+  --jade:#59b594;--border:rgba(232,199,123,.28);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(232,199,123,.14), transparent 65%),
+    radial-gradient(ellipse 60% 45% at 85% 95%, rgba(89,181,148,.10), transparent 65%),
+    var(--bg);
+  color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+  line-height:1.65;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:42px 20px 64px}
+header{text-align:center;margin-bottom:36px}
+.crest{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:4px 14px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(232,199,123,.08);
+  color:var(--gold);font-size:13px;letter-spacing:.12em;margin-bottom:14px;
+}
+h1{
+  font-family:"STKaiti","KaiTi","Songti SC","SimSun",serif;
+  font-size:clamp(30px,5vw,48px);font-weight:700;letter-spacing:.08em;
+  background:linear-gradient(180deg,#fff8e2 0%,#e8c77b 62%,#b5893d 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:10px;
+}
+.sub{color:var(--muted);font-size:15px;max-width:720px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;margin:28px 0 38px}
+.card{
+  background:linear-gradient(180deg,var(--panel-hi),var(--panel));
+  border:1px solid var(--border);border-radius:14px;overflow:hidden;
+  box-shadow:0 16px 40px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;transition:transform .2s ease,border-color .2s ease;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(232,199,123,.58)}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#080d11;border-bottom:1px solid rgba(232,199,123,.18)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{
+  position:absolute;top:12px;left:12px;
+  padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;letter-spacing:.08em;
+  background:rgba(12,18,24,.84);border:1px solid rgba(232,199,123,.48);color:var(--gold);
+  backdrop-filter:blur(4px);
+}
+.body{padding:20px 22px 22px;flex:1;display:flex;flex-direction:column}
+.body h2{font-family:"STKaiti","KaiTi",serif;font-size:24px;color:#fff4d6;margin-bottom:8px;letter-spacing:.04em}
+.body p{color:var(--muted);font-size:14px;margin-bottom:18px;flex:1}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:.06em;
+  color:#1a1207;background:linear-gradient(180deg,#f7dfa0 0%,#d7a84e 100%);
+  box-shadow:0 6px 18px rgba(215,168,78,.28);transition:filter .16s ease,transform .16s ease;
+}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.alt{
+  color:#e8f6ef;background:linear-gradient(180deg,#2c6e5b 0%,#1b473b 100%);
+  border:1px solid rgba(118,214,178,.42);box-shadow:0 6px 18px rgba(27,71,59,.35);
+}
+.gallery-title{
+  font-family:"STKaiti","KaiTi",serif;font-size:22px;color:var(--gold);
+  margin:10px 0 14px;letter-spacing:.06em;display:flex;align-items:center;gap:10px;
+}
+.gallery-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.showcase{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:36px}
+.shot{
+  background:var(--panel);border:1px solid rgba(232,199,123,.2);border-radius:10px;overflow:hidden;
+}
+.shot img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.shot figcaption{padding:10px 14px;font-size:13px;color:var(--muted)}
+.shot strong{color:var(--ink)}
+footer{
+  text-align:center;color:var(--muted);font-size:13px;
+  border-top:1px solid rgba(232,199,123,.15);padding-top:20px;
+}
+footer a{color:var(--gold);text-decoration:none;margin:0 10px}
+footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crest">三国杀 OL 风格 · 单文件离线可玩</div>
+    <h1>裴秀行记 · 十六州舆图与三阶动态皮肤</h1>
+    <p class="sub">集成 1v1 军争模拟对局、十六州走图推演、《行舆开秘》传说动态皮肤（西晋十二州汉隶古印 + 镂空城楼 + 曲水干支）、《尺素山河》限定动态皮肤，以及主视角士兵 OL 实战 UI。</p>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <div class="thumb">
+        <span class="tag">在线试玩 · 单文件离线版</span>
+        <img src="docs/images/soldier-ol-ui.png" alt="裴秀行记 1v1 对局与士兵 OL UI">
+      </div>
+      <div class="body">
+        <h2>裴秀行记 · 1v1 军争对局</h2>
+        <p>内置 160 张军争牌与两件山河图宝物，支持十六州走图、路线推演、电脑/手机横竖屏全屏适配、自由切换经典/传说/限定三阶皮肤及 OL 风格士兵 UI。</p>
+        <a class="btn" href="peixiu/peixiu-offline.html">进入对局（peixiu-offline.html）</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="thumb">
+        <span class="tag">双形态动态鉴赏</span>
+        <img src="docs/images/legendary-xingyu-v7.png" alt="行舆开秘 传说动态皮肤">
+      </div>
+      <div class="body">
+        <h2>动态皮肤鉴赏 · 行舆开秘 &amp; 尺素山河</h2>
+        <p>默认开启《行舆开秘》传说动态（支持动/静态切换、骨骼透视、0.4x 慢放与原声台词），一键切换《尺素山河》东堂定图限定动态及技能/青金墨弧攻击演出。</p>
+        <a class="btn alt" href="peixiu/peixiu-xingyu-wide-live.html">打开动态皮肤赏析页</a>
+      </div>
+    </article>
+  </section>
+
+  <h3 class="gallery-title">核心美术与界面实机展示</h3>
+  <section class="showcase">
+    <figure class="shot">
+      <img src="docs/images/legendary-xingyu-v7.png" alt="传说皮肤 行舆开秘">
+      <figcaption><strong>传说 · 行舆开秘</strong>：10 层零断层骨骼 + 西晋真实十二州汉隶古印、镂空柱廊城楼与柔润曲水干支。</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="docs/images/limited-chisu.png" alt="限定皮肤 尺素山河">
+      <figcaption><strong>限定 · 尺素山河</strong>：东堂定图青绿留白宗师风，11 层动态立绘 +《禹贡》长卷与计里画方金线。</figcaption>
+    </figure>
+    <figure class="shot">
+      <img src="docs/images/soldier-ol-ui.png" alt="士兵 OL 主视角 UI">
+      <figcaption><strong>士兵 OL 主视角 UI</strong>：古铜雕纹框、翠绿行动光环、白金武器距离装备条、外侧判定徽与思考进度条。</figcaption>
+    </figure>
+  </section>
+
+  <footer>
+    <a href="https://github.com/kangwang176/peixiu-sanguosha" target="_blank" rel="noopener">GitHub 仓库</a>
+    ·
+    <a href="peixiu/peixiu-offline.html">离线对局主文件</a>
+    ·
+    <a href="peixiu/peixiu-xingyu-wide-live.html">动态皮肤预览页</a>
+  </footer>
+</div>
+</body>
+</html>

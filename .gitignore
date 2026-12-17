@@ -1,0 +1,19 @@
+# 历史打包归档与验收截图（体积过大或超过 GitHub 单文件限制，不纳入版本库）
+*.zip
+*.zip.sha256
+reports/
+SHA256SUMS.txt
+CODEX_PROMPT.md
+项目目录.txt
+
+# 早期迭代遗留素材目录（当前成品仅使用 wide-rig 与 chisu-rig）
+peixiu/src/limited-rig/
+peixiu/src/limited-v3/
+peixiu/src/limited-v4/
+peixiu/src/limited-v5/
+
+# 运行环境与系统临时文件
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

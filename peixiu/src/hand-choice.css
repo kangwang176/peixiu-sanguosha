@@ -1,0 +1,123 @@
+/* 出牌阶段保留原牌面。只有当前必须满足指定牌名或花色时才压暗不合条件的图案。 */
+#cards:is([data-pick-mode=fire],[data-pick-mode=answer],[data-pick-mode=rescue],[data-pick-mode=counter],[data-pick-mode=borrow],[data-pick-mode=convert]) .card.off::after{
+ background:linear-gradient(180deg,#1311181f 21%,#100d18a1 48%,#0b0a11a6);
+ box-shadow:inset 0 0 0 1px #91836d80
+}
+#cards[data-pick-mode=convert] .card.sel:not(.off)::after,
+#cards[data-pick-mode=pair]:has(.sel~.sel) .card.sel::after{
+ content:"杀";inset:auto 4% 6% auto;width:32%;aspect-ratio:1;
+ display:grid;place-items:center;border-radius:50%;color:#fff3ce;
+ font:700 calc(var(--cw)*.24)/1 KaiTi,var(--song);background:radial-gradient(ellipse at 35% 30%,#c54828,#690b0a);
+ box-shadow:0 0 0 1px #532006,0 0 0 2px #ffdb86,0 2px 6px #180b03
+}
+#cards.dense:is([data-pick-mode=convert],[data-pick-mode=pair]) .card.sel:not(:last-child)::after{left:4%;right:auto}
+@media (hover:hover) and (pointer:fine){
+ html:not(.mob-land,.mob-port) #cards:not(.reordering) .card:not(.sel,.dragging,.ready-move):hover{transform:translateY(-4px)}
+}
+html .world #command .buttons .btn:is([data-c=clear],[data-c=cancel],[data-c=pass]):not(:disabled){
+ color:#fff2db;border-color:#e4ae7b;
+ background:linear-gradient(#a3422f 0%,#7e231a 46%,#511513 53%,#842c21);
+ box-shadow:0 0 0 1px #240708,inset 0 1px 0 #ffdec45c,inset 0 0 0 2px #441510ad,0 3px 7px #0009;
+ text-shadow:0 1px 2px #300c08
+}
+html .world #command .buttons .btn:is([data-c=clear],[data-c=cancel],[data-c=pass]):not(:disabled):hover{filter:brightness(1.13)}
+
+/* 选牌对话框按公开区域分行，始终沿用真实牌面的宽高比。 */
+html #sheet:has(.choose-zones){
+ --choice-height:clamp(84px,min(calc(var(--vw)*.11),calc(var(--vh)*.17)),164px);
+ --choice-columns:8;
+ width:min(calc(var(--vw)*.946),max(388px,calc((var(--choice-height)*var(--face-r) + 6px)*var(--choice-columns) + 89px)));
+ max-height:calc(var(--vh)*.936);padding:clamp(10px,1.05vw,17px);overflow-x:hidden;
+ background:radial-gradient(ellipse at top,#4835204a,transparent 62%),linear-gradient(165deg,#252326fa,#141517fc 47%,#1e1b19fa)
+}
+#sheet:has(.choose-zones):not(:has(.choose-face:nth-child(7))){--choice-columns:6}
+#sheet:has(.choose-zones):not(:has(.choose-face:nth-child(5))){--choice-columns:4}
+#sheet:has(.choose-zones):not(:has(.choose-face:nth-child(4))){--choice-columns:3}
+#sheet:has(.choose-zones:only-of-type) .choose-row:only-child .choose-row-cards:not(.blind-row):not(:has(.choose-face:nth-child(4))){justify-content:safe center}
+#sheet:has(.choose-zones) .sheethead{
+ padding:0 0 10px;margin:0;justify-content:center;box-shadow:none;background:transparent
+}
+#sheet:has(.choose-zones) .sheethead h2{gap:12px;font-size:clamp(18px,1.56vw,24px);letter-spacing:.07em;flex-wrap:wrap;justify-content:center}
+#sheet:has(.choose-zones) h2 small{font:400 clamp(12px,1vw,15px)/1.2 var(--song);color:#f2dfc1;letter-spacing:.03em}
+.choose-row{display:grid;align-items:center;grid-template-columns:32px minmax(0,1fr);gap:8px}
+.choose-row+.choose-row{border-top:1px solid #bb985352}
+.choose-zone{display:grid;justify-items:center;gap:6px;text-shadow:0 1px 2px #000}
+.choose-zone span{writing-mode:vertical-rl;color:#eed7a4;font:700 clamp(13px,1.1vw,16px)/1 var(--song);letter-spacing:.12em}
+.choose-zone small{color:#e8c582;font:600 13px/1 Georgia,serif}
+.choose-row-cards{
+ --ch:var(--choice-height);--choice-w:calc(var(--ch)*var(--face-r));
+ display:flex;gap:clamp(3px,.36vw,6px);padding:13px 4px 11px;
+ overflow:auto hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#aa885b #151411;
+}
+.choose-face{
+ display:block;position:relative;flex:0 0 var(--choice-w);width:var(--choice-w);height:var(--ch);
+ padding:0;border:0;border-radius:2px;cursor:pointer;background:#2b1c15;
+ color:#fceaca;box-shadow:0 0 0 1px #160e0c,0 3px 6px #0009;
+ transition:transform .11s ease,box-shadow .11s ease;touch-action:manipulation
+}
+.choose-face .card,.choose-back{pointer-events:none}
+.choose-face .card{display:block}
+.choose-face:not([data-i="-1"]){box-shadow:0 0 0 1px #e1b269aa,0 3px 6px #0009}
+.choose-face:is(:hover,:focus-visible){
+ outline:1px solid #fff1b8;outline-offset:1px;z-index:1;
+ transform:translateY(-4px);box-shadow:0 0 0 2px #dd932c,0 0 13px #ffb932b0
+}
+.choose-face:active{transform:translateY(-1px);filter:brightness(1.08)}
+.choose-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%);white-space:nowrap}
+.choose-back{
+ position:absolute;inset:0;display:grid;place-items:center;border-radius:3px;
+ background:
+  radial-gradient(circle at 50% 50%,transparent 32%,#f2d09290 33%,#261b0b 34%,#f8cc865e 35%,transparent 36%),
+  repeating-linear-gradient(45deg,#ffc26912 0 1px,transparent 1px 7px),
+  repeating-linear-gradient(135deg,#fcd68814 0 1px,transparent 1px 7px),
+  linear-gradient(165deg,#493521,#9a7442 35%,#654726 62%,#332416);
+ box-shadow:inset 0 0 0 1px #caa563,inset 0 0 0 3px #3c2815,inset 0 0 0 4px #bd965c,inset 0 0 18px #2b170cc9
+}
+.choose-back:before,.choose-back:after{content:"";position:absolute;pointer-events:none}
+.choose-back:before{
+ inset:5.5% 8%;border:1px solid #ffde9a75;
+ background:radial-gradient(ellipse at center,transparent 52%,#ecca7b26);
+ clip-path:polygon(0 0,100% 0,100% 15%,89% 15%,89% 85%,100% 85%,100% 100%,0 100%,0 85%,11% 85%,11% 15%,0 15%)
+}
+.choose-back:after{
+ width:46%;aspect-ratio:1;transform:rotate(45deg);border:1px solid #f9d693;
+ background:radial-gradient(ellipse at 35% 30%,#982e1e,#491712);
+ box-shadow:0 0 0 2px #563318,0 0 0 3px #c0904d,0 1px 5px #210c04
+}
+.choose-back i{
+ z-index:1;font:700 calc(var(--choice-w)*.355)/1 KaiTi,var(--song);color:#ffedbb;
+ text-shadow:0 1px 2px #180804;transform:rotate(-7deg)
+}
+.choose-foot{font:400 13px/1.4 var(--font);color:#e0c9a9;text-align:center;display:flex;gap:12px;align-items:center;justify-content:center}
+.choose-foot:before,.choose-foot:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#e5bd77a3)}
+.choose-foot:after{transform:rotate(180deg)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.quiet-fx) .blind-row .choose-face{animation:dealBlind .19s cubic-bezier(.18,.78,.2,1) calc(var(--order)*.012s) backwards}
+ @keyframes dealBlind{from{translate:calc(var(--order)*-98%) 0;opacity:.4}to{translate:0;opacity:1}}
+}
+html.mob-port #sheet:has(.choose-zones){--choice-height:clamp(76px,calc(var(--vw)*.255),123px);padding:12px}
+html.mob-port .choose-row{grid-template-columns:23px minmax(0,1fr);gap:3px}
+html.mob-port .choose-foot{font-size:12px;gap:6px}
+html.mob-land #sheet:has(.choose-zones){--choice-height:clamp(62px,calc(var(--vh)*.224),102px);padding:10px 14px}
+html.mob-land #sheet:has(.choose-zones) .sheethead{padding-bottom:6px}
+html.mob-land .choose-row-cards{padding-block:7px 5px}
+html.mob-land .choose-foot{font-size:12px}
+
+/* 典藏版边框和分隔珠比原版高，短屏优先收紧留白，保留地图原有可点面积。 */
+@media(max-height:900px){
+ html:not(.mob-port,.mob-land) #command{padding-bottom:8px;gap:3px}
+}
+html.mob-port-short #command{gap:1px}
+html.mob-port-short #command .timertrack{height:3px}
+
+/* 顶栏窄于三段内容居中所需宽度时，让阶段匾额在标题和导航之间分配空间。 */
+@media(min-width:769px) and (max-width:1180px){
+ html:not(.mob-port,.mob-land) #stage{position:static;transform:none;margin-inline:auto;gap:4px;font-size:11px;padding-inline:9px}
+}
+html:not(.mob-port,.mob-land) #tabletop:not(.folded) #played{right:clamp(159px,13.5vw,220px)}
+html.mob-port #tabletop:not(.folded) #played{top:52px}
+
+/* 换装入口沿武将框右侧排列，留出主公徽记、体力和人物详情的点击区域。 */
+html.mob-port #mine .skin-shirt{right:7px}
+html.mob-port-short #mine .skin-shirt{bottom:calc(var(--hero-h) - 36px);width:18px;height:18px}
+
