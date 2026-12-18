@@ -1,12 +1,10 @@
 'use strict';
-/* 裴秀三品阶实时动皮与破框特效引擎（纯离线 Canvas 2D，零外部依赖）
- * - 限定动皮「尺素山河」：11 层独立亚像素精抠骨骼（东堂云海青绿留白 + 立体 S 形《禹贡》长卷 + 计里画方金线 + 攻击单道青金墨弧 + 局内技能/出杀联动）
- * - 传说皮肤「行舆开秘」：真 10 层独立抠图骨骼（原图红穗 + 隶书十六州城楼背景 + 动/静一键切换）
+/* 裴秀双品阶实时动皮引擎（纯离线 Canvas 2D，零外部依赖）
+ * - 传说皮肤「行舆开秘」：真 10 层独立抠图骨骼（原图红穗 + 隶书十二州城楼与曲流支干 + 动/静一键切换）
  * - 经典静态「地载十六州」：纯静态魏蓝经典立绘
  */
 const LiveSkin=(()=>{
  const WIDE_RIG=/*WIDE_RIG_START*/null/*WIDE_RIG_END*/;
- const CHISU_RIG=/*CHISU_RIG_START*/null/*CHISU_RIG_END*/;
  const W=1344,H=756,OX=188,OY=106,BW=W+OX*2,BH=H+OY*2;
  const PROVINCES=['冀','幽','并','雍','凉','司','豫','兖','青','徐','扬','荆','益','交','宁','秦'];
  const SIX_PRINCIPLES=['分率','准望','道里','高下','方邪','迂直'];
@@ -24,10 +22,6 @@ const LiveSkin=(()=>{
  const rigKeys=WIDE_RIG&&WIDE_RIG.assets?Object.keys(WIDE_RIG.assets):[];
  let rigLoaded=0,rigLoading=false;
 
- const chisuImgs={};
- const chisuKeys=CHISU_RIG&&CHISU_RIG.assets?Object.keys(CHISU_RIG.assets):[];
- let chisuLoaded=0,chisuLoading=false;
-
  const defImg=typeof Image!=='undefined'?new Image():null;
  let defReady=false,defLoading=false;
 
@@ -43,21 +37,6 @@ const LiveSkin=(()=>{
    im.onerror=()=>{rigLoading=false};
    im.src=WIDE_RIG.assets[k];
    rigImgs[k]=im;
-  }
- }
-
- function loadChisu(){
-  if(!CHISU_RIG||!chisuKeys.length||chisuLoaded>=chisuKeys.length||chisuLoading||typeof Image==='undefined')return;
-  chisuLoading=true;
-  for(const k of chisuKeys){
-   const im=new Image();
-   im.onload=()=>{
-    chisuLoaded++;
-    if(chisuLoaded>=chisuKeys.length){chisuLoading=false;renderAll(performance.now());tickCheck()}
-   };
-   im.onerror=()=>{chisuLoading=false};
-   im.src=CHISU_RIG.assets[k];
-   chisuImgs[k]=im;
   }
  }
 
@@ -122,24 +101,6 @@ const LiveSkin=(()=>{
   r:1.0+((i*7)%4)*0.45,
   phase:i*1.61,
   jade:i%3===0
- }));
-
- // 《尺素山河》克制粒子池（仅 16 粒慢飘暖金微尘 + 10 滴水墨金珠）
- const chisuGoldDust=Array.from({length:16},(_,i)=>({
-  x:110+((i*89)%720),
-  y:260+((i*53)%340),
-  vx:-10-(i%4)*4,
-  vy:-9-(i%5)*3.5,
-  r:1.4+(i%3)*0.65,
-  phase:i*1.47,
-  cyan:i%3===0
- }));
- const chisuInkDrops=Array.from({length:10},(_,i)=>({
-  u:0.14+(i/10)*0.72,
-  ang:-2.45+((i%5)-2)*0.24,
-  spd:68+(i%4)*38,
-  r:2.0+(i%3)*1.2,
-  gold:i%2===0
  }));
 
  function makeBurstPool(kind,countGlyph,countSpark,wideMode){
@@ -735,541 +696,6 @@ const LiveSkin=(()=>{
    ctx.restore();
   }
 
-  ctx.restore();
- }
-
- // ==================== 4B. 全新限定动皮「尺素山河 * 裴秀」11 层零断层引擎 ====================
- function applyChisuCam(ctx,cam,parallax=1.0,offX=0,offY=0){
-  const cx=lerp(W*0.5,cam.cx,parallax),cy=lerp(H*0.5,cam.cy,parallax);
-  const z=1+(cam.zoom-1)*parallax;
-  ctx.translate(W*0.5+offX,H*0.5+offY);
-  ctx.rotate((cam.roll||0)*parallax);
-  ctx.scale(z,z);
-  ctx.translate(-cx,-cy);
- }
-
- function computeChisuCamera(st,el,t){
-  let cx=W*0.5+Math.sin(t*0.36)*3.2;
-  let cy=H*0.5+Math.cos(t*0.44)*1.8;
-  let zoom=1.008+Math.sin(t*0.48)*0.005;
-  let roll=0;
-  if(st==='entrance'){
-   if(el<1.10){
-    const p=easeInOutCubic(el/1.10);
-    cx=lerp(708,672,p);cy=lerp(248,282,p);
-    zoom=lerp(1.66,1.56,p);roll=lerp(-0.016,-0.010,p);
-   }else if(el<2.45){
-    const p=easeOutCubic((el-1.10)/1.35);
-    cx=lerp(672,W*0.5,p);cy=lerp(282,H*0.5,p);
-    zoom=lerp(1.56,1.008,p);roll=lerp(-0.010,0,p);
-   }
-  }else if(st==='skill'){
-   const s=Math.sin(clamp(el/2.20,0,1)*Math.PI);
-   cx-=s*16;cy+=s*4;zoom+=s*0.022;
-  }else if(st==='attack'){
-   const punch=smooth(0.20,0.36,el)*(1-smooth(0.55,1.25,el));
-   cx-=punch*22;zoom+=punch*0.036;roll=-punch*0.012;
-  }
-  return {cx,cy,zoom,roll};
- }
-
- function computeChisuPose(t,st,el,gustAmt){
-  const breath=Math.sin(t*1.38);
-  const sway=Math.sin(t*0.68);
-  let rootTx=1.8*sway,rootTy=-3.4*breath,rootRot=0.0065*Math.sin(t*0.68+0.3);
-  let headRot=0.020*Math.sin(t*0.64+0.35);
-  let rArmRot=0.026*Math.sin(t*1.22-0.35);
-  let rArmTx=0,rArmTy=0;
-  let lArmTy=-1.6*breath,lArmRot=0.008*Math.sin(t*0.95);
-  let scrollUnfurl=1.0,scrollExpand=0.0;
-  let gridAlpha=0.0,brushGlow=0.20+0.10*Math.sin(t*2.1);
-  let rippleProg=-1,inkArcProg=-1,inkArcFade=0;
-
-  let eyeClose=0;
-  const cyc=t%4.5;
-  if(cyc>4.02&&cyc<4.20)eyeClose=Math.sin(((cyc-4.02)/0.18)*Math.PI);
-  else if(cyc>4.28&&cyc<4.44&&Math.floor(t/4.5)%3===1)eyeClose=Math.sin(((cyc-4.28)/0.16)*Math.PI);
-
-  if(st==='entrance'){
-   if(el<1.10){
-    const dip=Math.sin(clamp((el-0.22)/0.56,0,1)*Math.PI);
-    rArmRot=-0.075*dip;rArmTy=6*dip;
-    headRot=lerp(-0.045,0.012,smooth(0.45,1.05,el));
-    if(el>0.48&&el<0.78)eyeClose=Math.max(eyeClose,Math.sin(((el-0.48)/0.30)*Math.PI));
-    if(el>0.38)rippleProg=clamp((el-0.38)/0.95,0,1);
-    scrollUnfurl=smooth(0.70,1.10,el)*0.18;
-    gridAlpha=smooth(0.42,0.95,el)*0.65;
-    brushGlow=0.35+0.55*dip;
-   }else if(el<2.45){
-    const p=clamp((el-1.10)/1.35,0,1);
-    const arc=Math.sin(p*Math.PI);
-    rArmRot=0.11*arc;rArmTx=-4*arc;rArmTy=-6*arc;
-    lArmTy-=5*arc;
-    scrollUnfurl=lerp(0.18,1.0,easeOutCubic(p));
-    gridAlpha=(1-smooth(0.65,1.0,p))*0.72;
-    brushGlow=0.28+0.36*arc;
-    if(el<1.33)rippleProg=clamp((el-0.38)/0.95,0,1);
-   }else{
-    const p=clamp((el-2.45)/0.95,0,1);
-    gridAlpha=(1-p)*0.14;
-   }
-  }else if(st==='skill'){
-   const p=clamp(el/2.20,0,1);
-   const env=smooth(0,0.14,p)*(1-smooth(0.80,1.0,p));
-   lArmTy-=9.5*env;lArmRot+=0.024*env;
-   headRot+=-0.036*env;
-   rArmRot=env*(0.14*Math.sin(p*Math.PI*2.2)+0.05*Math.cos(p*Math.PI*3.0));
-   rArmTx=-4*env*Math.sin(p*Math.PI);
-   rArmTy=-5*env*Math.sin(p*Math.PI*1.5);
-   scrollExpand=0.11*env;
-   gridAlpha=0.94*env;
-   brushGlow=0.28+0.62*env;
-  }else if(st==='attack'){
-   if(el<0.26){
-    const q=easeOutCubic(el/0.26);
-    rootTx+=5*q;rootTy+=3*q;rootRot+=0.015*q;
-    rArmRot=0.20*q;rArmTx=4*q;rArmTy=-6*q;
-    headRot=0.022*q;
-    brushGlow=0.35+0.65*q;
-   }else if(el<0.64){
-    const q=easeOutCubic((el-0.26)/0.38);
-    rootTx+=lerp(5,-6,q);rootTy+=lerp(3,-2,q);rootRot+=lerp(0.015,-0.020,q);
-    rArmRot=lerp(0.20,-0.22,q);rArmTx=lerp(4,-4,q);rArmTy=lerp(-6,5,q);
-    headRot=lerp(0.022,-0.028,q);
-    lArmTy-=5*Math.sin(q*Math.PI);
-    brushGlow=0.95-0.35*q;
-   }else{
-    const q=easeInOutCubic((el-0.64)/0.96);
-    rootTx+=lerp(-6,0,q);rootTy+=lerp(-2,0,q);rootRot+=lerp(-0.020,0,q);
-    rArmRot=lerp(-0.22,0,q);rArmTx=lerp(-4,0,q);rArmTy=lerp(5,0,q);
-    headRot=lerp(-0.028,0,q);
-    brushGlow=lerp(0.60,0.22,q);
-   }
-   if(el>=0.24&&el<1.24){
-    inkArcProg=easeOutCubic(clamp((el-0.24)/0.28,0,1));
-    inkArcFade=smooth(0.24,0.32,el)*(1-smooth(0.70,1.22,el));
-    gridAlpha=0.42*inkArcFade;
-   }
-  }else if(gustAmt>0.01){
-   rArmRot+=-0.055*Math.sin(gustAmt*Math.PI);
-   brushGlow+=0.42*gustAmt;
-   gridAlpha=0.52*gustAmt;
-  }
-
-  const rootP=[872,460];
-  const xTorso=(x,y)=>xfPt(rootP[0],rootP[1],rootTx,rootTy,rootRot,1+0.004*breath,1+0.008*breath,x,y);
-  const neckW=xTorso(864,240);
-  const xHead=(x,y)=>xfPt(864,240,neckW[0]-864,neckW[1]-240,rootRot+headRot,1,1,x,y);
-  const rShW=xTorso(756,336);
-  const xRArm=(x,y)=>xfPt(756,336,rShW[0]-756+rArmTx,rShW[1]-336+rArmTy,rootRot+rArmRot,1,1,x,y);
-  const lShW=xTorso(985,360);
-  const xLArm=(x,y)=>xfPt(985,360,lShW[0]-985,lShW[1]-360+lArmTy,rootRot+lArmRot,1,1,x,y);
-  const brushTipW=xRArm(497,366);
-  const rollerW=xLArm(804,560);
-  return {
-   rootP,rootTx,rootTy,rootRot,breath,headRot,rArmRot,lArmTy,lArmRot,
-   eyeClose,scrollUnfurl,scrollExpand,gridAlpha,brushGlow,rippleProg,inkArcProg,inkArcFade,
-   xTorso,xHead,xRArm,xLArm,brushTipW,rollerW,gustAmt
-  };
- }
-
- function drawChisuBlink(ctx,pose){
-  const cl=pose.eyeClose;
-  if(cl<=0.02)return;
-  const eyes=[
-   {x:842.0,y:169.0,rx:8.2,ry:3.4,ang:0.04,c0:'220,174,148',c1:'190,142,118',c2:'154,108,88'},
-   {x:878.0,y:167.0,rx:9.5,ry:3.8,ang:-0.05,c0:'214,168,142',c1:'184,136,112',c2:'148,102,82'}
-  ];
-  ctx.save();
-  for(const e of eyes){
-   const [ex,ey]=pose.xHead(e.x,e.y);
-   ctx.save();ctx.translate(ex,ey);ctx.rotate(e.ang+pose.rootRot+pose.headRot);
-   const lidH=e.ry*(0.55+0.72*cl),lidY=-e.ry*0.56+e.ry*0.52*cl;
-   ctx.save();ctx.translate(0,lidY);ctx.scale(e.rx*1.18,lidH);
-   const lg=ctx.createRadialGradient(0,-0.15,0.12,0,0,1.0);
-   lg.addColorStop(0.00,`rgba(${e.c0},${(0.98*cl).toFixed(3)})`);
-   lg.addColorStop(0.56,`rgba(${e.c1},${(0.92*cl).toFixed(3)})`);
-   lg.addColorStop(0.84,`rgba(${e.c2},${(0.54*cl).toFixed(3)})`);
-   lg.addColorStop(1.00,`rgba(${e.c2},0)`);
-   ctx.fillStyle=lg;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();
-   ctx.restore();
-   const lashY=-e.ry*0.62+e.ry*1.24*cl,arch=-e.ry*0.42*(1-cl)+e.ry*0.36*cl;
-   ctx.strokeStyle=`rgba(42,20,14,${(0.70+0.18*cl).toFixed(3)})`;
-   ctx.lineWidth=1.15+0.25*cl;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(-e.rx*0.84,lashY-0.3*cl);
-   ctx.quadraticCurveTo(0,lashY+arch,e.rx*0.84,lashY-0.3*cl);ctx.stroke();
-   ctx.restore();
-  }
-  ctx.restore();
- }
-
- function drawChisuScrollGridAndSeals(ctx,t,pose,st,el,gustIdx){
-  if(pose.gridAlpha<=0.01||pose.scrollUnfurl<0.25)return;
-  const a=pose.gridAlpha;
-  const roll=pose.rollerW;
-  ctx.save();
-  ctx.globalCompositeOperation='screen';
-
-  ctx.strokeStyle=`rgba(255,232,160,${(a*0.42).toFixed(3)})`;
-  ctx.lineWidth=1.05;
-  const x0=roll[0]-(roll[0]-80)*pose.scrollUnfurl*(1+pose.scrollExpand);
-  const x1=roll[0]-18;
-  const cols=10,rows=4;
-  const scrollY=nx=>538-118*Math.sin(nx*Math.PI*1.45)+34*Math.cos(nx*Math.PI*2.1)+Math.sin(t*2.1-nx*5.2)*7*(1-nx);
-  for(let r=0;r<=rows;r++){
-   const offY=(r-2)*32;
-   ctx.beginPath();
-   for(let s=0;s<=24;s++){
-    const u=s/24,px=lerp(x0,x1,u),py=scrollY(u)+offY;
-    if(s===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-   }
-   ctx.stroke();
-  }
-  for(let c=1;c<cols;c++){
-   const u=c/cols,px=lerp(x0,x1,u),cy=scrollY(u);
-   ctx.beginPath();ctx.moveTo(px-10,cy-68);ctx.lineTo(px+10,cy+68);ctx.stroke();
-  }
-
-  const seals=[
-   {name:'司隸',u:0.46,dy:-16,delay:0.0},
-   {name:'冀州',u:0.72,dy:14,delay:0.28},
-   {name:'豫州',u:0.24,dy:6,delay:0.56}
-  ];
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  for(let i=0;i<seals.length;i++){
-   if(st==='idle'&&i!==(gustIdx%seals.length))continue;
-   const s=seals[i];
-   const localA=st==='skill'?a*smooth(s.delay,s.delay+0.35,clamp(el/1.4,0,1)):a;
-   if(localA<=0.02)continue;
-   const sx=lerp(x0,x1,s.u),sy=scrollY(s.u)+s.dy;
-   const rg=ctx.createRadialGradient(sx,sy,2,sx,sy,44);
-   rg.addColorStop(0,`rgba(255,244,196,${(localA*0.55).toFixed(3)})`);
-   rg.addColorStop(0.5,`rgba(92,222,196,${(localA*0.24).toFixed(3)})`);
-   rg.addColorStop(1,'rgba(92,222,196,0)');
-   ctx.fillStyle=rg;ctx.beginPath();ctx.arc(sx,sy,44,0,Math.PI*2);ctx.fill();
-
-   ctx.save();ctx.translate(sx,sy);ctx.rotate(-0.18);
-   ctx.strokeStyle=`rgba(255,240,186,${(localA*0.85).toFixed(3)})`;ctx.lineWidth=1.3;
-   ctx.strokeRect(-14,-25,28,50);
-   ctx.font='700 17px LiSu,"隶书",STKaiti,KaiTi,serif';
-   ctx.fillStyle=`rgba(255,250,224,${(localA*0.96).toFixed(3)})`;
-   ctx.fillText(s.name[0],0,-10);
-   ctx.fillText(s.name[1],0,11);
-   ctx.restore();
-  }
-
-  for(const d of chisuGoldDust){
-   const ph=(t*0.22+d.phase*0.17)%1;
-   const dx=d.x+ph*d.vx*8+Math.sin(t*1.4+d.phase)*10;
-   const dy=d.y+ph*d.vy*8;
-   const da=Math.sin(ph*Math.PI)*a*0.78;
-   if(da<=0.02)continue;
-   ctx.fillStyle=d.cyan?`rgba(144,238,224,${da.toFixed(3)})`:`rgba(255,238,178,${da.toFixed(3)})`;
-   ctx.beginPath();ctx.arc(dx,dy,d.r,0,Math.PI*2);ctx.fill();
-  }
-  ctx.restore();
- }
-
- function drawChisuScrollMesh(ctx,t,pose,wide){
-  const META=CHISU_RIG.meta;
-  if(!chisuImgs.chisu_scroll||!META.chisu_scroll||pose.scrollUnfurl<=0.02)return;
-  const m=META.chisu_scroll;
-  const roll=pose.rollerW;
-  const dxRoll=roll[0]-804,dyRoll=roll[1]-560;
-  const unfurl=pose.scrollUnfurl;
-  const expand=1.0+pose.scrollExpand;
-  ctx.save();
-  ctx.globalAlpha=smooth(0.02,0.22,unfurl);
-  drawDeformedMesh(ctx,chisuImgs.chisu_scroll,m,wide?20:14,wide?6:4,(u,v,x,y)=>{
-   const dist=1.0-u;
-   const amp=Math.pow(dist,1.25);
-   const lx=(x-804)*unfurl*expand;
-   const ly=(y-560)*(0.76+0.24*unfurl);
-   const waveX=(6.8+pose.scrollExpand*28)*amp*Math.cos(t*2.05-dist*4.6);
-   const waveY=(9.6+pose.scrollExpand*34)*amp*Math.sin(t*2.05-dist*5.2);
-   return [804+dxRoll+lx+waveX,560+dyRoll+ly+waveY];
-  });
-  ctx.restore();
- }
-
- function drawChisuScene(ctx,brkCtx,t,params){
-  if(chisuLoaded<chisuKeys.length||!CHISU_RIG)return;
-  const META=CHISU_RIG.meta;
-  const {
-   cw,ch,bw=BW,bh=BH,wide=false,
-   state='idle',elapsed=0,gustAmt=0,gustIndex=0,
-   xray=false,isWelcome=false
-  }=params;
-
-  const pose=computeChisuPose(t,state,elapsed,gustAmt);
-  const cam=wide?computeChisuCamera(state,elapsed,t):{cx:W*0.5,cy:H*0.5,zoom:1,roll:0};
-
-  ctx.save();
-  if(!wide){
-   const aspect=cw/Math.max(1,ch);
-   const camH=756;
-   const camW=Math.min(W,camH*aspect);
-   const camCenterX=isWelcome?762:776;
-   const camX=clamp(camCenterX-camW*0.5,0,W-camW);
-   ctx.scale(cw/camW,ch/camH);
-   ctx.translate(-camX,0);
-  }else{
-   ctx.scale(cw/W,ch/H);
-  }
-
-  // Z=0: 洁净东堂云海与青绿远山底图（65% 呼吸留白 + 右下汉白玉栏角）
-  ctx.save();
-  if(wide)applyChisuCam(ctx,cam,0.55);
-  else{
-   ctx.translate(W*0.5+Math.sin(t*0.36)*2.4,H*0.5+Math.cos(t*0.44)*1.4);
-   ctx.scale(1.01,1.01);
-   ctx.translate(-W*0.5,-H*0.5);
-  }
-  ctx.drawImage(chisuImgs.bg,0,0,W,H);
-  ctx.save();
-  ctx.globalCompositeOperation='screen';
-  const sunA=0.08+0.035*Math.sin(t*0.95);
-  const sg=ctx.createRadialGradient(wide?260:520,120,20,wide?310:560,190,wide?560:420);
-  sg.addColorStop(0,`rgba(255,248,214,${sunA.toFixed(3)})`);
-  sg.addColorStop(0.55,`rgba(246,216,144,${(sunA*0.42).toFixed(3)})`);
-  sg.addColorStop(1,'rgba(246,216,144,0)');
-  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
-  ctx.restore();
-  ctx.restore();
-
-  // Z=1..9: 11 层零断层分层人物骨骼
-  ctx.save();
-  if(wide)applyChisuCam(ctx,cam,1.0);
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_hair_back,META.chisu_hair_back,wide?10:7,wide?4:3,(u,v,x,y)=>{
-   const [bx,by]=pose.xHead(x,y);
-   const amp=Math.pow(smooth(0.08,1.0,u),1.25);
-   return [bx+6.2*amp*Math.cos(t*2.35-u*4.2),by+7.8*amp*Math.sin(t*2.35-u*4.8)];
-  });
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_shawl,META.chisu_shawl,wide?12:8,wide?4:3,(u,v,x,y)=>{
-   const [bx,by]=pose.xTorso(x,y);
-   const amp=Math.pow(smooth(0.10,1.0,u),1.30);
-   return [bx+7.4*amp*Math.cos(t*2.10-u*4.0),by+9.2*amp*Math.sin(t*2.10-u*4.6)];
-  });
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_lower_robe,META.chisu_lower_robe,wide?10:7,wide?8:6,(u,v,x,y)=>{
-   const [bx,by]=pose.xTorso(x,y);
-   const amp=Math.pow(smooth(0.10,0.94,v),1.38)*(1-smooth(724,756,y)*0.45);
-   return [bx+7.2*amp*Math.sin(t*1.85-v*2.6-u*1.8),by+2.6*amp*Math.cos(t*1.65-v*2.2)];
-  });
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_right_arm,META.chisu_right_arm,wide?12:8,wide?10:7,(u,v,x,y)=>{
-   const [bx,by]=pose.xRArm(x,y);
-   const slvW=smooth(420,520,y)*smooth(0.88,0.25,u);
-   return [
-    bx+(6.8+Math.abs(pose.rArmRot)*24)*slvW*Math.sin(t*2.15-(y-420)*0.018),
-    by+4.2*slvW*Math.cos(t*2.00-(x-490)*0.016)
-   ];
-  });
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_torso,META.chisu_torso,wide?10:7,wide?8:6,(u,v,x,y)=>pose.xTorso(x,y));
-
-  const pPiv=pose.xTorso(876,558);
-  const pendRot=0.068*Math.sin(t*1.88-0.75)+0.018*Math.sin(t*3.76)-pose.rootRot*1.3;
-  drawPivoted(ctx,chisuImgs.chisu_pendant,META.chisu_pendant,876,558,pPiv[0]-876,pPiv[1]-558,pendRot);
-
-  drawDeformedMesh(ctx,chisuImgs.chisu_left_arm,META.chisu_left_arm,wide?10:7,wide?8:6,(u,v,x,y)=>{
-   const [bx,by]=pose.xLArm(x,y);
-   const hemW=smooth(0.45,0.95,u)*smooth(0.48,0.95,v);
-   return [bx+6.4*hemW*Math.sin(t*1.95-v*3.2),by+4.8*hemW*Math.cos(t*1.95-u*3.0)];
-  });
-
-  const neckNow=pose.xTorso(864,240);
-  drawPivoted(ctx,chisuImgs.chisu_head,META.chisu_head,864,240,neckNow[0]-864,neckNow[1]-240,pose.rootRot+pose.headRot);
-  drawChisuBlink(ctx,pose);
-
-  drawChisuScrollMesh(ctx,t,pose,wide);
-  drawChisuScrollGridAndSeals(ctx,t,pose,state,elapsed,gustIndex);
-
-  const [btX,btY]=pose.brushTipW;
-  ctx.save();
-  ctx.globalCompositeOperation='screen';
-  const bR=26+pose.brushGlow*18;
-  const bg=ctx.createRadialGradient(btX,btY,1,btX,btY,bR);
-  bg.addColorStop(0,`rgba(244,255,248,${clamp(pose.brushGlow,0,0.95).toFixed(3)})`);
-  bg.addColorStop(0.35,`rgba(92,226,210,${(pose.brushGlow*0.62).toFixed(3)})`);
-  bg.addColorStop(0.70,`rgba(252,220,136,${(pose.brushGlow*0.28).toFixed(3)})`);
-  bg.addColorStop(1,'rgba(252,220,136,0)');
-  ctx.fillStyle=bg;ctx.fillRect(btX-bR,btY-bR,bR*2,bR*2);
-
-  if(wide&&pose.rippleProg>=0&&pose.rippleProg<1){
-   const rp=easeOutCubic(pose.rippleProg);
-   const ra=(1-rp)*0.85;
-   for(let k=0;k<2;k++){
-    const rad=14+(rp*135)+k*28;
-    ctx.strokeStyle=k===0?`rgba(255,236,174,${ra.toFixed(3)})`:`rgba(104,226,204,${(ra*0.65).toFixed(3)})`;
-    ctx.lineWidth=1.6-k*0.5;
-    ctx.beginPath();ctx.ellipse(btX-10,btY+12,rad,rad*0.44,-0.14,0,Math.PI*2);ctx.stroke();
-   }
-  }
-  ctx.restore();
-
-  if(wide&&xray){
-   const boxes=[
-    ['L02 脑后飘逸长发',META.chisu_hair_back,'#ff9ed2'],
-    ['L03 右侧半透披帛',META.chisu_shawl,'#c69cff'],
-    ['L04 下摆礼服长袍',META.chisu_lower_robe,'#6bc2ff'],
-    ['L05 左手玉轴与广袖',META.chisu_left_arm,'#7ae8ff'],
-    ['L06 躯干核心与青玉带',META.chisu_torso,'#8affb0'],
-    ['L07 头部与紫玉小冠',META.chisu_head,'#ffe07a'],
-    ['L08 独立执笔右臂宽袖',META.chisu_right_arm,'#ff9f68'],
-    ['L09 翡翠玉牌流苏钟摆',META.chisu_pendant,'#62f5a8'],
-    ['L10 《禹贡》青绿丝绢长卷',META.chisu_scroll,'#ffd27a']
-   ];
-   ctx.save();ctx.font='700 13px "Microsoft YaHei",sans-serif';
-   for(const [lbl,m,col] of boxes){
-    if(!m)continue;
-    ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.setLineDash([6,4]);
-    ctx.strokeRect(m.x,m.y,m.w,m.h);ctx.setLineDash([]);
-    const tw=ctx.measureText(lbl).width+10;
-    ctx.fillStyle='rgba(8,16,22,0.85)';ctx.fillRect(m.x,Math.max(4,m.y-20),tw,19);
-    ctx.fillStyle=col;ctx.fillText(lbl,m.x+5,Math.max(17,m.y-6));
-   }
-   ctx.restore();
-  }
-  ctx.restore();
-  ctx.restore();
-
-  if(wide&&brkCtx){
-   brkCtx.clearRect(0,0,bw,bh);
-   brkCtx.save();
-   brkCtx.scale(bw/BW,bh/BH);
-   if(state==='skill'&&pose.scrollExpand>0.01){
-    brkCtx.save();
-    brkCtx.beginPath();brkCtx.rect(0,0,OX+12,BH);brkCtx.clip();
-    applyChisuCam(brkCtx,cam,1.0,OX,OY);
-    drawChisuScrollMesh(brkCtx,t,pose,true);
-    brkCtx.restore();
-   }
-   if(state==='attack'&&pose.inkArcFade>0.01&&chisuImgs.chisu_ink_arc&&META.chisu_ink_arc){
-    brkCtx.save();
-    applyChisuCam(brkCtx,cam,1.0,OX,OY);
-    const am=META.chisu_ink_arc;
-    const prog=pose.inkArcProg;
-    const fade=pose.inkArcFade;
-    const cx=372,cy=468;
-    brkCtx.save();
-    brkCtx.translate(cx,cy);
-    brkCtx.rotate(-0.08+(1-prog)*0.08);
-    const sc=0.86+prog*0.14;
-    brkCtx.scale(sc,sc);
-    brkCtx.beginPath();
-    brkCtx.moveTo(0,-140);
-    const a0=-0.85,a1=lerp(a0+0.12,3.15,prog);
-    brkCtx.arc(0,-140,820,a0,a1,false);
-    brkCtx.closePath();
-    brkCtx.clip();
-    brkCtx.globalAlpha=clamp(fade*0.96,0,1);
-    brkCtx.drawImage(chisuImgs.chisu_ink_arc,-am.w*0.54,-am.h*0.52,am.w,am.h);
-    brkCtx.globalCompositeOperation='screen';
-    brkCtx.globalAlpha=clamp(fade*0.24,0,0.35);
-    brkCtx.drawImage(chisuImgs.chisu_ink_arc,-am.w*0.54,-am.h*0.52,am.w,am.h);
-    brkCtx.restore();
-
-    const dp=clamp((elapsed-0.32)/0.82,0,1);
-    if(dp>0&&dp<1){
-     const da=Math.sin(dp*Math.PI)*fade;
-     for(const d of chisuInkDrops){
-      const px=220+d.u*220+Math.cos(d.ang)*d.spd*easeOutCubic(dp);
-      const py=540-d.u*70+Math.sin(d.ang)*d.spd*easeOutCubic(dp);
-      brkCtx.fillStyle=d.gold?`rgba(252,226,144,${(da*0.92).toFixed(3)})`:`rgba(24,58,68,${(da*0.82).toFixed(3)})`;
-      brkCtx.beginPath();brkCtx.arc(px,py,d.r*(1-dp*0.35),0,Math.PI*2);brkCtx.fill();
-     }
-    }
-    brkCtx.restore();
-   }
-   brkCtx.restore();
-  }
- }
-
- // 《尺素山河》局内克制清雅破框联动（仅技能计里画方金线 + 攻击单道青金飞白墨弧，零杂乱游龙！）
- function drawChisuHeroBreakout(ctx,cw,ch,t){
-  ctx.clearRect(0,0,cw,ch);
-  const bElapsed=t-heroBurst.startSec;
-  if(!heroBurst.active||bElapsed<0||bElapsed>=heroBurst.dur){
-   if(heroBurst.active&&bElapsed>=heroBurst.dur)heroBurst.active=false;
-   return;
-  }
-  const pxC=cw*(132/210),pyC=ch*(104/180);
-  const boxW=cw*(100/210),boxH=ch*(100/180);
-  const p=clamp(bElapsed/heroBurst.dur,0,1);
-  const isAtk=heroBurst.kind==='attack';
-  const isFire=heroBurst.tone==='fire';
-  const isThunder=heroBurst.tone==='thunder';
-
-  ctx.save();
-  if(!isAtk){
-   // 技能 · 计里画方细金线弧光向左侧微展
-   const env=smooth(0,0.16,p)*(1-smooth(0.74,1.0,p));
-   ctx.save();
-   ctx.globalCompositeOperation='screen';
-   ctx.strokeStyle=`rgba(255,236,172,${(env*0.52).toFixed(3)})`;
-   ctx.lineWidth=Math.max(1,boxW*0.008);
-   const span=boxW*(0.45+0.55*easeOutCubic(clamp(p/0.45,0,1)));
-   for(let r=-1;r<=1;r++){
-    const yy=pyC+boxH*(0.16+r*0.14);
-    ctx.beginPath();
-    ctx.moveTo(pxC-boxW*0.42-span,yy+boxH*0.04);
-    ctx.quadraticCurveTo(pxC-boxW*0.42-span*0.45,yy-boxH*0.08,pxC-boxW*0.26,yy);
-    ctx.stroke();
-   }
-   for(let c=1;c<=4;c++){
-    const xx=pxC-boxW*0.32-(c/4)*span;
-    ctx.beginPath();ctx.moveTo(xx-4,pyC-boxH*0.02);ctx.lineTo(xx+4,pyC+boxH*0.34);ctx.stroke();
-   }
-   ctx.restore();
-  }else if(chisuImgs.chisu_ink_arc&&CHISU_RIG?.meta?.chisu_ink_arc){
-   // 攻击 · 实拍单道「青金飞白墨弧」自笔锋斜扫出左框
-   const prog=easeOutCubic(clamp(p/0.32,0,1));
-   const fade=smooth(0,0.12,p)*(1-smooth(0.56,1.0,p));
-   const am=CHISU_RIG.meta.chisu_ink_arc;
-   const targetW=boxW*1.28,targetH=targetW*(am.h/am.w);
-   ctx.save();
-   ctx.translate(pxC-boxW*0.58,pyC+boxH*0.04);
-   ctx.rotate(-0.10+(1-prog)*0.08);
-   ctx.beginPath();
-   ctx.moveTo(0,-targetH*0.3);
-   ctx.arc(0,-targetH*0.3,targetW*1.1,-0.85,lerp(-0.72,3.15,prog),false);
-   ctx.closePath();
-   ctx.clip();
-   ctx.globalAlpha=clamp(fade*0.95,0,1);
-   ctx.drawImage(chisuImgs.chisu_ink_arc,-targetW*0.54,-targetH*0.52,targetW,targetH);
-   ctx.globalCompositeOperation='screen';
-   ctx.globalAlpha=clamp(fade*0.28,0,0.40);
-   ctx.drawImage(chisuImgs.chisu_ink_arc,-targetW*0.54,-targetH*0.52,targetW,targetH);
-   ctx.restore();
-  }
-
-  // 边框左侧留白区轻盈水墨隶书/楷书技能印铭（绝不遮挡「晋·裴秀」名旌与主公印柱）
-  if(heroBurst.label){
-   const la=p<0.18?easeOutCubic(p/0.18):Math.max(0,1-easeInOut((p-0.55)/0.45));
-   const lx=pxC-boxW*1.04,ly=pyC-boxH*0.24-(1-la)*8;
-   ctx.save();
-   ctx.translate(lx,ly);
-   const fs=Math.max(15,Math.round(boxW*0.145));
-   const pillW=fs*(heroBurst.label.length+0.9),pillH=fs*1.32;
-   const pg=ctx.createRadialGradient(0,0,2,0,0,pillW*0.62);
-   pg.addColorStop(0,`rgba(8,20,22,${(la*0.86).toFixed(3)})`);
-   pg.addColorStop(0.7,`rgba(8,20,22,${(la*0.44).toFixed(3)})`);
-   pg.addColorStop(1,'rgba(8,20,22,0)');
-   ctx.fillStyle=pg;
-   ctx.beginPath();ctx.ellipse(0,0,pillW*0.62,pillH*0.58,0,0,Math.PI*2);ctx.fill();
-   ctx.font=`900 ${fs}px STKaiti,KaiTi,"Songti SC",serif`;
-   ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.shadowColor=isFire?'rgba(255,92,42,0.9)':isThunder?'rgba(78,176,255,0.9)':'rgba(112,232,204,0.85)';
-   ctx.shadowBlur=12;
-   ctx.strokeStyle=`rgba(10,18,20,${(la*0.95).toFixed(3)})`;ctx.lineWidth=3.4;
-   ctx.strokeText(heroBurst.label,0,0);
-   ctx.fillStyle=isFire?`rgba(255,222,172,${la.toFixed(3)})`:isThunder?`rgba(212,244,255,${la.toFixed(3)})`:`rgba(255,248,214,${la.toFixed(3)})`;
-   ctx.fillText(heroBurst.label,0,0);
-   ctx.restore();
-  }
   ctx.restore();
  }
 
@@ -1875,7 +1301,7 @@ const LiveSkin=(()=>{
   const root=document.documentElement;
   if(root.classList.contains('custom-me'))return 'custom';
   const s=root.dataset.heroSkin;
-  return (s==='xingyu'||s==='chisu')?s:'default';
+  return s==='xingyu'?'xingyu':'default';
  }
 
  function resizeCanvas(host,canvas,maxW){
@@ -1932,10 +1358,10 @@ const LiveSkin=(()=>{
  function sync(){
   if(typeof document==='undefined')return;
   const skin=activeSkin();
-  const isLive=(skin==='xingyu'||skin==='chisu');
+  const isLive=(skin==='xingyu');
   const wanted=new Map();
 
-  // 1. 牌桌右下角裴秀立绘（传说「行舆开秘」与限定「尺素山河」启用实时画布；经典「地载十六州」纯静态）
+  // 1. 牌桌右下角裴秀立绘（传说「行舆开秘」启用实时画布；经典「地载十六州」纯静态）
   const meArt=document.querySelector('#mine .artbox');
   if(isLive&&meArt)wanted.set(meArt,'hero');
 
@@ -1949,14 +1375,9 @@ const LiveSkin=(()=>{
   }
   for(const [host,mode] of wanted)attachPortrait(host,mode);
 
-  // 仅限定动皮「尺素山河」挂载局内克制破框画布（传说皮严格保持原地微动，无局内破框！）
-  if(skin==='chisu'&&meArt){
-   attachHeroBreakout();
-  }else{
-   if(heroBreakout.canvas)heroBreakout.canvas.remove();
-   heroBreakout={host:null,canvas:null,ctx:null};
-   heroBurst.active=false;
-  }
+  if(heroBreakout.canvas)heroBreakout.canvas.remove();
+  heroBreakout={host:null,canvas:null,ctx:null};
+  heroBurst.active=false;
 
   // 鉴赏阁关闭检测
   if(gallery&&(!gallery.root.isConnected||!document.getElementById('sheet')?.open)){
@@ -1964,46 +1385,24 @@ const LiveSkin=(()=>{
   }
 
   if(skin==='xingyu'||gallery?.skin==='xingyu')loadRig();
-  if(skin==='chisu'||gallery?.skin==='chisu')loadChisu();
   if(skin==='default'||gallery?.skin==='default')loadDefault();
   renderAll(performance.now());
   tickCheck();
  }
 
- // 仅限定动皮「尺素山河」响应局内技能（茂著/尽览/采风）与出杀（杀/火杀/雷杀）清雅破框联动
- function burst(kind,label){
-  if(activeSkin()!=='chisu'||isReduced()||typeof document==='undefined')return;
-  const now=performance.now();
-  if(startMs===null)startMs=now;
-  heroBurst.active=true;
-  heroBurst.kind=kind==='attack'?'attack':'skill';
-  heroBurst.label=label||(kind==='attack'?'杀':'尽览');
-  heroBurst.tone=label==='火杀'?'fire':label==='雷杀'?'thunder':'gold';
-  heroBurst.startSec=(now-startMs)/1000;
-  heroBurst.dur=heroBurst.kind==='attack'?1.35:1.65;
-  attachHeroBreakout();
-  loadChisu();
-  tickCheck();
+ function burst(){
+  // 预留局内限定动皮爆发回调（当前仅含经典静态与传说皮肤）
  }
 
- // ==================== 9. 16:9 「典藏皮肤鉴赏阁」三品阶挂载控制器 ====================
+ // ==================== 9. 16:9 「典藏皮肤鉴赏阁」双品阶挂载控制器 ====================
  const SKIN_INFO={
-  chisu:{
-   id:'chisu',name:'尺素山河 * 裴秀',shortName:'尺素山河',
-   badge:'限定',badgeCls:'limited',
-   subtitle:'晋 · 限定动皮「东堂定图 · 清雅青绿留白宗师风」',
-   bio:'西晋司空裴秀，字季彦。临风东堂，白玉小楷轻点尺素，一卷《禹贡地域图》青绿舒展、经纬暗明，以「制图六体」一笔定九州山河。',
-   gustLabel:'触发待机小高潮（笔锋点州 · 隶书微亮）',
-   rigNote:'<b>《尺素山河》全新限定动皮：</b>① <b>西晋司空礼服 + 右手执白玉小楷 + 65% 云海青绿留白</b>；② <b>11 层亚像素零断层骨骼</b>，支持运镜入场、技能《禹贡》展卷「计里画方」金线、攻击单道青金飞白墨弧，并与对局技能/出杀联动。',
-   hasXray:true,noFxPanel:false
-  },
   xingyu:{
    id:'xingyu',name:'行舆开秘 * 裴秀',shortName:'行舆开秘',
    badge:'传说',badgeCls:'legendary',
    subtitle:'晋 · 传说皮肤（支持动态 / 静态一键切换）',
    bio:'裴秀，字季彦，河东闻喜人。考订古今地名，编成《禹贡地域图》，创立「制图六体」——分率、准望、道里、高下、方邪、迂直。负舆执笔，纵览十六州山河。',
    gustLabel:'',
-   rigNote:'<b>官图精修传说皮（支持动/静切换）：</b>10 层零断层高清骨骼，还原原图左肩红穗飘巾、曲竹青铜风铃摆动与同款「隶书」十六州古印及城楼徽记；上方可随时在<b>【动态】</b>与<b>【静态】</b>之间一键切换。',
+   rigNote:'<b>官图精修传说皮（支持动/静切换）：</b>10 层零断层高清骨骼，还原原图左肩红穗飘巾、曲竹青铜风铃摆动与同款「隶书」十二州古印、城楼及曲流支干；上方可随时在<b>【动态】</b>与<b>【静态】</b>之间一键切换。',
    hasXray:true,noFxPanel:true
   },
   default:{
@@ -2016,13 +1415,6 @@ const LiveSkin=(()=>{
    hasXray:false,isStatic:true
   }
  };
- const CHISU_STATE_TXT={
-  entrance:'运镜入场 · 落笔定经纬',
-  idle:'东堂待机 · 清风展卷',
-  skill:'技能爆发 · 制图六体展卷点州',
-  attack:'攻击爆发 · 一笔定疆青金墨弧',
-  gust:'待机小高潮 · 笔锋点州隶书微亮'
- };
  const VOICE_LINES=[
   ['茂著 · 登东堂综文宣艺，忝作儒林之丈。','茂著 · 身负可育之材，当以栋梁处之。'],
   ['尽览 · 绘湖海于一苇，览山河于一叶。','尽览 · 堪舆之经纬，国家之方圆。'],
@@ -2032,7 +1424,7 @@ const LiveSkin=(()=>{
 
  function mountGallery(rootEl,initialSkin){
   if(!rootEl)return null;
-  const skin=(initialSkin==='chisu'||initialSkin==='xingyu')?initialSkin:'default';
+  const skin=(initialSkin==='xingyu')?'xingyu':'default';
   const mainCv=rootEl.querySelector('.gal-main-canvas');
   const brkCv=rootEl.querySelector('.gal-breakout-canvas');
   if(!mainCv||!brkCv)return null;
@@ -2045,28 +1437,22 @@ const LiveSkin=(()=>{
    root:rootEl,skin,
    mainCv,mainCtx:mainCv.getContext('2d'),
    brkCv,brkCtx:brkCv.getContext('2d'),
-   state:skin==='chisu'?'entrance':'idle',stateStart:t0,
+   state:'idle',stateStart:t0,
    gustStart:-10,gustIndex:0,nextGustAt:1e9,
    xray:false,burstPool:null,
    lineTimer:0,
    lineCursor:VOICE_LINES.map(()=>0)
   };
   gallery=gObj;
-  loadRig();loadChisu();loadDefault();
+  loadRig();loadDefault();
 
   const updateHud=()=>{
    const info=SKIN_INFO[gObj.skin];
    const legStatic=isLegStatic();
    const pill=rootEl.querySelector('.gal-state-pill');
    const txt=rootEl.querySelector('.gal-state-txt');
-   if(gObj.skin==='chisu'){
-    const isBurst=gObj.state==='entrance'||gObj.state==='skill'||gObj.state==='attack';
-    if(txt)txt.textContent=CHISU_STATE_TXT[gObj.state]||CHISU_STATE_TXT.idle;
-    if(pill)pill.classList.toggle('burst',isBurst);
-   }else{
-    if(txt)txt.textContent=info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
-    if(pill)pill.classList.toggle('burst',false);
-   }
+   if(txt)txt.textContent=info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
+   if(pill)pill.classList.toggle('burst',false);
    const hideFx=!!info.isStatic||!!info.noFxPanel;
    const fxHead=rootEl.querySelector('.gal-fx-head'),fxGrid=rootEl.querySelector('.gal-fx-grid');
    if(fxHead)fxHead.hidden=hideFx;
@@ -2117,7 +1503,7 @@ const LiveSkin=(()=>{
   };
 
   const setGalState=(next,nowSec)=>{
-   gObj.state=gObj.skin==='chisu'?next:'idle';
+   gObj.state='idle';
    gObj.stateStart=nowSec;
    updateHud();
   };
@@ -2159,31 +1545,12 @@ const LiveSkin=(()=>{
    const tab=e.target.closest('[data-gal-tab]');
    if(tab){
     const id=tab.dataset.galTab;
-    gObj.skin=(id==='chisu'||id==='xingyu')?id:'default';
+    gObj.skin=(id==='xingyu')?'xingyu':'default';
     if(!SKIN_INFO[gObj.skin].hasXray)gObj.xray=false;
     resetVoiceButtons();
     gObj.gustStart=-10;
-    setGalState(gObj.skin==='chisu'?'entrance':'idle',nowSec);
+    setGalState('idle',nowSec);
     updateSkinUI();
-    renderAll(performance.now());
-    tickCheck();
-    if(typeof sfx==='function')sfx('pick');
-    return;
-   }
-   const fxBtn=e.target.closest('[data-gal-fx]');
-   if(fxBtn&&gObj.skin==='chisu'){
-    const fx=fxBtn.dataset.galFx;
-    if(fx==='gust'){
-     gObj.state='idle';gObj.stateStart=nowSec;
-     gObj.gustStart=nowSec;gObj.gustIndex++;
-     const txt=rootEl.querySelector('.gal-state-txt');
-     if(txt)txt.textContent=CHISU_STATE_TXT.gust;
-    }else{
-     gObj.gustStart=-10;
-     setGalState(fx,nowSec);
-     if(fx==='skill')showGalLine(1);
-     else if(fx==='attack')showGalLine(0);
-    }
     renderAll(performance.now());
     tickCheck();
     if(typeof sfx==='function')sfx('pick');
@@ -2193,10 +1560,6 @@ const LiveSkin=(()=>{
    if(lineBtn){
     const idx=Number(lineBtn.dataset.galLine);
     showGalLine(idx);
-    if(gObj.skin==='chisu'&&idx<=2&&gObj.state==='idle'){
-     setGalState('skill',nowSec);
-     tickCheck();
-    }
     if(typeof sfx==='function')sfx('pick');
     return;
    }
@@ -2253,21 +1616,7 @@ const LiveSkin=(()=>{
   gObj.mainCtx.clearRect(0,0,mw,mh);
   gObj.brkCtx.clearRect(0,0,bw,bh);
 
-  if(gObj.skin==='chisu'){
-   let el=Math.max(0,t-gObj.stateStart);
-   if(!frozen){
-    if(gObj.state==='entrance'&&el>=3.4){gObj.state='idle';gObj.stateStart=t;el=0;gObj.updateHud()}
-    else if(gObj.state==='skill'&&el>=2.2){gObj.state='idle';gObj.stateStart=t;el=0;gObj.updateHud()}
-    else if(gObj.state==='attack'&&el>=1.6){gObj.state='idle';gObj.stateStart=t;el=0;gObj.updateHud()}
-   }
-   const gT=t-gObj.gustStart;
-   const gustAmt=(gObj.state==='idle'&&gT>=0&&gT<=1.85)?Math.sin((gT/1.85)*Math.PI):0;
-   drawChisuScene(gObj.mainCtx,gObj.brkCtx,t,{
-    cw:mw,ch:mh,bw,bh,wide:true,
-    state:gObj.state,elapsed:el,gustAmt,gustIndex:gObj.gustIndex,
-    xray:gObj.xray
-   });
-  }else if(gObj.skin==='xingyu'){
+  if(gObj.skin==='xingyu'){
    const params={
     cw:mw,ch:mh,wide:true,state:'idle',elapsed:0,
     entReveal:1,skillAmp:0,atkAmp:0,atkSlash:0,gust:0,gustT:0,
@@ -2293,8 +1642,6 @@ const LiveSkin=(()=>{
   }
 
   const skin=activeSkin();
-  const bElapsed=t-heroBurst.startSec;
-  const inChisuBurst=(skin==='chisu'&&heroBurst.active&&bElapsed>=0&&bElapsed<heroBurst.dur);
 
   for(const [host,inst] of instances){
    if(!host.isConnected){detachPortrait(host);continue}
@@ -2302,25 +1649,12 @@ const LiveSkin=(()=>{
    if(!resizeCanvas(host,inst.canvas,maxW))continue;
    const cw=inst.canvas.width,ch=inst.canvas.height;
    inst.ctx.clearRect(0,0,cw,ch);
-   if(skin==='chisu'){
-    drawChisuScene(inst.ctx,null,t,{
-     cw,ch,wide:false,isWelcome:inst.mode==='welcome',
-     state:(inst.mode==='hero'&&inChisuBurst)?heroBurst.kind:'idle',
-     elapsed:(inst.mode==='hero'&&inChisuBurst)?bElapsed:0,
-     gustAmt:0
-    });
-   }else if(skin==='xingyu'){
+   if(skin==='xingyu'){
     // 传说皮纯原地柔和微动（零技能/攻击爆发特效、零掠镜闪光）
     drawXingyuScene(inst.ctx,t,{
      cw,ch,wide:false,isWelcome:inst.mode==='welcome',
      skillAmp:0,atkAmp:0,gust:0
     });
-   }
-  }
-
-  if(skin==='chisu'&&heroBreakout.host&&heroBreakout.canvas?.isConnected){
-   if(resizeCanvas(heroBreakout.host,heroBreakout.canvas,480)){
-    drawChisuHeroBreakout(heroBreakout.ctx,heroBreakout.canvas.width,heroBreakout.canvas.height,t);
    }
   }
  }
@@ -2345,12 +1679,10 @@ const LiveSkin=(()=>{
 
  function hasActiveWork(){
   if(gallery&&gallery.root.isConnected&&document.getElementById('sheet')?.open){
-   if(gallery.skin==='chisu')return chisuLoaded>=chisuKeys.length;
    if(gallery.skin==='xingyu')return !isLegStatic()&&rigLoaded>=rigKeys.length;
    return false;
   }
   const skin=activeSkin();
-  if(skin==='chisu')return (instances.size>0||heroBurst.active)&&chisuLoaded>=chisuKeys.length;
   if(skin==='xingyu')return !isLegStatic()&&instances.size>0&&rigLoaded>=rigKeys.length;
   return false;
  }
@@ -2392,7 +1724,7 @@ const LiveSkin=(()=>{
   if(!gallery)return;
   frozen=true;
   if(rafId){cancelAnimationFrame(rafId);rafId=0}
-  gallery.skin=(skinId==='chisu'||skinId==='xingyu')?skinId:'default';
+  gallery.skin=(skinId==='xingyu')?'xingyu':'default';
   gallery.xray=!!xrayOn&&!!SKIN_INFO[gallery.skin]?.hasXray;
   gallery.setState(mode==='gust'?'idle':mode,0);
   gallery.gustStart=mode==='gust'?0:-10;
@@ -2418,7 +1750,7 @@ const LiveSkin=(()=>{
 
  const api={
   sync,tickCheck,burst,mountGallery,renderAt,snapHeroBurst,snapGallery,
-  ready:()=>({rig:rigLoaded>=rigKeys.length,chisu:chisuLoaded>=chisuKeys.length,def:defReady})
+  ready:()=>({rig:rigLoaded>=rigKeys.length,def:defReady})
  };
  if(typeof window!=='undefined')window.LiveSkin=api;
  return api;

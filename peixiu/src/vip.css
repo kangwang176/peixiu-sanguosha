@@ -602,10 +602,10 @@ html:not(.mob-port,.mob-land) #mine .portrait .ribbon{
  gap:0;padding:0 11% 0 1%;
  filter:drop-shadow(0 2px 5px rgba(0,0,0,.72));
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="chisu"]):not(.custom-me) #mine .portrait .ribbon{
+html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="chisu"]):not(.custom-me) #mine .portrait .ribbon strong{
+html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon strong{
  text-shadow:
   -1px -1px 0 #1b0633,1px -1px 0 #1b0633,
   -1px 1px 0 #1b0633,1px 1px 0 #1b0633,
@@ -734,7 +734,7 @@ html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
  gap:0;padding:0 11% 0 2%;
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="chisu"]):not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
+html[data-hero-skin="xingyu"]:not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon i{
@@ -1515,20 +1515,13 @@ html.mob-port .phaseribbon,html.mob-land .phaseribbon{padding-left:15px}
  html:not(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled b{font-size:clamp(9.5px,.84vw,12px);letter-spacing:-.055em}
 }
 
-/* ==================== 11. 裴秀内置三品阶可替换皮肤（经典·地载十六州 / 传说·行舆开秘 / 限定·尺素山河） ==================== */
+/* ==================== 11. 裴秀内置双品阶可替换皮肤（经典·地载十六州 / 传说·行舆开秘） ==================== */
 html[data-hero-skin=xingyu]:not(.custom-me) #mine .artbox,
 html[data-hero-skin=xingyu]:not(.custom-me) .art-preview.me{
  background:var(--peixiuXingyu) center 12%/cover no-repeat,#1f1711!important;
 }
 html[data-hero-skin=xingyu]:not(.custom-me) #welcome .welcome-art{
  background:var(--peixiuXingyu) center 16%/cover no-repeat!important;
-}
-html[data-hero-skin=chisu]:not(.custom-me) #mine .artbox,
-html[data-hero-skin=chisu]:not(.custom-me) .art-preview.me{
- background:var(--peixiuChisu) center 10%/cover no-repeat,#1a2422!important;
-}
-html[data-hero-skin=chisu]:not(.custom-me) #welcome .welcome-art{
- background:var(--peixiuChisu) center 12%/cover no-repeat!important;
 }
 #sheet:has(.studio){width:min(94vw,640px)}
 .studio-label{
@@ -1543,7 +1536,7 @@ html[data-hero-skin=chisu]:not(.custom-me) #welcome .welcome-art{
  transition:border-color .16s ease,background .16s ease,color .16s ease;
 }
 .studio-gal-link:hover{border-color:#ffe598;color:#2b1604;background:linear-gradient(180deg,#fff2bf,#dca342)}
-.hero-skin-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hero-skin-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hero-skin-pick button{
  display:flex;align-items:center;gap:10px;text-align:left;padding:6px 10px 6px 6px;
  border:1px solid #c9a45c66;border-radius:4px;
@@ -1563,9 +1556,6 @@ html[data-hero-skin=chisu]:not(.custom-me) #welcome .welcome-art{
 }
 .hero-skin-pick .skin-thumb.xingyu{
  background:var(--peixiuXingyu) center 12%/cover no-repeat;
-}
-.hero-skin-pick .skin-thumb.chisu{
- background:var(--peixiuChisu) center 10%/cover no-repeat;
 }
 .hero-skin-pick [aria-pressed=true] .skin-thumb:after{
  content:"✓";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;
@@ -1672,7 +1662,6 @@ html.mob-port #mine .skin-shirt,html.mob-land #mine .skin-shirt{
  background:var(--portraits) left top/200.5% 100% no-repeat;
 }
 .gal-tab-thumb.xingyu{background:var(--peixiuXingyu) center 12%/cover no-repeat}
-.gal-tab-thumb.chisu{background:var(--peixiuChisu) center 10%/cover no-repeat}
 .gal-tab b{display:block;font:700 14.5px/1.2 var(--song);color:#ffeab5;letter-spacing:.06em}
 .gal-tab small{display:block;margin-top:2px;font-size:11px;color:#b8c7cc}
 .gal-lim-tag,.gal-eq-tag{
@@ -1898,7 +1887,6 @@ html.mob-port #mine .skin-shirt,html.mob-land #mine .skin-shirt{
  background:var(--portraits) left top/200.5% 100% no-repeat;
 }
 .wardrobe-art.xingyu{background:var(--peixiuXingyu) center 12%/cover no-repeat}
-.wardrobe-art.chisu{background:var(--peixiuChisu) center 10%/cover no-repeat}
 .wardrobe-art .live-badge{
  position:absolute;top:6px;left:6px;z-index:3;
  padding:2px 7px;border-radius:10px;

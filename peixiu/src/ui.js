@@ -351,7 +351,7 @@ function renderSide(p){
  const pc=previewCard(),t=convert?'杀':pc?.t;
  const focus=g.phase==='play'&&t&&!D.reason(g,pc,convert)&&(['五谷丰登','桃园结义','铁索连环'].includes(t)||isAttack(t)===!!p)
    ||g.phase==='pair'&&g.pairFrom!=='answer'&&!!p||g.phase==='counter'&&g.pending.target===p;
- const heroKg=(document.documentElement.dataset.heroSkin==='xingyu'||document.documentElement.dataset.heroSkin==='chisu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
+ const heroKg=(document.documentElement.dataset.heroSkin==='xingyu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
  const kg=p?'群':heroKg;
  const label=p?'群 · 士兵':`${kg} · 裴秀`,nm=p?'士兵':'裴秀';
  el.classList.toggle('targeted',!!focus);
@@ -597,15 +597,14 @@ function extraCalls(cmd,i){
  if(cmd==='art'){modal('本地立绘',CustomArt.html());CustomArt.refresh();return true}
  if(cmd==='heroskin'){
   const rawSkin=document.documentElement.dataset.heroSkin;
-  const cur=(rawSkin==='xingyu'||rawSkin==='chisu')?rawSkin:'default';
+  const cur=(rawSkin==='xingyu')?'xingyu':'default';
   const custom=document.documentElement.classList.contains('custom-me');
-  const eqDef=!custom&&cur==='default',eqXy=!custom&&cur==='xingyu',eqCs=!custom&&cur==='chisu';
+  const eqDef=!custom&&cur==='default',eqXy=!custom&&cur==='xingyu';
   const galHtml=`<div class="skin-cabinet">
    <div class="gal-topbar">
     <div class="gal-tabs" role="tablist" aria-label="裴秀典藏皮肤">
      <button type="button" class="gal-tab${eqDef?' equipped':''}" role="tab" data-gal-tab="default" aria-selected="${cur==='default'}"><span class="gal-tab-thumb default"></span><span><b>地载十六州</b><small>经典静态 · 展卷绘川</small></span><em class="gal-eq-tag">已穿戴</em></button>
      <button type="button" class="gal-tab${eqXy?' equipped':''}" role="tab" data-gal-tab="xingyu" aria-selected="${cur==='xingyu'}"><span class="gal-tab-thumb xingyu"></span><span><b>行舆开秘</b><small>传说皮肤 · 支持动/静</small></span><em class="gal-lim-tag leg-gold">传说</em><em class="gal-eq-tag">已穿戴</em></button>
-     <button type="button" class="gal-tab${eqCs?' equipped':''}" role="tab" data-gal-tab="chisu" aria-selected="${cur==='chisu'}"><span class="gal-tab-thumb chisu"></span><span><b>尺素山河</b><small>限定动皮 · 东堂定图</small></span><em class="gal-lim-tag">限定</em><em class="gal-eq-tag">已穿戴</em></button>
     </div>
     <button type="button" class="btn teal gal-custom-btn" data-c="art">自定义本地立绘</button>
    </div>
@@ -623,13 +622,13 @@ function extraCalls(cmd,i){
         </div>
         <button type="button" class="gal-hud-btn" data-gal-xray aria-pressed="false" title="高亮展示各独立图层边界">图层透视</button>
        </div>
-       <div class="gal-limited-seal limited" aria-label="皮肤品级">限定</div>
+       <div class="gal-limited-seal legendary" aria-label="皮肤品级">传说</div>
       </div>
       <canvas class="gal-breakout-canvas" width="1720" height="968" aria-hidden="true"></canvas>
      </div>
     </div>
     <aside class="gal-panel">
-     <h3 class="gal-skin-title">尺素山河 * 裴秀<small>晋 · 限定动皮「东堂定图 · 清雅青绿留白宗师风」</small></h3>
+     <h3 class="gal-skin-title">行舆开秘 * 裴秀<small>晋 · 传说皮肤（支持动态 / 静态一键切换）</small></h3>
      <div class="gal-bio-box"><span class="gal-bio-tag">皮肤简介</span><p class="gal-bio-text"></p></div>
      <div class="gal-sec-head gal-fx-head" hidden>限定动态演出</div>
      <div class="gal-fx-grid" hidden>
@@ -662,19 +661,19 @@ function extraCalls(cmd,i){
   return true
  }
  if(cmd==='pickskin'){
-  const skinIds=['default','xingyu','chisu'];
+  const skinIds=['default','xingyu'];
   const id=skinIds[i]||'default';
   if(window.Court?.setHeroSkin)window.Court.setHeroSkin(id,true);
   else document.documentElement.dataset.heroSkin=id;
   sheet.querySelectorAll('.wardrobe-card').forEach((el,idx)=>el.setAttribute('aria-pressed',String((skinIds[idx]||'default')===id)));
   if(typeof sfx==='function')sfx('pick');
-  toast('已切换皮肤：'+(id==='chisu'?'尺素山河':id==='xingyu'?'行舆开秘':'地载十六州'));
+  toast('已切换皮肤：'+(id==='xingyu'?'行舆开秘':'地载十六州'));
   return true
  }
  if(cmd==='feed'){pane=i;$('events').scrollTop=0;renderFeed();return true}
  if(cmd==='fold'){folded=!folded;renderMap();save();return true}
  if(cmd==='person'){
-  const heroKg=(document.documentElement.dataset.heroSkin==='xingyu'||document.documentElement.dataset.heroSkin==='chisu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
+  const heroKg=(document.documentElement.dataset.heroSkin==='xingyu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
   const text=i?`群势力 · 敌方男性士兵由电脑控制。<br>士兵会补牌、干扰、攻击及自救。`:`${heroKg}势力 · 4 体力上限 · 称号「${peixiuOfficial.title}」<br>（标准身份 / 1V1 走图版）`;
   const skillHtml=i?'':`<h3>武将技能</h3><p class="skillbox"><b>茂著</b>　${fmtSkill(peixiuOfficial.mao)}</p><p class="skillbox"><b>尽览</b>　${fmtSkill(peixiuOfficial.jin)}</p><p class="skillbox"><b>采风</b>　${fmtSkill(peixiuOfficial.cai)}</p><details class="voicelist"><summary>武将台词</summary>${peixiuOfficial.lines.map(([k,v])=>`<p><b>${k}</b>　${esc(v)}</p>`).join('')}</details>`;
   modal(i?'群 · 士兵（电脑）':`${heroKg} · 裴秀（${peixiuOfficial.title}）`,`<div class="bio"><div class="art-preview ${i?'bot':'me'}"></div><div><p>${text}</p><p>体力 ${g.hp[i]} / ${D.maxHp(g,i)}　手牌 ${g.hand[i].length} 张</p></div></div>${skillHtml}${gearView(i,true)}<div class="buttons">${btn('art','更换立绘')}${btn('skins','更换卡面')}${btn('close','返回对局','primary')}</div>`);return true

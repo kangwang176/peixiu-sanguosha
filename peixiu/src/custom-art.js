@@ -40,7 +40,6 @@ const CustomArt=(()=>{
     const skinBar='<div class="skin-pills" role="group" aria-label="裴秀内置皮肤">'+
       '<button type="button" class="skin-pill" data-art-preset="default" aria-pressed="'+(!art.me&&curSkin==='default')+'">地载十六州</button>'+
       '<button type="button" class="skin-pill" data-art-preset="xingyu" aria-pressed="'+(!art.me&&curSkin==='xingyu')+'">行舆开秘</button>'+
-      '<button type="button" class="skin-pill" data-art-preset="chisu" aria-pressed="'+(!art.me&&curSkin==='chisu')+'">尺素山河</button>'+
       '</div>';
     return '<p class="art-note">可一键切换裴秀内置典藏皮肤，或选取本地图片替换人物立绘（PNG、JPG、WebP，建议 3∶4 竖图，不超过 16 MB）。</p><div class="art-grid">'+slots.map(k=>
       '<div class="art-slot '+k+'"><div class="art-preview '+k+'" role="img" aria-label="'+labels[k]+'立绘预览"></div><h3>'+labels[k]+'</h3>'+
@@ -154,7 +153,7 @@ const CustomArt=(()=>{
         const id=presetBtn.dataset.artPreset;
         if(window.Court?.setHeroSkin)window.Court.setHeroSkin(id,true);
         else if(root)root.dataset.heroSkin=id;
-        status='已切换裴秀皮肤：'+(id==='chisu'?'尺素山河（晋紫限定动皮）':id==='xingyu'?'行舆开秘（晋紫传说皮肤）':'地载十六州（魏蓝经典）')+'。';
+        status='已切换裴秀皮肤：'+(id==='xingyu'?'行舆开秘（晋紫传说皮肤）':'地载十六州（魏蓝经典）')+'。';
         refresh();if(typeof sfx==='function')sfx('pick');
         return;
       }

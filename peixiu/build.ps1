@@ -21,7 +21,6 @@ $textures = [ordered]@{
     atlasink = 'landArt.jpg'
     pawn = 'peixiu-pawn.png'
     peixiuXingyu = 'peixiu-skin-xingyu.jpg'
-    peixiuChisu = 'peixiu-skin-chisu.jpg'
     olPortraitOnly = 'ol-portrait-only.png'
     olLeftCol = 'ol-left-col.png'
     olRightCap = 'ol-right-cap.png'
@@ -52,24 +51,10 @@ if (Test-Path $rigMetaPath) {
     }
     $wideRigJson = ([ordered]@{ meta = $metaObj; assets = $assetsMap } | ConvertTo-Json -Depth 6 -Compress)
 }
-$chisuMetaPath = Join-Path $srcDir 'chisu-rig\layers_meta.json'
-$chisuRigJson = 'null'
-if (Test-Path $chisuMetaPath) {
-    $cMetaObj = Get-Content $chisuMetaPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    $cAssetsMap = [ordered]@{ bg = (To-DataUri 'chisu-rig/chisu_bg.jpg') }
-    foreach ($prop in $cMetaObj.PSObject.Properties) {
-        $k = $prop.Name
-        $webpPath = Join-Path $srcDir ("chisu-rig\$k.webp")
-        $rel = if (Test-Path $webpPath) { "chisu-rig/$k.webp" } else { "chisu-rig/$k.png" }
-        $cAssetsMap[$k] = To-DataUri $rel
-    }
-    $chisuRigJson = ([ordered]@{ meta = $cMetaObj; assets = $cAssetsMap } | ConvertTo-Json -Depth 6 -Compress)
-}
 $src = ($jsFiles | ForEach-Object {
     $c = Read-Utf8 $_
     if ($_ -eq 'live-skin.js') {
         $c = $c.Replace('/*WIDE_RIG_START*/null/*WIDE_RIG_END*/', $wideRigJson)
-        $c = $c.Replace('/*CHISU_RIG_START*/null/*CHISU_RIG_END*/', $chisuRigJson)
     }
     $c
 }) -join "`n"

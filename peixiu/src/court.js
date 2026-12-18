@@ -2,7 +2,7 @@
 const Court=(()=>{
  const key='peixiu-studio-v1';
  const themes=[['jade','青山入画','玉青 · 晨光'],['ember','金陵夜宴','朱砂 · 暖灯'],['classic','旧时案几','原版 · 木纹']];
- const heroSkins=[['default','地载十六州','经典静态 · 展卷绘川'],['xingyu','行舆开秘','传说皮肤 · 动静切换'],['chisu','尺素山河','限定动皮 · 东堂定图']];
+ const heroSkins=[['default','地载十六州','经典静态 · 展卷绘川'],['xingyu','行舆开秘','传说皮肤 · 动静切换']];
  let pref={scene:'jade',heroSkin:'default',legStatic:false,quiet:false,audio:null},stored=true;
  const root=document.documentElement;
  function persist(){
@@ -42,7 +42,7 @@ const Court=(()=>{
  function open(){
   modal('雅阁',`<div class="studio">
   <div class="scene-pick">${themes.map(([id,name,description])=>`<button data-scene-choice="${id}"><span></span><b>${name}</b><small>${description}</small></button>`).join('')}</div>
-  <div class="studio-label"><span>裴秀皮肤</span><button type="button" class="studio-gal-link" data-c="heroskin">限定鉴赏阁 〉</button></div>
+  <div class="studio-label"><span>裴秀皮肤</span><button type="button" class="studio-gal-link" data-c="heroskin">典藏鉴赏阁 〉</button></div>
   <div class="hero-skin-pick">${heroSkins.map(([id,name,description])=>`<button data-hero-skin="${id}"><span class="skin-thumb ${id}"></span><div><b>${name}</b><small>${description}</small></div></button>`).join('')}</div>
   <div class="preferences"><button role="switch" data-preference="audio">琴玉音效<i></i></button><button role="switch" data-preference="motion">行卷动效<i></i></button><button role="switch" data-preference="leglive">传说动皮<i></i></button></div>
   <button class="studio-stamps" data-c="stamps"><strong>裴秀行记</strong><span>${SealBook.summary().complete} / 16 州成印　〉</span></button>
@@ -75,7 +75,8 @@ const Court=(()=>{
   try{
    const v=JSON.parse(localStorage.getItem(key));
    if(themes.some(t=>t[0]===v?.scene))pref.scene=v.scene;
-   if(heroSkins.some(s=>s[0]===v?.heroSkin))pref.heroSkin=v.heroSkin;
+   if(v?.heroSkin==='chisu')pref.heroSkin='xingyu';
+   else if(heroSkins.some(s=>s[0]===v?.heroSkin))pref.heroSkin=v.heroSkin;
    pref.legStatic=v?.legStatic===true;
    pref.quiet=v?.quiet===true;
    if(typeof v?.audio==='boolean')pref.audio=v.audio;
