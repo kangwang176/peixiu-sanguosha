@@ -59,6 +59,30 @@ async function checkHealth(page,hp,max){
    tone,text:max>6?'×'+hp+'/'+max:'',hand:max,badge:max},'士兵 '+hp+'/'+max+' 体力及手牌显示');
 }
 
+// 实测数字条自身的边界，防止竖排勾玉槽的尺寸或回合提示覆盖数字。
+async function checkCountedLayout(page){
+ const boxes=await page.evaluate(()=>{
+  const {phase,turn}=g,equip=g.equip[1];
+  try{
+   g.equip[1]={'防具':{t:'仁王盾',s:'D',r:2}};
+   return ['play','ai'].map(state=>{
+    g.phase=state;g.turn=state==='ai'?1:0;renderSide(1);
+    const rect=s=>document.querySelector('#theirs '+s)?.getBoundingClientRect();
+    const box=rect('.portrait'),hp=rect('.hp'),jade=rect('.hp .life'),text=rect('.hp b');
+    const equipment=rect('.feq.filled'),status=rect('.foestatus');
+    return {state,height:hp.height,content:Math.max(jade.height,text.height),
+     right:box.right-hp.right,bottom:box.bottom-hp.bottom,inside:jade.left>=hp.left&&text.right<=hp.right,
+     gap:hp.top-equipment.bottom,clear:state==='play'||hp.bottom<=status.top};
+   });
+  }finally{g.phase=phase;g.turn=turn;g.equip[1]=equip;renderSide(1)}
+ });
+ for(const b of boxes){
+  assert(b.height<=b.content+6&&b.inside,'体力框应紧贴单行勾玉和数字 '+JSON.stringify(b));
+  assert(b.right>=0&&b.right<=2&&b.bottom>=0&&b.bottom<=(b.state==='play'?2:10),'体力框应贴右下沿');
+  assert(b.gap>=0&&b.clear,'装备或思考提示遮挡体力框');
+ }
+}
+
 async function run(){
  const browser=await chromium.launch({channel,headless:true});
  try{
@@ -84,7 +108,7 @@ async function run(){
   await hp.fill('99');assert(await plus.isDisabled());
   await hp.fill('6');await plus.click();assert.equal(await hp.inputValue(),'7');
   await minus.click();assert.equal(await hp.inputValue(),'6');
-  for(const [max,width,height] of [[6,1366,768],[7,390,844],[12,844,390],[99,1366,768]]){
+  for(const [max,width,height] of [[6,1366,768],[7,390,844],[12,844,390],[99,320,568],[99,1366,768]]){
    await p.setViewportSize({width,height});
    if(max!==6){await setup();await hp.fill(String(max))}
    assert.equal((await out.innerText()).replace(/\s/g,''),'起手'+max+'张');
@@ -93,6 +117,7 @@ async function run(){
    await p.locator('#sheet').waitFor({state:'hidden'});
    await p.waitForFunction(n=>g.phase==='play'&&D.maxHp(g,1)===n,max);
    await checkHealth(p,max,max);
+   if(max>6)await checkCountedLayout(p);
    const opening=await p.evaluate(()=>g);
    const levels=new Set([Math.floor(max/2)+1,Math.floor(max/2),Math.floor(max/4)+1,Math.floor(max/4),1]);
    for(const n of levels){
