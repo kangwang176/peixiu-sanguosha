@@ -21,7 +21,21 @@
 :is(#mine,#theirs) .portrait .hp.counted.red{color:#ff776c}
 :is(#mine,#theirs) .portrait .hp.counted .life{width:calc(var(--life-chip) - 3px);height:auto}
 :is(#mine,#theirs) .portrait .hp.counted b{font:700 clamp(10px,calc(var(--hero-h)*.08),17px)/1 Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #000}
-#theirs .portrait:has(.hp.counted) .foe-equips{right:2px;bottom:calc(var(--life-inset) + var(--life-chip) + 2px)}
+/* 士兵高体力沿右缘紧凑竖排。分子、分母各占一行，双位数保持正向。 */
+#theirs .portrait .hp.counted{
+ flex-direction:column;gap:0;width:var(--life-chip);height:max-content;
+ padding:2px 0 3px;border-radius:9px 3px 3px 3px;
+}
+#theirs .portrait .hp.counted b{
+ display:flex;flex-direction:column;align-items:center;gap:1px;font-variant-numeric:tabular-nums;
+}
+#theirs .hp.counted .hp-times{font-size:.85em;line-height:.85}
+#theirs .hp.counted .hp-divider{
+ font-size:0;width:calc(var(--life-chip) - 6px);height:1px;background:currentColor;opacity:.8;
+}
+#theirs .portrait:has(.hp.counted) .foe-equips{
+ right:calc(var(--life-chip) + 3px);bottom:calc(var(--life-inset) + 1px);
+}
 html:is(.mob-port,.mob-land) #mine .portrait .hp.counted{bottom:clamp(20px,calc(var(--hero-h)*.18),28px)}
 @media(max-width:540px),(max-height:510px){
  .soldier-config{grid-template-columns:30px 40px 30px minmax(0,1fr);gap:2px}

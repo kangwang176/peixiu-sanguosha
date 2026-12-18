@@ -59,7 +59,7 @@ async function checkHealth(page,hp,max){
    tone,text:max>6?'×'+hp+'/'+max:'',hand:max,badge:max},'士兵 '+hp+'/'+max+' 体力及手牌显示');
 }
 
-// 实测数字条自身的边界，防止竖排勾玉槽的尺寸或回合提示覆盖数字。
+// 数字栏紧贴右侧，勾玉、倍率、当前值和上限自上而下排列。
 async function checkCountedLayout(page){
  const boxes=await page.evaluate(()=>{
   const {phase,turn}=g,equip=g.equip[1];
@@ -70,14 +70,17 @@ async function checkCountedLayout(page){
     const rect=s=>document.querySelector('#theirs '+s)?.getBoundingClientRect();
     const box=rect('.portrait'),hp=rect('.hp'),jade=rect('.hp .life'),text=rect('.hp b');
     const equipment=rect('.feq.filled'),status=rect('.foestatus');
-    return {state,height:hp.height,content:Math.max(jade.height,text.height),
-     right:box.right-hp.right,bottom:box.bottom-hp.bottom,inside:jade.left>=hp.left&&text.right<=hp.right,
-     gap:hp.top-equipment.bottom,clear:state==='play'||hp.bottom<=status.top};
+    const rows=[jade,...Array.from(document.querySelectorAll('#theirs .hp b span'),el=>el.getBoundingClientRect())];
+    return {state,width:hp.width,height:hp.height,content:jade.height+text.height,
+     stacked:rows.length===5&&rows.every((r,i)=>!i||r.top>=rows[i-1].bottom-.5),
+     right:box.right-hp.right,bottom:box.bottom-hp.bottom,
+     inside:rows.every(r=>r.left>=hp.left&&r.right<=hp.right&&r.top>=hp.top&&r.bottom<=hp.bottom),
+     gap:hp.left-equipment.right,clear:state==='play'||hp.bottom<=status.top};
    });
   }finally{g.phase=phase;g.turn=turn;g.equip[1]=equip;renderSide(1)}
  });
  for(const b of boxes){
-  assert(b.height<=b.content+6&&b.inside,'体力框应紧贴单行勾玉和数字 '+JSON.stringify(b));
+  assert(b.stacked&&b.width<=27&&b.height<=b.content+8&&b.inside,'体力框应紧贴竖排勾玉和数字 '+JSON.stringify(b));
   assert(b.right>=0&&b.right<=2&&b.bottom>=0&&b.bottom<=(b.state==='play'?2:10),'体力框应贴右下沿');
   assert(b.gap>=0&&b.clear,'装备或思考提示遮挡体力框');
  }
@@ -128,6 +131,7 @@ async function run(){
    await p.reload();
    await p.locator('#continueGame').click();
    await checkHealth(p,1,max);
+   if(max>6)await checkCountedLayout(p);
    assert.deepEqual(await p.evaluate(()=>g),{...opening,hp:[4,1]},'低体力读档后局面变化');
    await setup();
    assert.equal(await hp.inputValue(),String(max),'新对局应使用体力上限');
