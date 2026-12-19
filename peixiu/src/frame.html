@@ -24,7 +24,6 @@
  <div class="celestial" aria-hidden="true"></div>
  <div class="court-bar">
   <button type="button" class="stamp-gate" data-c="court" aria-haspopup="dialog" title="雅阁 · 外观、皮肤、音效与足迹"><i class="peixiu-logo" aria-hidden="true"></i><span>裴秀行记<small id="honor"></small></span></button>
-  <button type="button" class="curate zhou-gate" data-c="zhou-cover" aria-haspopup="dialog" title="十六州舆图 · 选州开局"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l6-2 8 2 6-2v16l-6 2-8-2-6 2zM8 3v16m8 2V5"/><path d="M3 15l6-6 4 5 3-3 5 5"/></svg>舆图</button>
   <button type="button" class="cover-screen" data-c="fullscreen" aria-haspopup="dialog">全屏</button>
  </div>
  <div class="welcome-art" role="img" aria-label="裴秀立绘"></div>
@@ -69,12 +68,15 @@
  <div class="tabletools">
   <button data-c="maps" class="album oltool" title="查看十六州图录与路线"><i>图</i><span>十六州</span></button>
   <button data-c="fold" id="fold" class="oltool" title="收起或展开地图">收起地图</button>
+  <button data-c="aispeed" id="speedbtn" class="oltool" aria-pressed="false" title="切换士兵出牌速度（常规 / 疾速）">常规速</button>
+  <button data-c="undo" id="undobtn" class="oltool" disabled title="撤回上一步操作（快捷键 Z）">撤回</button>
  </div>
  <div id="journey" aria-hidden="true"></div>
  <section id="atlas" aria-label="尽览地图"></section>
  <div class="played" id="played"></div>
  <div id="foeshow" class="foeshow" aria-hidden="true"></div>
  <div id="minimap"></div>
+ <div id="statuspills" class="statuspills" aria-live="polite"></div>
  <div id="phaseribbon" class="phaseribbon" aria-hidden="true">出牌阶段</div>
  <div class="command" id="command"></div>
  <svg id="beamlayer" class="beamlayer" aria-hidden="true"></svg>

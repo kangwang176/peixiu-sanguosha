@@ -132,7 +132,9 @@ click('journal');assert(![...timers.values()].some(t=>t.t===840));click('close')
 for(let n=0;n<50&&state().round===1&&state().phase!=='end';n++){
  if(state().phase==='ai')tick();
  else if(state().phase==='show'){click('card',state().hand[0][0].id);click('confirm')}
- else if(['axe','ice','counter','borrow','fire'].includes(state().phase))click('pass');
+ else if(['axe','ice','fan','qilin','handan','counter','borrow','fire'].includes(state().phase))click('pass');
+ else if(state().phase==='zangke'){if(state().pending.step==='own')click('pass');else click('choose',-1)}
+ else if(state().phase==='icepick')click('choose',-1);
  else if(state().phase==='jinlan')click('confirm');
  else if(['answer','rescue'].includes(state().phase)){click(els.command.innerHTML.includes('data-c="confirm"')?'confirm':'pass')}
  else assert.fail(state().phase)

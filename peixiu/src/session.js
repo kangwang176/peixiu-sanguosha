@@ -57,6 +57,7 @@ function checkState(u){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295;
  if(u.reference!==undefined&&(typeof u.reference!=='boolean'||u.reference&&(!u.compact||!Terrain.reference)))return false;
  if(u.compact!==undefined&&typeof u.compact!=='boolean')return false;
+ if(u.aiMode!==undefined&&!['standard','smart'].includes(u.aiMode))return false;
  if(typeof u.demo!=='boolean'||!(u.requestedMap===-1||idx(u.requestedMap))||!validTreasures(u))return false;
  if(!side(u.turn)||!uint(u.seed)||!uint(u.initial)||!idx(u.start)||!idx(u.m)||!u.order.every(idx)||
   !D.map(u).tiles.includes(u.pos)||!uint(u.mask)||u.mask>=1<<D.map(u).cities.length||!Array.isArray(u.trail)||!u.trail.every(n=>D.map(u).tiles.includes(n)))return false;
@@ -74,7 +75,7 @@ function checkState(u){
  const phase=u.phase==='pair'?u.pairFrom:u.phase,x=u.pending;
  if(['play','exchange','choice','discard','stargaze','mianzhu','skillpick'].includes(phase)&&u.turn||phase==='ai'&&!u.turn)return false;
  if(['play','exchange','choice','discard','stargaze','mianzhu','skillpick','ai','end'].includes(phase)&&u.table.length)return false;
- if(['answer','borrow','counter','axe','ice','show','fire','harvest'].includes(phase)&&(!x||!Object.hasOwn(info,x.t)))return false;
+ if(['answer','borrow','counter','axe','ice','icepick','fan','qilin','show','fire','harvest'].includes(phase)&&(!x||!Object.hasOwn(info,x.t)))return false;
  if(phase==='target'&&(!x||(!Object.hasOwn(info,x.t)&&!['居巢','临邛'].includes(x.t))))return false;
  if(phase==='jinlan'&&!validJinlan(u))return false;
  if(x?.counters&&(!Array.isArray(x.counters)||x.counters.length>u.table.length||!x.counters.every((c,i)=>side(c.p)&&u.table.at(-1-i).t==='无懈可击')))return false;
@@ -109,6 +110,17 @@ function checkState(u){
    return true
   }
   case 'skillpick':return !!x&&Object.hasOwn(talents,x.t)&&['confirm','target','board','cards'].includes(x.mode);
+  case 'axe':return D.axePool(u,0).length>=2;
+  case 'icepick':return x.t==='寒冰剑'&&uint(x.left)&&x.left>=1&&x.left<=2&&uint(x.picked)&&x.left+x.picked===2&&!!(u.hand[1].length||Object.keys(u.equip[1]).length);
+  case 'fan':return x.t==='杀'&&u.equip[0].武器?.t==='朱雀羽扇'&&uint(x.power)&&x.power>=1;
+  case 'qilin':return D.isSha(x.t)&&u.equip[0].武器?.t==='麒麟弓'&&!!(u.equip[1].防御马||u.equip[1].进攻马);
+  case 'zangke':return x?.t==='牂牁'&&u.buff?.key==='牂牁'&&!u.buff.used&&(x.step==='own'?!!(u.hand[0].length||Object.keys(u.equip[0]).length):x.step==='foe'&&!!(u.hand[1].length||Object.keys(u.equip[1]).length));
+  case 'handan':{
+   if(x?.t!=='邯郸'||u.buff?.key!=='邯郸'||u.buff.used||u.usedTurn?.邯郸||!Number.isInteger(x.cardId))return false;
+   if(x.from==='main')return u.table[0]?.id===x.cardId;
+   if(x.from==='bin')return u.bin.some(c=>c.id===x.cardId);
+   return false
+  }
   case 'answer':return ['闪','杀'].includes(x.need)&&uint(x.n)&&x.n>0;
   case 'borrow':return !!u.turn&&x.t==='借刀杀人'&&!!u.equip[0].武器;
   case 'target':return !!D.board(u,1).length;

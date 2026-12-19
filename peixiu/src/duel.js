@@ -27,10 +27,10 @@ const Duel=(()=>{
   古锭刀:'范围 2。杀命中没有手牌的角色，伤害加 1。',
   青龙偃月刀:'范围 3。杀被闪抵消后，可对同一目标再用一张杀。',
   丈八蛇矛:'范围 3。可将两张手牌合为一张杀使用或打出。合成牌无花色，不走图。',
-  贯石斧:'范围 3。杀被闪抵消时，可弃两张手牌使其命中。',
+  贯石斧:'范围 3。杀被闪抵消时，可弃两张牌（含装备区，不含贯石斧本身）使其命中。',
   方天画戟:'范围 4。单挑局没有额外目标。',
-  朱雀羽扇:'范围 4。本局自动将普通杀转为火杀。',
-  麒麟弓:'范围 5。杀命中时自动弃掉对手一匹坐骑。',
+  朱雀羽扇:'范围 4。使用普通杀时，可选择将其转为火杀。',
+  麒麟弓:'范围 5。杀命中时，可选择弃置对手装备区的一匹坐骑。',
   八卦阵:'需要闪时自动判定一次，红色视为打出闪。',
   仁王盾:'抵消黑色的杀。',藤甲:'抵消普通杀、南蛮入侵和万箭齐发。受到火焰伤害加 1。',
   白银狮子:'单次伤害至多 1 点。离开装备区时回复 1 点体力。',
@@ -59,6 +59,7 @@ const Duel=(()=>{
  const distance=(g,p)=>Math.max(1,1+Number(!!g.equip[1-p].防御马)-Number(!!g.equip[p].进攻马)+(p&&has(g,'阴平')?1:0));
  const reach=(g,p)=>Math.max(range[weapon(g,p)]||1,p&&g.foeReach?g.foeReach:1);
  const board=(g,p)=>[...Object.values(g.equip[p]),...g.judge[p]];
+ const axePool=(g,p)=>[...g.hand[p],...Object.values(g.equip[p]).filter(c=>c!==g.equip[p].武器)];
  const canTake=(g,p)=>!!(g.hand[p].length||board(g,p).length);
  const kindOf=t=>Junzheng.kinds[t];
  const bigKind=c=>gear(c.t)?'装备':(['锦囊','延时'].includes(kindOf(c.t))?'锦囊':'基本');
@@ -287,7 +288,7 @@ const Duel=(()=>{
   if(count(g)===map(g).cities.length){g.finished++;log(g,map(g).name+'绘制完毕，刷新采风。','gold');openMap(g,nextMap(g),'全图绘毕')}
  }
  function start(g,first){
-  g.phase='play';g.round++;g.turn=0;g.pool=[];g.used=[];g.usedTurn={};g.endStep=false;delete g.mianzhuDone;
+  g.phase='play';g.round++;g.turn=0;g.pool=[];g.used=[];g.usedTurn={};g.endStep=false;delete g.mianzhuDone;delete g.zangke;delete g.handanBin;
   if(g.freeNext===1)g.freeNext=null;
   g.qinzhou=false;g.foeUsedSha=false;g.foeUsedDmg=false;g.foeReach=0;g.foeInf=false;g.slash=0;g.wine=false;g.drunk=false;g.played=0;g.pending=null;g.move=null;g.gift=null;
   openMap(g,first?g.start:nextMap(g),'准备阶段');
@@ -300,9 +301,9 @@ const Duel=(()=>{
   g.hand[p].push(c);
   return c
  }
- function create({seed=freshSeed(),start:idx=0,demo=false,compact=false,reference=false,soldierHp=4}={}){
+ function create({seed=freshSeed(),start:idx=0,demo=false,compact=false,reference=false,soldierHp=4,aiMode='smart'}={}){
   if(!Number.isInteger(soldierHp)||soldierHp<1||soldierHp>99)throw new RangeError('士兵体力应为 1～99 的整数');
-  const g={seed,compact:compact||reference,...(reference?{reference:true}:{}),initial:seed,requestedMap:idx,round:0,hp:[4,soldierHp],maxHp:[4,soldierHp],crown:false,nextId:Junzheng.cards.length,hand:[[],[]],bin:[],table:[],equip:[{},{}],judge:[[],[]],chain:[false,false],journal:[],phase:'play',turn:0,buff:null,won:null,finished:0,cities:0,steps:0,demo,top:null,freeNext:null,eastSea:null,qinzhou:false,xuzhou:false,endStep:false};
+  const g={seed,compact:compact||reference,...(reference?{reference:true}:{}),...(aiMode==='standard'?{aiMode:'standard'}:{}),initial:seed,requestedMap:idx,round:0,hp:[4,soldierHp],maxHp:[4,soldierHp],crown:false,nextId:Junzheng.cards.length,hand:[[],[]],bin:[],table:[],equip:[{},{}],judge:[[],[]],chain:[false,false],journal:[],phase:'play',turn:0,buff:null,won:null,finished:0,cities:0,steps:0,demo,top:null,freeNext:null,eastSea:null,qinzhou:false,xuzhou:false,endStep:false};
   g.start=idx<0?Math.floor(rng(g)*16):idx;g.order=shuffle(g,Terrain.maps.map((_,i)=>i).filter(i=>i!==g.start));g.pile=deck(g);
   if(demo){
    for(const [s,t] of [['U','顺手牵羊'],['L','无中生有'],['D','过河拆桥'],['R','杀']])find(g,0,1,c=>c.s===s&&c.t===t);
@@ -317,7 +318,7 @@ const Duel=(()=>{
   log(g,'军争 160 张 · '+(demo?'教学选牌':'随机洗牌')+(soldierHp===4?'。双方各发四张，裴秀先行。':'。裴秀起手 4 张，士兵 '+soldierHp+' 点体力、起手 '+soldierHp+' 张。裴秀先行。'));start(g,true);return g
  }
  function clearTable(g){g.bin.push(...g.table.splice(0))}
- function gameover(g,w){clearTable(g);delete g.lossSkill;delete g.mianzhuDone;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
+ function gameover(g,w){clearTable(g);delete g.lossSkill;delete g.mianzhuDone;delete g.zangke;delete g.handanBin;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
  // 用牌与打出分开。响应中使用的牌有独立的结算点，不能覆盖外层锦囊的走图计划。
  function beginUse(g,c,walk){
   if(g.turn||!c.s)return null;
@@ -355,10 +356,19 @@ const Duel=(()=>{
   (g.usedTurn??={}).邯郸=true;g.hand[0].push(c);
   log(g,'邯郸 · 回收非伤害普通锦囊 '+fmt(c)+'。','good')
  }
- function finishAction(g){
-  // 完成所有目标和嵌套响应后，仅取回登记的锦囊本体。其余处理区牌照常弃置。
-  const main=g.table[0],borrowed=!g.turn&&borrowedSlash(g);
-  if(main&&main.id===g.move?.handan&&reclaimable(g,main))reclaim(g,g.table.shift());
+ function finishAction(g,forceBorrowed=false){
+  // 完成所有目标和嵌套响应后，可选发动邯郸回收登记的主锦囊或己方无懈。
+  const main=g.table[0],borrowed=forceBorrowed||(!g.turn&&borrowedSlash(g));
+  if(main&&main.id===g.move?.handan&&reclaimable(g,main)){
+   g.pending={t:'邯郸',cardId:main.id,from:'main'};g.phase='handan';return
+  }
+  if(g.handanBin!=null){
+   const hid=g.handanBin;delete g.handanBin;
+   const bc=g.bin.find(x=>x.id===hid);
+   if(bc&&reclaimable(g,bc)){
+    g.pending={t:'邯郸',cardId:bc.id,from:'bin'};g.phase='handan';return
+   }
+  }
   clearTable(g);g.pending=null;g.phase=g.turn?'ai':'play';
   if(borrowed)soldierUsed(g);
   if(g.begin)return advance(g);
@@ -416,7 +426,7 @@ const Duel=(()=>{
  function judge(g,x,voided){
   const p=g.turn,t=x.t,c=voided?null:flip(g,t);
   if(t==='闪电'){
-   if(c&&c.s==='R'&&c.r>=2&&c.r<=9)return hurt(g,p,3,nature(t));
+   if(c&&c.s==='R'&&c.r>=2&&c.r<=9)return hurt(g,p,3,nature(t),false,false,null);
    const dest=(g.judge[1-p].some(c=>c.t==='闪电')||(p===1&&has(g,'益州')))?p:1-p;
    // 传给对方的新牌后放先判。若双闪电或益州不能转移，留在本方但排到待判牌之后。
    const bolt=g.table.pop();
@@ -427,7 +437,7 @@ const Duel=(()=>{
   if(c&&t==='兵粮寸断'&&c.s!=='D')g.begin.skipDraw=true;
   finishAction(g)
  }
- function hurt(g,p,n,element='',ignore=false,spread=false){
+ function hurt(g,p,n,element='',ignore=false,spread=false,src=null){
   if(!p&&spread&&element&&has(g,'安定')){log(g,'安定 · 防止了传导的属性伤害。','good');return afterDamage(g)}
   if(!p&&element&&has(g,'朱提')&&!g.usedTurn?.朱提){(g.usedTurn??={}).朱提=true;log(g,'朱提 · 将属性伤害改为回复 '+n+' 点体力。','good');heal(g,0,n);return afterDamage(g)}
   const a=ignore?'':armor(g,p);
@@ -435,7 +445,7 @@ const Duel=(()=>{
   if(a==='白银狮子')n=1;
   if(element&&g.chain[p]){
    g.chain[p]=false;
-   if(!spread&&g.chain[1-p])g.spread={p:1-p,n,element}
+   if(!spread&&g.chain[1-p])g.spread={p:1-p,n,element,...(src!=null?{src}:{})}
   }
   g.hp[p]-=n;log(g,who(p)+'受到 '+n+' 点'+({火:'火焰',雷:'雷电'}[element]||'')+'伤害。','bad');
   if(element==='火'&&has(g,'滇池')&&!g.usedTurn?.滇池&&g.hp[p]>0){
@@ -451,16 +461,19 @@ const Duel=(()=>{
    if(!soldierRescue(g))return
   }else{
    if(has(g,'谯县'))log(g,'谯县 · 受伤后摸 '+draw(g,0,1)+' 张。','good');
-   if(has(g,'牂牁')){
-    if(g.hand[0].length){const c0=g.hand[0].slice().sort((a,b)=>value(a)-value(b))[0];remove(g,0,c0);log(g,'牂牁 · 裴秀弃置 '+fmt(c0)+'。')}
-    if(g.hand[1].length)take(g,0,false);
-   }
+   if(src===1&&has(g,'牂牁'))g.zangke=true;
    if(g.hp[0]<=0){if(!g.hand[0].some(c=>['桃','酒'].includes(c.t)))return gameover(g,1);g.phase='rescue';return}
   }
   afterDamage(g)
  }
  function afterDamage(g){
   // 失去体力是发动成本。自救和尽览全部完成后才继续效果，且只继续一次。
+  if(g.zangke){
+   delete g.zangke;
+   if(has(g,'牂牁')&&(g.hand[0].length||Object.keys(g.equip[0]).length)&&(g.hand[1].length||Object.keys(g.equip[1]).length)){
+    g.pending={t:'牂牁',step:'own'};g.phase='zangke';return
+   }
+  }
   if(g.lossSkill){
    const k=g.lossSkill;delete g.lossSkill;
    if(k==='南涪'){
@@ -469,13 +482,13 @@ const Duel=(()=>{
    }
    if(k==='句町')log(g,'句町 · 摸 '+draw(g,0,3)+' 张牌。','good')
   }
-  if(g.spread){const {p,n,element}=g.spread;g.spread=null;log(g,'连环传递伤害。');return hurt(g,p,n,element,false,true)}
+  if(g.spread){const {p,n,element,src}=g.spread;g.spread=null;log(g,'连环传递伤害。');return hurt(g,p,n,element,false,true,src??null)}
   finishAction(g)
  }
  function duel(g){
-  if(has(g,'沛县')||(has(g,'玉门')&&g.chain[1]))return hurt(g,1,1);
+  if(has(g,'沛县')||(has(g,'玉门')&&g.chain[1]))return hurt(g,1,1,'',false,false,0);
   const c=soldierSha(g,'决斗');
-  if(!c)return hurt(g,1,1);
+  if(!c)return hurt(g,1,1,'',false,false,0);
   const round=(g.pending?.duelRound||1)+1;
   g.pending={t:'决斗',need:'杀',n:1,p:1,duelRound:round,counterCard:fmt(c)};g.phase='answer'
  }
@@ -509,7 +522,9 @@ const Duel=(()=>{
  }
  function reason(g,c,convert=false){
   if(!c)return '请选择一张牌';
-  if(['exchange','discard','show','axe','pair'].includes(g.phase))return '';
+  if(['exchange','discard','show','pair'].includes(g.phase))return '';
+  if(g.phase==='axe')return c===g.equip[0].武器?'不能弃置发动中的贯石斧':'';
+  if(g.phase==='zangke')return g.pending?.step==='own'?'':'请在弹窗中选牌';
   if(g.phase==='skillpick')return g.pending?.mode==='cards'?skillCardReason(g,c,g.pending):'请在弹窗中确认';
   if(g.phase==='fire')return c.s===g.pending.s?'':'请选择与展示牌相同的花色';
   if(g.phase==='counter')return c.t==='无懈可击'?'':'请打出无懈可击';
@@ -540,15 +555,36 @@ const Duel=(()=>{
   const power=g.drunk?2:1;g.drunk=false;
   return strike(g,0,'杀',{virtual:true,t:'杀'},power)
  }
- function strike(g,p,t,c,power=1){
-  const q=1-p,w=weapon(g,p),sha=isSha(t),ignore=sha&&w==='青釭剑',a=ignore?'':armor(g,q);
-  if(sha&&p){
+ function soldierDiscardOne(g,prefix){
+  if(g.hand[1].length){
+   const c=g.hand[1].slice().sort((a,b)=>value(a)-value(b))[0];
+   remove(g,1,c);log(g,prefix+'士兵弃置 '+fmt(c)+'。','foe');return c
+  }
+  const eqs=Object.keys(g.equip[1]);
+  if(eqs.length){
+   const order=['进攻马','防御马','防具','武器','宝物'];
+   const k=(g.equip[1].防具?.t==='白银狮子'&&g.hp[1]<maxHp(g,1))?'防具':(order.find(x=>g.equip[1][x])||eqs[0]);
+   const c=g.equip[1][k];unequip(g,1,k);log(g,prefix+'士兵无手牌，弃置装备 '+fmt(c)+'。','foe');return c
+  }
+  return null
+ }
+ function strike(g,p,t,c,power=1,fanDecided=false){
+  const q=1-p,sha=isSha(t);
+  if(sha&&p&&!fanDecided){
    if(g.qinzhou||has(g,'秦州'))return protect(g,t);
    if(has(g,'京兆')&&g.foeUsedDmg){log(g,'京兆 · 本回合士兵已用伤害锦囊，此杀无效。','good');return finishAction(g)}
    g.foeUsedSha=true;
-   if(has(g,'梁州'))take(g,0,false);
+   if(has(g,'梁州'))soldierDiscardOne(g,'梁州 · ');
   }
-  if(t==='杀'&&w==='朱雀羽扇'){t='火杀';log(g,'朱雀羽扇 · 转为火杀。')}
+  const w=weapon(g,p);
+  if(t==='杀'&&w==='朱雀羽扇'&&!fanDecided){
+   if(!p){
+    g.pending={p:0,t:'杀',power,black:!!(c.black||['D','R'].includes(c.s))};g.phase='fan';return
+   }
+   const avoidFire=(has(g,'朱提')&&!g.usedTurn?.朱提)||(g.chain[0]&&g.chain[1]&&g.hp[1]<=1&&armor(g,1)==='藤甲');
+   if(!avoidFire){t='火杀';log(g,'朱雀羽扇 · 士兵将此杀转为火杀。','foe')}
+  }
+  const ignore=sha&&w==='青釭剑',a=ignore?'':armor(g,q);
   const noCancel=!p&&(
    (sha&&has(g,'宁州'))||
    (sha&&nature(t)&&has(g,'带方'))||
@@ -576,9 +612,20 @@ const Duel=(()=>{
  function missed(g,x){
   const p=x.p,w=weapon(g,p);
   if(isSha(x.t)){
-   if(w==='贯石斧'&&g.hand[p].length>=2){
+   if(w==='贯石斧'&&axePool(g,p).length>=2){
     if(!p){g.phase='axe';g.pending=x;return}
-    if(g.hand[1].length>=4){g.bin.push(...g.hand[1].splice(0,2));log(g,'士兵弃两张牌，贯石斧生效。');return hit(g,x)}
+    const wantAxe=g.hand[1].length>=4||(g.aiMode!=='standard'&&(x.n>=2||g.hp[0]<=x.n)&&axePool(g,1).length>=2);
+    if(wantAxe){
+     const pool=g.hand[1].slice().sort((a,b)=>value(a)-value(b));
+     const dropped=pool.splice(0,2);
+     dropped.forEach(c=>remove(g,1,c));
+     while(dropped.length<2){
+      const eq=Object.values(g.equip[1]).find(c=>c!==g.equip[1].武器);
+      if(!eq)break;unequip(g,1,eq.kind);dropped.push(eq)
+     }
+     log(g,'士兵弃置 '+dropped.map(fmt).join('、')+'，贯石斧强制命中！','foe');
+     return hit(g,x)
+    }
    }
    if(w==='青龙偃月刀'&&p===g.turn){g.follow=true;log(g,'青龙偃月刀 · 可继续出杀。')}
    if(!p&&has(g,'敦煌'))log(g,'敦煌 · 杀被抵消摸 '+draw(g,0,1)+' 张。','good')
@@ -594,10 +641,15 @@ const Duel=(()=>{
     g.pending=x;g.phase='ice';return
    }
    if(w==='古锭刀'&&!g.hand[q].length)points++;
-   if(w==='麒麟弓'&&!(p&&!q&&has(g,'涪陵')))unequip(g,q,g.equip[q].防御马?'防御马':'进攻马')
+   if(w==='麒麟弓'&&!(p&&!q&&has(g,'涪陵'))&&(g.equip[q].防御马||g.equip[q].进攻马)){
+    if(!p&&!x.qilinDone){
+     g.pending={...x,qilinDone:true};g.phase='qilin';return
+    }
+    if(p)unequip(g,q,g.equip[q].防御马?'防御马':'进攻马')
+   }
   }
   if(loss)return loseHp(g,q,points);
-  hurt(g,q,points,element,ignore)
+  hurt(g,q,points,element,ignore,false,p)
  }
  // 无懈链中的牌先留在处理区，不能被中途洗回或选作五谷明牌。
  function counter(g,x,p,c,walk=false){
@@ -663,8 +715,9 @@ const Duel=(()=>{
   while(x.counters?.length){
    const step=x.counters.pop();
    const c=g.table.pop();
-   // 有已登记的主牌时保留本回合次数，否则可在自己的无懈结算后获得该牌。
-   if(!step.p&&g.move?.handan==null&&reclaimable(g,c))reclaim(g,c);else g.bin.push(c);
+   // 有已登记的主牌时保留本回合次数，否则记录己方无懈，在结算完时询问是否回收。
+   g.bin.push(c);
+   if(!step.p&&g.move?.handan==null&&g.handanBin==null&&reclaimable(g,c))g.handanBin=c.id;
    finishUse(g,step.move);
    if(step.p)soldierUsed(g)
   }
@@ -674,7 +727,8 @@ const Duel=(()=>{
   if(t==='无中生有')log(g,who(p)+'摸 '+draw(g,p,2)+' 张。');
   if(t==='顺手牵羊'||t==='过河拆桥'){
    if(!p&&board(g,1).length){g.phase='target';g.pending=x;return}
-   takeZone(g,p,t==='顺手牵羊',g.hand[q].length?-1:board(g,q)[0]?.id)
+   const pickId=p&&g.aiMode!=='standard'?pickSoldierZoneTarget(g,t==='顺手牵羊'):(g.hand[q].length?-1:board(g,q)[0]?.id);
+   takeZone(g,p,t==='顺手牵羊',pickId)
   }
   if(t==='火攻'){
    const tgt=x.target??q;
@@ -953,27 +1007,131 @@ const Duel=(()=>{
   return endTurnFinish(g)
  }
  const value=c=>({桃:10,闪:9,无懈可击:8,无中生有:8,酒:6,顺手牵羊:5}[c.t]||(isSha(c.t)?7:gear(c.t)?3:4));
- function ai(g){
+ const isSmartAi=g=>g.aiMode!=='standard';
+ function pickSoldierZoneTarget(g,steal){
+  const candidates=[];
   const h=g.hand[1];
+  const hasFire=h.some(c=>c.t==='火杀'||c.t==='火攻')||(weapon(g,1)==='朱雀羽扇'&&h.some(c=>c.t==='杀'));
+  if(g.hand[0].length){
+   const handScore=g.hand[0].length<=2?74:(g.hand[0].length<=4?64:54);
+   candidates.push({id:-1,score:handScore});
+  }
+  for(const c of Object.values(g.equip[0])){
+   if(!steal&&has(g,'涪陵'))continue;
+   let s=55;
+   if(c.t==='螭纹玉佩')s=96;
+   else if(c.t==='虚妄之冕')s=92;
+   else if(c.t==='诸葛连弩')s=88;
+   else if(c.t==='藤甲')s=hasFire?22:84;
+   else if(c.t==='八卦阵')s=82;
+   else if(c.kind==='防御马')s=80;
+   else if(c.t==='仁王盾')s=h.some(x=>isSha(x.t)&&['D','R'].includes(x.s))?84:74;
+   else if(c.t==='白银狮子')s=g.hp[0]<maxHp(g,0)?-20:(steal?70:42);
+   else if(c.kind==='武器')s=66;
+   else if(c.kind==='进攻马')s=48;
+   candidates.push({id:c.id,score:s});
+  }
+  for(const c of g.judge[0]){
+   // 不要帮裴秀拆掉乐不思蜀/兵粮寸断
+   candidates.push({id:c.id,score:c.t==='闪电'?-10:-80});
+  }
+  if(!candidates.length)return board(g,0)[0]?.id??-1;
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates[0].id
+ }
+ function soldierShaBlocked(g,c){
+  const w=weapon(g,1),ignore=w==='青釭剑',a=ignore?'':armor(g,0);
+  const willFire=c.t==='杀'&&w==='朱雀羽扇'&&!(has(g,'朱提')&&!g.usedTurn?.朱提);
+  const effType=willFire?'火杀':c.t;
+  if(a==='藤甲'&&effType==='杀')return true;
+  if(a==='仁王盾'&&['D','R'].includes(c.s))return true;
+  if(has(g,'京兆')&&g.foeUsedDmg)return true;
+  return false
+ }
+ function soldierPreferEquip(g,x){
+  const cur=g.equip[1][x.kind];
+  if(!cur)return true;
+  if(x.kind==='武器'){
+   const a0=armor(g,0);
+   if(x.t==='青釭剑'&&a0&&cur.t!=='青釭剑')return true;
+   if(x.t==='诸葛连弩'&&(g.slash||g.hand[1].filter(c=>isSha(c.t)).length>=2)&&cur.t!=='诸葛连弩')return true;
+   if(!canSlash(g,1)&&range[x.t]>=distance(g,1))return true;
+   return false
+  }
+  if(x.kind==='防具'&&cur.t==='白银狮子'&&g.hp[1]<maxHp(g,1))return true;
+  return false
+ }
+ function ai(g){
+  const h=g.hand[1],smart=isSmartAi(g);
   if(!g.skip&&g.aiPlays<24){
    const legal=h.filter(x=>!playReason(g,1,x.t)),can=t=>legal.find(x=>x.t===t);
-   const sha=can('火杀')||can('雷杀')||can('杀');
-   const c=(g.follow&&sha)||can('桃')||can('无中生有')||
-    legal.find(x=>gear(x.t)&&(!g.equip[1][x.kind]||
-       x.kind==='武器'&&(!canSlash(g,1)&&range[x.t]>=distance(g,1)||g.slash&&x.t==='诸葛连弩')))||
-    can('顺手牵羊')||can('过河拆桥')||can('乐不思蜀')||can('兵粮寸断')||can('借刀杀人')||
-    (sha&&(can('酒')||sha))||can('万箭齐发')||can('南蛮入侵')||
-    (h.length>1&&can('火攻'))||((h.some(x=>isSha(x.t))||g.hand[0].length<=2)&&can('决斗'))||
-    (g.hp[1]<maxHp(g,1)&&g.hp[0]>=maxHp(g,0)&&can('桃园结义'))||can('五谷丰登')||
-    ((armor(g,1)==='白银狮子'||g.hp[1]>g.hp[0])&&can('闪电'));
-   if(c)return play(g,1,c);
-   if(!playReason(g,1,'杀')&&canCombine(g,1)&&armor(g,0)!=='藤甲'){
-    if(h.length>=3&&can('酒'))return play(g,1,can('酒'));
-    const pair=soldierPair(g);
-    if(armor(g,0)!=='仁王盾'||pair.some(c=>'LU'.includes(c.s)))return play(g,1,combine(g,1,pair))
-   }
-   if(can('铁索连环')){
-    const rf=can('铁索连环');g.follow=false;g.aiPlays++;remove(g,1,rf);draw(g,1,1);log(g,'士兵重铸 '+fmt(rf)+'。','foe');return
+   if(smart){
+    const a0=armor(g,0),zhutiReady=has(g,'朱提')&&!g.usedTurn?.朱提;
+    const jingzhaoNoDmg=has(g,'京兆')&&g.foeUsedSha;
+    const jingzhaoNoSha=has(g,'京兆')&&g.foeUsedDmg;
+    const qinzhouOn=!!(g.qinzhou||has(g,'秦州'));
+    // 1. 秦州生效时：先用最低价值的合法进攻牌破掉秦州，绝不浪费酒或高价值核心锦囊
+    if(qinzhouOn){
+     const probeRank=x=>({铁索连环:1,借刀杀人:2,万箭齐发:3,南蛮入侵:4,杀:5,过河拆桥:6,火杀:7,雷杀:7,决斗:8,火攻:8,兵粮寸断:9,顺手牵羊:10,乐不思蜀:11}[x.t]||9);
+     const probes=legal.filter(x=>attack(x.t)).sort((a,b)=>probeRank(a)-probeRank(b));
+     if(probes.length)return play(g,1,probes[0]);
+    }
+    // 2. 筛选有效杀（避开藤甲普通杀、仁王盾黑杀、京兆限制、朱提回血属性杀）
+    const shas=legal.filter(x=>isSha(x.t)&&!soldierShaBlocked(g,x));
+    const goodSha=zhutiReady
+     ?(shas.find(x=>x.t==='杀')||shas.find(x=>g.hp[0]>=maxHp(g,0))||null)
+     :(shas.find(x=>x.t==='火杀'&&(a0==='藤甲'||g.chain[0]))||shas.find(x=>x.t==='火杀')||shas.find(x=>x.t==='雷杀')||shas.find(x=>x.t==='杀'));
+    const hasUsefulDismantle=()=>{
+     const c=can('过河拆桥');if(!c)return null;
+     const tid=pickSoldierZoneTarget(g,false);
+     if(tid!==-1&&g.judge[0].some(j=>j.id===tid&&j.t!=='闪电'))return null;
+     return c
+    };
+    const aoeOk=t=>!jingzhaoNoDmg&&a0!=='藤甲'&&can(t);
+    const fireOk=!jingzhaoNoDmg&&h.length>1&&!(zhutiReady&&g.hp[0]<maxHp(g,0))&&can('火攻');
+    const duelOk=!jingzhaoNoDmg&&(h.some(x=>isSha(x.t))||g.hand[0].length<=2)&&can('决斗');
+    // 3. 铁索连环智能判断：玉门/藤甲/残血自解，或已连环时配属性伤害连敌
+    const linkCard=can('铁索连环');
+    if(linkCard&&!qinzhouOn){
+     if(g.chain[1]&&(has(g,'玉门')||armor(g,1)==='藤甲'||g.hp[1]<=2))return play(g,1,linkCard,true,false,'self');
+     const hasElem=!!(shas.find(x=>nature(x.t))||fireOk);
+     if(g.chain[1]&&!g.chain[0]&&hasElem&&!has(g,'安定')&&!zhutiReady&&g.hp[1]>g.hp[0])return play(g,1,linkCard,true,false,'');
+    }
+    const c=(g.follow&&goodSha)||can('桃')||can('无中生有')||
+     legal.find(x=>gear(x.t)&&soldierPreferEquip(g,x))||
+     can('顺手牵羊')||hasUsefulDismantle()||can('乐不思蜀')||can('兵粮寸断')||can('借刀杀人')||
+     (goodSha&&!qinzhouOn&&(can('酒')||goodSha))||aoeOk('万箭齐发')||aoeOk('南蛮入侵')||
+     fireOk||duelOk||
+     (g.hp[1]<maxHp(g,1)&&g.hp[0]>=maxHp(g,0)&&can('桃园结义'))||can('五谷丰登')||
+     ((armor(g,1)==='白银狮子'||g.hp[1]>g.hp[0])&&can('闪电'));
+    if(c)return play(g,1,c);
+    if(!jingzhaoNoSha&&!playReason(g,1,'杀')&&canCombine(g,1)&&a0!=='藤甲'){
+     if(h.length>=3&&!qinzhouOn&&can('酒'))return play(g,1,can('酒'));
+     const pair=soldierPair(g);
+     if(a0!=='仁王盾'||pair.some(x=>'LU'.includes(x.s)))return play(g,1,combine(g,1,pair))
+    }
+    if(linkCard){
+     g.follow=false;g.aiPlays++;remove(g,1,linkCard);draw(g,1,1);log(g,'士兵重铸 '+fmt(linkCard)+'。','foe');return
+    }
+   }else{
+    const sha=can('火杀')||can('雷杀')||can('杀');
+    const c=(g.follow&&sha)||can('桃')||can('无中生有')||
+     legal.find(x=>gear(x.t)&&(!g.equip[1][x.kind]||
+        x.kind==='武器'&&(!canSlash(g,1)&&range[x.t]>=distance(g,1)||g.slash&&x.t==='诸葛连弩')))||
+     can('顺手牵羊')||can('过河拆桥')||can('乐不思蜀')||can('兵粮寸断')||can('借刀杀人')||
+     (sha&&(can('酒')||sha))||can('万箭齐发')||can('南蛮入侵')||
+     (h.length>1&&can('火攻'))||((h.some(x=>isSha(x.t))||g.hand[0].length<=2)&&can('决斗'))||
+     (g.hp[1]<maxHp(g,1)&&g.hp[0]>=maxHp(g,0)&&can('桃园结义'))||can('五谷丰登')||
+     ((armor(g,1)==='白银狮子'||g.hp[1]>g.hp[0])&&can('闪电'));
+    if(c)return play(g,1,c);
+    if(!playReason(g,1,'杀')&&canCombine(g,1)&&armor(g,0)!=='藤甲'){
+     if(h.length>=3&&can('酒'))return play(g,1,can('酒'));
+     const pair=soldierPair(g);
+     if(armor(g,0)!=='仁王盾'||pair.some(c=>'LU'.includes(c.s)))return play(g,1,combine(g,1,pair))
+    }
+    if(can('铁索连环')){
+     const rf=can('铁索连环');g.follow=false;g.aiPlays++;remove(g,1,rf);draw(g,1,1);log(g,'士兵重铸 '+fmt(rf)+'。','foe');return
+    }
    }
   }
   if(!g.skip&&treasure(g,1)==='螭纹玉佩'&&g.hp[1]>0){
@@ -1168,7 +1326,7 @@ const Duel=(()=>{
    g.buff.used=true;g.pending=null;g.phase='play';g.follow=false;
    log(g,'回合结束 · 发动「'+k+'」。','gold');
    if(k==='并州')return trick(g,{p:0,t:'决斗'});
-   if(k==='范阳')return hurt(g,1,1);
+   if(k==='范阳')return hurt(g,1,1,'',false,false,0);
    if(k==='司州'){take(g,0,true);return endTurnFinish(g)}
    if(k==='冯翊'){heal(g,0,1);return endTurnFinish(g)}
    if(k==='青州'){const n=g.hand[0].length;g.bin.push(...g.hand[0].splice(0));log(g,'青州 · 弃置全部 '+n+' 张手牌，重摸 '+draw(g,0,n)+' 张。','good');return endTurnFinish(g)}
@@ -1181,9 +1339,17 @@ const Duel=(()=>{
    if(k==='巴西'){g.foeInf=true;log(g,'巴西 · 士兵下回合手牌无次数限制。');return endTurnFinish(g)}
    if(k==='汉中'){const tmp=g.hand[0];g.hand[0]=g.hand[1];g.hand[1]=tmp;log(g,'汉中 · 裴秀与士兵交换全部手牌！','gold');return endTurnFinish(g)}
    if(k==='哀牢'){
-    if(g.hand[1].length>=2&&g.hp[1]<=2){
-     const d=g.hand[1].slice().sort((a,b)=>value(a)-value(b)).slice(0,2);
-     d.forEach(c=>remove(g,1,c));log(g,'哀牢 · 士兵选择弃置 '+d.map(fmt).join('、')+'。','foe');return endTurnFinish(g)
+    const avail=g.hand[1].length+(isSmartAi(g)?Object.keys(g.equip[1]).length:0);
+    if(avail>=2&&g.hp[1]<=(isSmartAi(g)?3:2)){
+     const d=[];
+     const handSorted=g.hand[1].slice().sort((a,b)=>value(a)-value(b));
+     while(d.length<2&&handSorted.length){const c=handSorted.shift();remove(g,1,c);d.push(c)}
+     const eqOrder=['进攻马','防御马','武器','防具','宝物'];
+     while(d.length<2&&Object.keys(g.equip[1]).length){
+      const ek=eqOrder.find(x=>g.equip[1][x])||Object.keys(g.equip[1])[0];
+      const eq=g.equip[1][ek];unequip(g,1,ek);d.push(eq)
+     }
+     log(g,'哀牢 · 士兵选择弃置 '+d.map(fmt).join('、')+'。','foe');return endTurnFinish(g)
     }
     return loseHp(g,1,1)
    }
@@ -1242,8 +1408,8 @@ const Duel=(()=>{
  }
  function act(g,cmd,ids=[],opts={}){
   if(g.phase==='end'||!Array.isArray(ids)||!opts)return;
-  // 采风与允许选装备的地图技能可把己方装备作为成本，判定区和对手区域始终不可选。
-  const allowEq=g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&!!g.pending.allowEquip);
+  // 采风、贯石斧、牂牁与允许选装备的地图技能可把己方装备作为成本，判定区和对手区域始终不可选。
+  const allowEq=g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&!!g.pending.allowEquip);
   const source=allowEq?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
   const cards=ids.map(id=>source.find(x=>x.id===id)),c=cards[0];
   if(cards.some(x=>!x)||new Set(ids).size!==ids.length)return;
@@ -1359,13 +1525,97 @@ const Duel=(()=>{
   if(g.phase==='ice'){
    if(cmd==='pass')return hit(g,g.pending,true);
    if(cmd==='confirm'){
-    for(let i=0;i<2;i++)if(g.hand[1].length)take(g,0,false);else unequip(g,1,Object.keys(g.equip[1])[0]);
-    finishAction(g)
+    g.pending={p:0,t:'寒冰剑',left:2,picked:0};g.phase='icepick';return
+   }return
+  }
+  if(g.phase==='icepick'){
+   const x=g.pending;
+   if(cmd==='pass'&&x.picked>0){log(g,'寒冰剑 · 停止继续弃牌。');return finishAction(g)}
+   if(cmd==='choose'){
+    const eq=Object.values(g.equip[1]).find(e=>e.id===opts.index);
+    if(opts.index===-1&&g.hand[1].length)take(g,0,false);
+    else if(eq)unequip(g,1,eq.kind);
+    else return;
+    x.left--;x.picked++;
+    if(x.left>0&&(g.hand[1].length||Object.keys(g.equip[1]).length))return;
+    return finishAction(g)
+   }return
+  }
+  if(g.phase==='fan'){
+   const x=g.pending;
+   if(cmd==='confirm'){
+    log(g,'朱雀羽扇 · 将此【杀】转为【火杀】！','gold');
+    return strike(g,0,'火杀',{black:x.black,s:x.black?'R':'U'},x.power,true)
+   }
+   if(cmd==='pass'){
+    log(g,'朱雀羽扇 · 保持普通【杀】。');
+    return strike(g,0,'杀',{black:x.black,s:x.black?'R':'U'},x.power,true)
+   }return
+  }
+  if(g.phase==='qilin'){
+   const x=g.pending;
+   if(cmd==='pass'){log(g,'麒麟弓 · 选择不弃置坐骑。');return hit(g,x,true)}
+   if(cmd==='choose'){
+    const k=opts.index===0?'防御马':opts.index===1?'进攻马':'';
+    if(!k||!g.equip[1][k])return;
+    log(g,'麒麟弓 · 弃置士兵坐骑 '+fmt(g.equip[1][k])+'！','good');
+    unequip(g,1,k);return hit(g,x,true)
+   }return
+  }
+  if(g.phase==='zangke'){
+   const x=g.pending;
+   if(x.step==='own'){
+    if(cmd==='pass'){log(g,'牂牁 · 选择不发动。');return afterDamage(g)}
+    if(cmd==='confirm'&&cards.length===1){
+     dropOwnCard(g,cards[0]);log(g,'牂牁 · 裴秀弃置 '+fmt(cards[0])+'。');
+     if(Object.keys(g.equip[1]).length){g.pending={t:'牂牁',step:'foe'};return}
+     if(g.hand[1].length)take(g,0,false);
+     return afterDamage(g)
+    }return
+   }
+   if(x.step==='foe'&&cmd==='choose'){
+    const eq=Object.values(g.equip[1]).find(e=>e.id===opts.index);
+    if(opts.index===-1&&g.hand[1].length)take(g,0,false);
+    else if(eq)unequip(g,1,eq.kind);
+    else return;
+    return afterDamage(g)
+   }return
+  }
+  if(g.phase==='handan'){
+   const x=g.pending,borrowed=!g.turn&&borrowedSlash(g);
+   if(cmd==='confirm'){
+    if(x.from==='main'&&g.table[0]?.id===x.cardId){
+     reclaim(g,g.table.shift());if(g.move)delete g.move.handan;
+    }else if(x.from==='bin'){
+     const idx=g.bin.findIndex(c=>c.id===x.cardId);
+     if(idx>=0)reclaim(g,g.bin.splice(idx,1)[0]);
+    }
+    return finishAction(g,borrowed)
+   }
+   if(cmd==='pass'){
+    const card=x.from==='main'?g.table[0]:g.bin.find(c=>c.id===x.cardId);
+    if(g.move&&x.from==='main')delete g.move.handan;
+    log(g,'邯郸 · 选择不回收 '+(card?fmt(card):'此牌')+'（保留本回合次数）。');
+    return finishAction(g,borrowed)
    }return
   }
   if(g.phase==='axe'){
    if(cmd==='pass'){if(!g.turn&&has(g,'敦煌'))draw(g,0,1);return finishAction(g)}
-   if(cmd==='confirm'&&cards.length===2){cards.forEach(x=>remove(g,0,x));hit(g,g.pending)}return
+   if(cmd==='confirm'&&cards.length===2&&cards.every(x=>x!==g.equip[0].武器)){
+    const hadHand=g.hand[0].length>0;
+    const hadLion=cards.some(x=>x===g.equip[0].防具&&x.t==='白银狮子');
+    const lostSpade29=cards.some(x=>x.s==='R'&&x.r>=2&&x.r<=9);
+    for(const x of cards)dropOwnCard(g,x,g.bin,true);
+    log(g,'贯石斧 · 裴秀弃置 '+cards.map(fmt).join('、')+'，强制命中！','gold');
+    if(hadLion)heal(g,0,1);
+    if(hadHand&&g.hand[0].length===0&&has(g,'平原')&&!g.usedTurn?.平原){
+     (g.usedTurn??={}).平原=true;log(g,'平原 · 失去最后手牌，摸 '+draw(g,0,1)+' 张。','good');
+    }
+    if(lostSpade29&&has(g,'巨鹿')&&!g.usedTurn?.巨鹿){
+     (g.usedTurn??={}).巨鹿=true;log(g,'巨鹿 · 失去黑桃2~9，摸 '+draw(g,0,1)+' 张。','good');
+    }
+    return hit(g,g.pending)
+   }return
   }
   if(['counter','fire','show','borrow'].includes(g.phase)){
    const x=g.pending;
@@ -1383,14 +1633,14 @@ const Duel=(()=>{
     }
     const cost=g.hand[1].find(y=>y.s===c.s);
     if(!cost)return finishAction(g);
-    remove(g,1,cost);log(g,'士兵弃掉 '+fmt(cost)+'。');return hurt(g,0,1,nature(x.t))
+    remove(g,1,cost);log(g,'士兵弃掉 '+fmt(cost)+'。');return hurt(g,0,1,nature(x.t),false,false,1)
    }
    if(g.phase==='counter'){
     counter(g,x,0,c,opts.walk===true);return trick(g,x)
    }
    remove(g,0,c,g.phase==='borrow'?g.table:g.bin);
    log(g,'裴秀'+(g.phase==='fire'?'弃置':'使用')+' '+fmt(c)+'。','good');
-   if(g.phase==='fire')return hurt(g,x.target??1,1,nature(x.t));
+   if(g.phase==='fire')return hurt(g,x.target??1,1,nature(x.t),false,false,0);
    return strike(g,0,c.t,c)
   }
   if(g.phase==='answer'||g.phase==='rescue'){
@@ -1419,5 +1669,5 @@ const Duel=(()=>{
   }
   if(cmd==='confirm'&&cards.length===1&&!reason(g,c,opts.convert))play(g,0,c,opts.walk==='ask'?'ask':opts.walk!==false,opts.convert,opts.mode)
  }
- return {create,act,freshSeed,info,talents,skillTiming,bigKind,keys,suit,dir,arrow,fmt,map,reason,limit,maxHp,handLimit,count,able,has,isSha,gear,attack,board,distance,reach,value,canPair,harvestBase,moveOptions,qixianCan,canSlashAfterDrop}
+ return {create,act,freshSeed,info,talents,skillTiming,bigKind,keys,suit,dir,arrow,fmt,map,reason,limit,maxHp,handLimit,count,able,has,isSha,gear,attack,board,axePool,distance,reach,value,canPair,harvestBase,moveOptions,qixianCan,canSlashAfterDrop}
 })();

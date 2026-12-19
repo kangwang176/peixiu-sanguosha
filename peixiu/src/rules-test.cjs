@@ -280,7 +280,7 @@ test('邯郸五谷先完成双方选牌，只回收原牌一次，第二次正�
  const id=g.hand[0][0].id;
  use(g,'五谷丰登');phase(g,'harvest');assert.equal(g.move.handan,id);assert.ok(!g.usedTurn.邯郸);
  assert.deepEqual(names(g.table),['五谷丰登','桃','闪']);assert.equal(g.hand[0].length,0);
- g=reload(g);pick(g,1);phase(g,'play');assert.deepEqual(names(g.hand[0]),['闪','五谷丰登']);
+ g=reload(g);pick(g,1);phase(g,'handan');g=reload(g);act(g,'confirm');phase(g,'play');assert.deepEqual(names(g.hand[0]),['闪','五谷丰登']);
  assert.deepEqual(names(g.hand[1]),['桃']);assert.equal(g.hand[0][1].id,id);assert.ok(g.usedTurn.邯郸);
  use(g,'五谷丰登');pick(g,0);phase(g,'play');assert.deepEqual(names(g.hand[0]),['闪','杀']);
  assert.deepEqual(names(g.hand[1]),['桃','酒']);assert.equal(g.bin[0].id,id)
@@ -288,14 +288,14 @@ test('邯郸五谷先完成双方选牌，只回收原牌一次，第二次正�
 test('邯郸反制、借刀与嵌套尽览不会误取无懈、杀或丈八子牌',()=>{
  let g=grant(setup(['无中生有',wx],[wx],['桃','闪']),'邯郸');
  use(g,'无中生有');phase(g,'counter');assert.deepEqual(names(g.table),['无中生有',wx]);
- const denied=reload(g);pass(denied);assert.deepEqual(names(denied.hand[0]),[wx,'无中生有']);
- g=reload(g);use(g,wx);assert.deepEqual(names(g.hand[0]),['桃','闪','无中生有']);
+ const denied=reload(g);pass(denied);phase(denied,'handan');act(denied,'confirm');assert.deepEqual(names(denied.hand[0]),[wx,'无中生有']);
+ g=reload(g);use(g,wx);phase(g,'handan');act(g,'confirm');assert.deepEqual(names(g.hand[0]),['桃','闪','无中生有']);
  assert.deepEqual(names(g.bin),[wx,wx]);
  for(const foe of [['杀'],['桃','闪']]){
   let a=grant(setup(['借刀杀人','U闪'],foe,[],{gear:[[],['丈八蛇矛']]}),'邯郸');
   use(a,'借刀杀人');phase(a,'answer');assert.deepEqual(names(a.table),['借刀杀人',...foe.slice().reverse()]);
   use(a,'闪',{walk:'ask'});phase(a,'jinlan');assert.equal(a.pending.resume.kind,'missed');
-  assert.equal(a.hand[0].length,0);a=reload(a);pass(a);phase(a,'play');
+  assert.equal(a.hand[0].length,0);a=reload(a);pass(a);phase(a,'handan');a=reload(a);act(a,'confirm');phase(a,'play');
   assert.deepEqual(names(a.hand[0]),['借刀杀人']);assert.equal(a.bin.length,foe.length+1)
  }
  const b=grant(setup(['决斗'],['杀']),'邯郸');use(b,'决斗');pass(b);
@@ -403,13 +403,13 @@ test('徐州借刀和反制均在使用结束摸牌，无懈未完成时不能�
 });
 test('邯郸未预留主锦囊时可以收回自己的无懈，两堆枯竭时主锦囊也不会被洗回',()=>{
  const a=grant(setup([wx],['过河拆桥'],[],{ai:true}),'邯郸'),own=a.hand[0][0].id;
- tick(a);phase(a,'counter');use(a,wx);phase(a,'ai');assert.equal(a.hand[0][0].id,own);
+ tick(a);phase(a,'counter');use(a,wx);phase(a,'handan');act(a,'confirm');phase(a,'ai');assert.equal(a.hand[0][0].id,own);
  assert.deepEqual(names(a.bin),['过河拆桥']);assert.ok(a.usedTurn.邯郸);
  const b=grant(setup(['决斗',wx],[wx]),'邯郸'),id=b.hand[0][1].id;
- use(b,'决斗');use(b,wx);phase(b,'play');assert.equal(b.hand[0][0].id,id);
+ use(b,'决斗');use(b,wx);phase(b,'handan');act(b,'confirm');phase(b,'play');assert.equal(b.hand[0][0].id,id);
  assert.equal(b.hp[1],3);assert.deepEqual(names(b.bin),[wx,'决斗']);
  const c=grant(setup(['无中生有'],[],['桃']),'邯郸'),trick=c.hand[0][0].id;
- c.hand[0].push(...c.pile.splice(0,c.pile.length-1));use(c,'无中生有');
+ c.hand[0].push(...c.pile.splice(0,c.pile.length-1));use(c,'无中生有');phase(c,'handan');act(c,'confirm');
  assert.deepEqual(names(c.hand[0].slice(-2)),['桃','无中生有']);assert.equal(c.hand[0].at(-1).id,trick);
  assert.equal(c.bin.length,0);assert.ok(!c.journal.some(j=>j.msg.includes('洗回')))
 });

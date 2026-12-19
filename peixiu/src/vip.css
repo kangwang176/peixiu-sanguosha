@@ -860,7 +860,7 @@ html:not(.mob-port,.mob-land) #atlas{
 }
 
 /* 实盘同款：右下深墨圆顶竖排勾玉槽（清晰托起 3D 翡翠勾玉，与左侧装备条利落分隔） */
-#theirs .portrait .hp:not(.counted){
+#theirs .portrait .hp{
  right:1px;bottom:1px;z-index:6;
  width:clamp(16px,calc(var(--hero-h)*.126),26px);
  height:auto;min-height:46%;max-height:56%;
@@ -1031,7 +1031,7 @@ html:is(.mob-port,.mob-land) #theirs .foe-seat-no{display:none}
 html:is(.mob-port,.mob-land) #theirs:has(.foestatus) .foe-equips{bottom:8px}
 html:is(.mob-port,.mob-land) #theirs .foestatus{bottom:-11px;padding:1px 3px 1.5px}
 html:is(.mob-port,.mob-land) #theirs .foestatus .foe-prog{height:3.5px}
-html:is(.mob-port,.mob-land) #theirs .portrait .hp:not(.counted){width:14px;padding:3px 1.5px 3px;gap:1.5px}
+html:is(.mob-port,.mob-land) #theirs .portrait .hp{width:14px;padding:3px 1.5px 3px;gap:1.5px}
 html:is(.mob-port,.mob-land) #theirs .foe-equips{left:2px;right:16px;bottom:2px;gap:1.5px}
 html:is(.mob-port,.mob-land) #theirs .feq.filled{min-height:13px;padding:0.5px 2.5px 0.5px 1.5px;gap:1.5px;font-size:8.2px}
 html:is(.mob-port,.mob-land) #theirs .feq.filled i{width:10px;height:10px}
@@ -1055,7 +1055,7 @@ html.mob-land #theirs .lockon.foe-focus{right:2px;top:25%}
 }
 
 /* 体力玉雕勾玉：去除僵硬黑框，改为实盘同款柔光羽化阴影托底，凸显翡翠通透感 */
-.side .portrait .hp:not(.counted){
+.side .portrait .hp{
  background:linear-gradient(90deg,transparent 0%,rgba(6,10,13,.46) 38%,rgba(5,8,11,.74) 100%)!important;
  border:0!important;box-shadow:none!important;border-radius:0!important;
  padding:3px 2px 4px 0;
@@ -2007,6 +2007,70 @@ html.mob-port #mine .skin-shirt,html.mob-land #mine .skin-shirt{
  .stargaze-item{--ch:88px;padding:4px 4px 5px}
  .mianzhu-card{--ch:94px;padding:6px 7px}
 }
+
+/* ==================== 11. 手牌走图推演条、实时状态胶囊与撤回/节奏控件 ==================== */
+.tabletools .oltool[aria-pressed=true]{
+ border-color:#7be3c0;color:#d6ffef;
+ background:linear-gradient(180deg,#1f5c4e,#113730 62%,#0b2420);
+ box-shadow:inset 0 1px 0 #b8ffe848,0 0 10px #45d1a344,0 3px 8px #0009;
+}
+.tabletools .oltool:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.6)}
+#atlas .handhint{
+ position:absolute;bottom:42px;left:50%;transform:translateX(-50%);z-index:10;
+ display:inline-flex;align-items:center;gap:5px;row-gap:2px;flex-wrap:wrap;justify-content:center;
+ width:auto;max-width:94%;padding:4px 13px;border-radius:4px;
+ font:600 12px/1.3 var(--font);color:#e9fff4;
+ background:linear-gradient(180deg,rgba(14,48,42,.95),rgba(7,26,24,.97));
+ border:1px solid #67d6b0;box-shadow:inset 0 1px 0 #c6ffe838,0 4px 14px #000b;
+ cursor:pointer;
+}
+#atlas .handhint.full{
+ background:linear-gradient(180deg,rgba(54,38,12,.96),rgba(28,18,6,.98));
+ border-color:#ffd878;color:#fff4c6;
+ box-shadow:inset 0 1px 0 #fff4c444,0 0 14px #f5bc4248,0 4px 16px #000c;
+}
+#atlas .handhint.none{
+ background:linear-gradient(180deg,rgba(32,26,18,.94),rgba(18,14,10,.96));
+ border-color:#b8945899;color:#e0cfa8;
+}
+#atlas .handhint b{font-weight:800;color:#ffe699;letter-spacing:.03em}
+#atlas .handhint span{display:inline-flex;align-items:center;gap:1px;padding:0 4px;border-radius:3px;background:rgba(255,255,255,.1);color:#fff7df}
+#atlas .handhint .suit.red{color:#ff846e;text-shadow:0 1px 2px #1a0604}
+#atlas .handhint em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(255,232,158,.18);color:#ffe79e;border:1px solid rgba(255,222,128,.35)}
+#atlas .handhint.full em{background:linear-gradient(180deg,#ffdf7e,#c98624);color:#261204;font-weight:800;border-color:#fff2bd}
+.statuspills{
+ position:absolute;left:10px;bottom:34px;z-index:9;
+ display:flex;flex-wrap:wrap;gap:4px;max-width:250px;
+ pointer-events:none;
+}
+.statuspills:empty{display:none}
+.sp-pill{
+ display:inline-flex;align-items:center;gap:3px;
+ padding:2px 8px;border-radius:11px;
+ font:700 11px/1.25 var(--font);letter-spacing:.04em;
+ color:#fff3cf;background:rgba(12,24,30,.88);
+ border:1px solid #d4af64b8;box-shadow:0 2px 8px #000b,inset 0 1px 0 #fff2c428;
+ text-shadow:0 1px 2px #000;
+}
+.sp-pill.jade{border-color:#68d6b0;color:#dbffef;background:rgba(10,38,34,.9)}
+.sp-pill.crimson{border-color:#ff8466;color:#ffe5dc;background:rgba(58,16,12,.92)}
+.sp-pill.foe{border-color:#88b8e6;color:#dceeff;background:rgba(14,32,52,.9)}
+.sp-pill.muted{border-color:#7d858c88;color:#b2bcc4;background:rgba(20,24,28,.82);opacity:.78}
+.sp-s{font-style:normal;padding:0 2px;font-weight:800}
+.sp-s.red{color:#ff8268}
+.sp-s.ready{text-shadow:0 0 6px rgba(255,222,120,.8)}
+.sp-s.spent{opacity:.35;text-decoration:line-through}
+html.mob-port .tabletools{
+ display:grid;grid-template-columns:auto auto;gap:3px;left:6px;top:6px;align-items:stretch;
+}
+html.mob-port .tabletools button{padding:3px 6px;font-size:10.5px;gap:3px}
+html.mob-port .tabletools button i{width:13px;height:13px;font-size:9px}
+html.mob-port .statuspills{top:86px;bottom:auto;left:6px;max-width:142px;gap:2.5px}
+html.mob-port .sp-pill{font-size:9px;padding:1px 5px}
+html.mob-port #atlas .handhint{bottom:58px;font-size:10.5px;padding:2px 8px}
+html.mob-port-short #atlas .handhint{bottom:50px;font-size:9.8px;padding:2px 6px}
+html.mob-land .statuspills{left:8px;bottom:26px;max-width:190px}
+html.mob-land #atlas .handhint{bottom:27px;font-size:10.2px;padding:2px 8px}
 
 /* 尊重静默动效偏好与系统减弱动画设置 */
 html.quiet-fx .side.current .portrait,

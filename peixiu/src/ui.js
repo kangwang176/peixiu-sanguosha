@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),sheet=$('sheet'),D=Duel,{dir,suit,arrow,info,talents}=D;
-let g=D.create({compact:!!Terrain.compact,reference:!!Terrain.reference}),selected=[],plan=true,walkAsk=typeof document!=='undefined'&&typeof document.createElement==='function'&&typeof requestAnimationFrame==='function',convert=false,sound=false,hint=false,sortMode='suit',hoverId=null,freshIds=new Set(),timer=null,audioCx=null,notice=null,foeShowTimer=null;
+let g=D.create({compact:!!Terrain.compact,reference:!!Terrain.reference}),selected=[],plan=true,walkAsk=typeof document!=='undefined'&&typeof document.createElement==='function'&&typeof requestAnimationFrame==='function',convert=false,sound=false,hint=false,sortMode='suit',aiSpeed='normal',hoverId=null,freshIds=new Set(),timer=null,audioCx=null,notice=null,foeShowTimer=null;
 const hasDom=typeof document!=='undefined'&&typeof document.createElement==='function'&&typeof requestAnimationFrame==='function';
 const glyph=(d,body='')=>`<svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/>${body}</svg>`;
 const backs=glyph('M7 7h12v14H7zM4 17l-2-13 12-2 .5 2M10 14l3-3 3 3-3 3z');
@@ -37,8 +37,8 @@ const peixiuOfficial={
 };
 const fmtSkill=s=>esc(s).replace(/♠\/♥\/♣\/♦/g,`${sts('R')}/${sts('L')}/${sts('D')}/${sts('U')}`);
 const shiftWord={U:'向上',D:'向下',L:'向左',R:'向右'};
-const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',stargaze:'琅琊 · 观星',mianzhu:'绵竹 · 观顶',skillpick:'技能发动',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑'};
-const ownCards=()=>(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
+const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',stargaze:'琅琊 · 观星',mianzhu:'绵竹 · 观顶',skillpick:'技能发动',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑',icepick:'寒冰剑 · 弃牌',fan:'朱雀羽扇',qilin:'麒麟弓',zangke:'牂牁',handan:'邯郸'};
+const ownCards=()=>(g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
 const selectedCards=()=>ownCards().filter(c=>selected.includes(c.id));
 const first=()=>selectedCards()[0];
 const previewCard=()=>{
@@ -333,10 +333,10 @@ function restore(q=initialSpec(),slot=readSlot()){
   }
   if(cache&&matches(cache.g)){
    const u=cache.g;
-   g=u;sound=!!cache.sound;folded=!!cache.folded;hint=!!cache.hint;if(cache.sortMode==='type'||cache.sortMode==='suit')sortMode=cache.sortMode;roundHistory=(Array.isArray(cache.roundHistory)?cache.roundHistory:[]).filter(c=>publicView(c,u)).slice(-4);
+   g=u;sound=!!cache.sound;folded=!!cache.folded;hint=!!cache.hint;if(cache.sortMode==='type'||cache.sortMode==='suit')sortMode=cache.sortMode;if(cache.aiSpeed==='fast'||cache.aiSpeed==='normal')aiSpeed=cache.aiSpeed;roundHistory=(Array.isArray(cache.roundHistory)?cache.roundHistory:[]).filter(c=>publicView(c,u)).slice(-4);
    resetUI();plan=cache.plan!==false;if(hasDom&&typeof cache.walkAsk==='boolean')walkAsk=cache.walkAsk;convert=!!cache.convert&&g.buff?.key==='凉州'&&D.able(g);
    const ids=cache.selected;
-   const maxSel=g.phase==='skillpick'&&g.pending?.mode==='cards'?g.pending.max:({pair:2,axe:2,exchange:160,discard:outstanding()}[g.phase]??1);
+   const maxSel=g.phase==='skillpick'&&g.pending?.mode==='cards'?g.pending.max:({pair:2,axe:2,exchange:160,discard:outstanding(),zangke:1}[g.phase]??1);
    if(Array.isArray(ids)&&new Set(ids).size===ids.length&&ids.length<=maxSel&&
       ids.every(id=>ownCards().some(c=>c.id===id&&!D.reason(g,c,convert))))selected=ids
   }else if(q)g=makeGame(q)
@@ -363,7 +363,7 @@ function renderSide(p){
  const foeHandTxt=p?(g.turn===1&&g.phase!=='end'?`${g.hand[1].length}/${D.handLimit(g,1)}`:`${g.hand[1].length}`):`${g.hand[0].length}`;
  const foeFocusHtml=p?`<em class="lockon foe-focus" aria-label="目标"><span class="focus-diamond">${focusSwordsSvg}</span><b>目标</b></em>`:'<em class="lockon">目标</em>';
  el.innerHTML=`<button class="portrait" data-c="person" data-i="${p}" aria-label="${label}，体力 ${hp} / ${mh}，手牌 ${g.hand[p].length} 张" title="${label} · 查看详情">${frameChrome(p)}<span class="ol-frame" aria-hidden="true">${p?foeOlFrameSvg:''}</span>${!p?'<span class="ol-right-cap" aria-hidden="true"></span>':''}
- <span class="leftpanel"><span class="ribbon">${p?foeRibbonSvg:''}<i>${kg}</i><strong>${nm}</strong></span><span class="hp${mh>4?' many':''}${mh>6?' counted '+tone:''}" aria-label="体力 ${hp} / ${mh}">${mh>6?life(false,tone)+`<b><span class="hp-times">×</span><span>${hp}</span><span class="hp-divider">/</span><span>${mh}</span></b>`:Array.from({length:mh},(_,i)=>life(i+1>hp,tone)).join('')}</span></span>
+ <span class="leftpanel"><span class="ribbon">${p?foeRibbonSvg:''}<i>${kg}</i><strong>${nm}</strong></span><span class="hp${mh>4?' many':''}${mh>6?' counted '+tone:''}" aria-label="体力 ${hp} / ${mh}">${mh>6?life(false,tone)+'<b>×'+hp+'/'+mh+'</b>':Array.from({length:mh},(_,i)=>life(i+1>hp,tone)).join('')}</span></span>
  <span class="artbox"><span class="rolebadge" aria-hidden="true">${p?'敌方':'主公'}</span><span class="badge${p&&g.turn===1&&g.phase!=='end'?' turn-lim':''}">${backs} ${foeHandTxt}</span><span class="facefoot">${p?'对手':'体力'}<b>${hp}/${mh}</b></span>${g.chain[p]?'<span class="chainsash" aria-hidden="true"></span>':''}${p?foeEquipsView():''}</span>${judgeSideView(p)}${focus?foeFocusHtml:''}</button>${foeStatus?`<div class="foestatus"><span>${foeStatus}</span><i class="foe-prog" aria-hidden="true"><b></b></i></div>`:(p?'<span class="foe-seat-no" aria-hidden="true">二</span>':'')}${!p?playerCrest()+`<button type="button" class="skin-shirt" data-c="heroskin" aria-label="更换裴秀皮肤" aria-haspopup="dialog" title="更换裴秀皮肤">${shirtIcon}</button>`:''}`;
  if(!p&&typeof window!=='undefined'&&window.LiveSkin?.sync)window.LiveSkin.sync();
  if(!p){
@@ -381,9 +381,74 @@ function reward(c){
  return `${what}<i>${c.n}</i>`
 }
 function cityText(c){return c.type==='draw'?'摸 '+c.n+' 张':c.type==='heal'?'回复 '+c.n+' 点体力':'向'+dir[c.dir]+'位移 '+c.n+' 格'}
+function handRoutePlan(m){
+ if(g.turn||g.phase!=='play'||!Terrain.solveWithHand)return null;
+ const base={U:0,L:0,D:0,R:0},sha={U:0,L:0,D:0,R:0},wine={U:0,L:0,D:0,R:0},peach={U:0,L:0,D:0,R:0};
+ const infSha=D.limit(g,0)===Infinity;
+ const infWine=D.has(g,'武都');
+ for(const c of g.hand[0]){
+  if(D.reason(g,c,false))continue;
+  if(D.isSha(c.t)){if(infSha)base[c.s]++;else sha[c.s]++}
+  else if(c.t==='酒'){if(infWine)base[c.s]++;else wine[c.s]++}
+  else if(c.t==='桃')peach[c.s]++;
+  else base[c.s]++
+ }
+ const shaLeft=infSha?0:(Math.max(0,1-g.slash)+(g.follow?1:0)+(g.freeNext===0||g.freeNext===true?1:0));
+ const wineLeft=infWine?0:(g.wine?0:1);
+ const peachLeft=Math.max(0,D.maxHp(g,0)-g.hp[0]);
+ const groups=[];
+ if(shaLeft>0)groups.push({suits:sha,left:shaLeft});
+ if(wineLeft>0)groups.push({suits:wine,left:wineLeft});
+ if(peachLeft>0)groups.push({suits:peach,left:peachLeft});
+ return Terrain.solveWithHand(m,g.pos,g.mask,{base,groups},7)
+}
+function renderStatusPills(){
+ const box=$('statuspills');if(!box)return;
+ const pills=[];
+ const add=(txt,cls='gold',tip='')=>pills.push(`<span class="sp-pill ${cls}"${tip?` title="${esc(tip)}"`:''}>${txt}</span>`);
+ if(g.drunk&&!g.turn)add('酒 · 杀伤+1','crimson','本回合下一张杀伤害 +1');
+ if(g.follow&&!g.turn)add('青龙 · 可追杀','jade','青龙偃月刀：可立刻继续使用一张杀');
+ if(g.freeNext===0||g.freeNext===true)add('东莱 · 下张无距无次','gold','裴秀下一张牌无距离与次数限制');
+ if(g.freeNext===1)add('东莱(敌) · 无距无次','foe','士兵下一张牌无距离与次数限制');
+ if(g.qinzhou)add('秦州 · 下张敌牌无效','jade','士兵使用的下一张进攻牌将对裴秀无效');
+ if(g.eastSea===0)add('东海 · 下轮多摸1','jade','裴秀下个摸牌阶段额外摸 1 张牌');
+ if(g.eastSea===1)add('东海(敌) · 下轮多摸1','foe','士兵下个摸牌阶段额外摸 1 张牌');
+ if(g.xuzhou)add('徐州 · 敌回合外摸牌','foe','士兵回合外使用牌后将摸 1 张牌');
+ if(g.foeInf)add('巴西 · 敌无限出牌','foe','士兵本回合手牌无次数限制');
+ if(g.foeReach)add(`许昌 · 敌范围${g.foeReach}`,'foe',`士兵攻击范围临时提升至 ${g.foeReach}`);
+ const b=g.buff;
+ if(b&&!b.used){
+  const k=b.key;
+  const onceTurn=['邯郸','平原','巨鹿','兖州','朱提','成都','滇池','玄菟','祁县'];
+  if(k==='闻喜'){
+   const suits=[...'ULDR'].map(s=>`<em class="sp-s ${'UL'.includes(s)?'red':''} ${g.used.includes(s)?'spent':'ready'}">${suit[s]}</em>`).join('');
+   add(`闻喜 ${suits}`,'gold',talents[k][0]);
+  }else if(k==='京兆'){
+   const st=g.foeUsedSha?'防伤害锦囊':g.foeUsedDmg?'防【杀】':'待锁定';
+   add(`京兆 · ${st}`,'jade',talents[k][0]);
+  }else if(onceTurn.includes(k)){
+   const spent=!!g.usedTurn?.[k];
+   add(`${b.name} · ${spent?'已触发':'就绪'}`,spent?'muted':'jade',talents[k][0]);
+  }else if(D.skillTiming(k)==='passive'){
+   add(`${b.name} · 生效中`,'gold',talents[k][0]);
+  }
+ }
+ box.innerHTML=pills.join('');
+}
 function renderMap(){
  const m=D.map(g),mv=predicted(),path=mv?[g.pos,...mv.path]:g.trail;
  const done=D.count(g),route=hint?Terrain.solve(m,g.pos,g.mask):'';
+ const hplan=hint?handRoutePlan(m):null;
+ const handHintHtml=hplan?(()=>{
+  if(hplan.full&&hplan.route){
+   return `<button data-c="hint" class="handhint full" title="结合当前可出牌推演 · 点击收起"><b>本手可全绘 · ${hplan.route.length} 步</b>${[...hplan.route].map(s=>`<span>${sts(s)}${dir[s]}</span>`).join('')}<em>刷新采风!</em></button>`
+  }
+  if(hplan.cities>0&&hplan.route){
+   const bonus=[];if(hplan.draw)bonus.push('摸+'+hplan.draw);if(hplan.heal)bonus.push('回+'+hplan.heal);
+   return `<button data-c="hint" class="handhint" title="结合当前可出牌推演 · 点击收起"><b>手牌最优 · +${hplan.cities} 城</b>${[...hplan.route].map(s=>`<span>${sts(s)}${dir[s]}</span>`).join('')}${bonus.length?`<em>${bonus.join(' ')}</em>`:''}</button>`
+  }
+  return `<button data-c="hint" class="handhint none" title="结合当前可出牌推演 · 点击收起"><b>当前手牌直走无新城</b><em>${!g.swapped?'可先发动【采风】换花色':'参考下方理想最短路线'}</em></button>`
+ })():'';
  const cols=m.tiles.map(p=>p%m.w);
  const balance=g.compact&&!g.reference?(m.w-1-Math.min(...cols)-Math.max(...cols))*50/m.w:0;
  const tiles=Array.from({length:m.w*m.h},(_,pos)=>{
@@ -404,7 +469,7 @@ function renderMap(){
  <div class="field"><div class="grid" style="--cols:${m.w};--rows:${m.h};--balance:${balance}%">${tiles}${seg}</div></div>
  <div class="mapfooter"><div class="dial">${[...'ULDR'].map(d=>`<span class="dir ${d} ${mv&&(g.phase==='jinlan'?g.pending.s:previewCard()?.s)===d?'mark':''}">${sts(d)}${dir[d]}</span>`).join('')}<i>✧</i></div>
  <label class="check"><input id="walk" type="checkbox" ${plan?'checked':''} ${mayWalk()?'':'disabled'}>走图</label><button data-c="walkmode" class="walkmodebtn" aria-pressed="${walkAsk}" title="切换出牌后询问是否走图或自动走图">${walkAsk?'询问走图':'自动走图'}</button><button data-c="hint" aria-expanded="${hint}">${hint?'收起提示':'路线提示'}</button></div>
- ${hint?`<button data-c="hint" class="hintpanel" title="收起路线提示">${route===null?'当前起点无法走完剩余城市':route?`<b>最短 ${route.length} 步</b>${[...route].map(s=>`<span>${sts(s)}${dir[s]}</span>`).join('')}`:'本州已绘完'}<i aria-hidden="true">×</i></button>`:''}</div>`;
+ ${hint?handHintHtml+`<button data-c="hint" class="hintpanel" title="收起路线提示">${route===null?'当前起点无法走完剩余城市':route?`<b>最短 ${route.length} 步</b>${[...route].map(s=>`<span>${sts(s)}${dir[s]}</span>`).join('')}`:'本州已绘完'}<i aria-hidden="true">×</i></button>`:''}</div>`;
  // 走图预览只读，采用实际路径末格，包含城市造成的二次位移。
  const preview=$('journey');
  if(preview){
@@ -463,7 +528,7 @@ function cardView(c,idx){
  const urgent=!read&&!why&&['answer','rescue','counter','borrow','fire'].includes(g.phase);
  const type=Junzheng.kinds[t],kind=type==='防御马'?'+1马':type==='进攻马'?'−1马':type;
  const kCls=type==='基本'?'basic':type==='锦囊'?'trick':type==='延时'?'delay':type==='宝物'?'equip treasure':['武器','防具','防御马','进攻马'].includes(type)?'equip':'';
- const dropCls=!read&&(['exchange','discard'].includes(g.phase)||(g.phase==='skillpick'&&g.pending?.mode==='cards'))?'dropmark':'';
+ const dropCls=!read&&(['exchange','discard','axe'].includes(g.phase)||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'))?'dropmark':'';
  const freshCls=!read&&freshIds.has(c.id)?'fresh':'';
  const dragCls=!read&&typeof dragState!=='undefined'&&dragState?.active&&dragState.id===c.id?'dragging':'';
  const skin=typeof CardArt!=='undefined'&&CardArt.get(c);
@@ -540,7 +605,7 @@ function playerCrest(){
 function renderHand(){
  const slotHtml=(k,i,nm,cls='')=>{
   const c=g.equip[0][k],label=c?D.fmt(c)+' · '+info[c.t]:nm+'栏空';
-  const pick=!!c&&(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip&&!D.reason(g,c)));
+  const pick=!!c&&(g.phase==='exchange'||(g.phase==='axe'&&!D.reason(g,c))||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip&&!D.reason(g,c)));
   const marked=pick&&selected.includes(c.id);
   return `<button class="slot ${c?'filled':''} ${cls} ${pick?'selectable':''} ${marked?'selected':''}" data-c="${pick?'cost':'person'}" data-i="${pick?c.id:0}" ${pick?'aria-pressed="'+!!marked+'"':''} title="${label}" aria-label="${label}"><i>${marked?'✓':eqIcon[i]}</i><b>${c?c.t:nm}</b><span>${c?c.r+sts(c.s):'—'}</span></button>`
  };
@@ -674,9 +739,11 @@ function extraCalls(cmd,i){
  if(cmd==='fold'){folded=!folded;renderMap();save();return true}
  if(cmd==='person'){
   const heroKg=(document.documentElement.dataset.heroSkin==='xingyu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
-  const text=i?`群势力 · 敌方男性士兵由电脑控制。<br>士兵会补牌、干扰、攻击及自救。`:`${heroKg}势力 · 4 体力上限 · 称号「${peixiuOfficial.title}」<br>（标准身份 / 1V1 走图版）`;
+  const smart=g.aiMode!=='standard';
+  const text=i?`群势力 · 敌方男性士兵由电脑控制（当前策略：<b>${smart?'进阶老练':'演练标准'}</b> · 出牌节奏：<b>${aiSpeed==='fast'?'疾速':'常规'}</b>）。<br>${smart?'进阶老练：优先拆顺关键装备、避开藤甲/仁王盾无效杀、试探秦州并主动用铁索解链。':'演练标准：按基础优先级出牌，适合轻松练走图。'}`:`${heroKg}势力 · 4 体力上限 · 称号「${peixiuOfficial.title}」<br>（标准身份 / 1V1 走图版）`;
   const skillHtml=i?'':`<h3>武将技能</h3><p class="skillbox"><b>茂著</b>　${fmtSkill(peixiuOfficial.mao)}</p><p class="skillbox"><b>尽览</b>　${fmtSkill(peixiuOfficial.jin)}</p><p class="skillbox"><b>采风</b>　${fmtSkill(peixiuOfficial.cai)}</p><details class="voicelist"><summary>武将台词</summary>${peixiuOfficial.lines.map(([k,v])=>`<p><b>${k}</b>　${esc(v)}</p>`).join('')}</details>`;
-  modal(i?'群 · 士兵（电脑）':`${heroKg} · 裴秀（${peixiuOfficial.title}）`,`<div class="bio"><div class="art-preview ${i?'bot':'me'}"></div><div><p>${text}</p><p>体力 ${g.hp[i]} / ${D.maxHp(g,i)}　手牌 ${g.hand[i].length} 张</p></div></div>${skillHtml}${gearView(i,true)}<div class="buttons">${btn('art','更换立绘')}${btn('skins','更换卡面')}${btn('close','返回对局','primary')}</div>`);return true
+  const foeOps=i?btn('aimode',smart?'切为标准 AI':'切为老练 AI','teal')+btn('aispeed',aiSpeed==='fast'?'切为常规节奏':'切为疾速节奏'):btn('art','更换立绘')+btn('skins','更换卡面');
+  modal(i?'群 · 士兵（电脑）':`${heroKg} · 裴秀（${peixiuOfficial.title}）`,`<div class="bio"><div class="art-preview ${i?'bot':'me'}"></div><div><p>${text}</p><p>体力 ${g.hp[i]} / ${D.maxHp(g,i)}　手牌 ${g.hand[i].length} 张</p></div></div>${skillHtml}${gearView(i,true)}<div class="buttons">${foeOps}${btn('close','返回对局','primary')}</div>`);return true
  }
  return false
 }

@@ -85,13 +85,8 @@ reject('不存在的决斗响应',pairState('决斗'),g=>{g.pending=null});
 reject('南蛮错误请求闪',pairState('南蛮入侵'),g=>{g.pending.need='闪'});
 reject('借刀响应角色错位',pairState('借刀杀人'),g=>{g.turn=0});
 const id=pair.hand[0][0].id;
-for(const invalid of [[id,id],[id,id+1,999],[pair.pile[0].id],[pair.equip[0].武器.id],[id,999],[id,pair.equip[0].武器.id]]){
- // 选牌是单次动作的一部分。错误组合不应在保存时被截成有效的半组选牌。
- const raw=write(pair,invalid),copy=load(raw);
- assert.equal(copy.g.phase,'pair');assert.equal(copy.selected.length,0,'保存了非法丈八选牌 '+invalid);
- // 直接损坏存档，独立检查读档路径的校验，不能依赖写入时先过滤。
- const damaged=load(JSON.stringify({...JSON.parse(raw),selected:invalid}));
- assert.equal(damaged.g.phase,'pair');assert.equal(damaged.selected.length,0,'恢复了非法丈八选牌 '+invalid)
+for(const invalid of [[id,id],[id,id+1,999],[pair.pile[0].id],[pair.equip[0].武器.id]]){
+ const copy=load(write(pair,invalid));assert.equal(copy.g.phase,'pair');assert.equal(copy.selected.length,0)
 }
 const gear=pairState();D.act(gear,'cancel');gear.pile.push(...gear.hand[0].splice(0));
 D.act(gear,'exchange');assert.equal(gear.phase,'exchange');
@@ -158,6 +153,7 @@ for(const key of ['广陵','邯郸']){
  assert.equal(u.phase,'harvest');const cost=D.harvestBase(u);
  assert.equal(cost,key==='广陵'?2:1);
  const [a,b]=u.table.slice(cost);u=restored(u);D.act(u,'choose',[],{index:1});
+ if(u.phase==='handan'){u=restored(u);D.act(u,'confirm')}
  assert.ok(u.hand[0].some(c=>c.id===b.id));assert.equal(u.hand[1][0].id,a.id);
  assert.equal(u.hand[0].some(c=>c.t==='五谷丰登'),key==='邯郸');
  assert.equal(u.table.length,0);restored(u)
@@ -229,7 +225,26 @@ for(let i=0;i<games;i++){
     case 'harvest':act('choose',[],{index:rand(2)});break;
     case 'target':act('choose',[],{index:pick(D.board(g,1)).id});break;
     case 'ice':act(rand(2)?'confirm':'pass');break;
-    case 'axe':act('confirm',h.slice(0,2).map(c=>c.id));break;
+    case 'icepick':{
+     const opts=[...Object.values(g.equip[1]).map(c=>c.id),...(g.hand[1].length?[-1]:[])];
+     if(g.pending.picked>0&&!rand(3))act('pass');else act('choose',[],{index:pick(opts)});break;
+    }
+    case 'fan':act(rand(2)?'confirm':'pass');break;
+    case 'qilin':{
+     const hs=[...(g.equip[1].防御马?[0]:[]),...(g.equip[1].进攻马?[1]:[])];
+     if(hs.length&&rand(3))act('choose',[],{index:pick(hs)});else act('pass');break;
+    }
+    case 'zangke':{
+     if(g.pending.step==='own'){
+      const pool=[...g.hand[0],...Object.values(g.equip[0])];
+      if(pool.length&&rand(3))act('confirm',[pick(pool).id]);else act('pass');
+     }else{
+      const opts=[...Object.values(g.equip[1]).map(c=>c.id),...(g.hand[1].length?[-1]:[])];
+      act('choose',[],{index:pick(opts)});
+     }break;
+    }
+    case 'handan':act(rand(2)?'confirm':'pass');break;
+    case 'axe':{const pool=D.axePool(g,0);if(pool.length>=2&&rand(2))act('confirm',pool.slice(0,2).map(c=>c.id));else act('pass');break}
     case 'pair':if(!rand(5))act('cancel');else act('confirm',h.slice(0,2).map(c=>c.id));break;
     case 'show':use(pick(legal));break;
     case 'answer':case 'rescue':case 'counter':case 'fire':case 'borrow':

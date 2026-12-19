@@ -339,7 +339,30 @@ for(let i=1;i<=games;i++){
         case 'harvest':act(g,'choose',[],{index:rand(2)});break;
         case 'target':act(g,'choose',[],{index:choose([...D.board(g,1).map(c=>c.id),...(g.hand[1].length?[-1]:[])])});break;
         case 'ice':act(g,rand(2)?'pass':'confirm');break;
-        case 'axe':act(g,rand(2)?'pass':'confirm',ids(g,2));break;
+        case 'icepick':{
+          const opts=[...Object.values(g.equip[1]).map(c=>c.id),...(g.hand[1].length?[-1]:[])];
+          if(g.pending.picked>0&&!rand(3))act(g,'pass');
+          else act(g,'choose',[],{index:choose(opts)});break;
+        }
+        case 'fan':act(g,rand(2)?'confirm':'pass');break;
+        case 'qilin':{
+          const hs=[...(g.equip[1].防御马?[0]:[]),...(g.equip[1].进攻马?[1]:[])];
+          if(hs.length&&rand(3))act(g,'choose',[],{index:choose(hs)});else act(g,'pass');break;
+        }
+        case 'zangke':{
+          if(g.pending.step==='own'){
+            const pool=[...g.hand[0],...Object.values(g.equip[0])];
+            if(pool.length&&rand(3))act(g,'confirm',[choose(pool).id]);else act(g,'pass');
+          }else{
+            const opts=[...Object.values(g.equip[1]).map(c=>c.id),...(g.hand[1].length?[-1]:[])];
+            act(g,'choose',[],{index:choose(opts)});
+          }break;
+        }
+        case 'handan':act(g,rand(2)?'confirm':'pass');break;
+        case 'axe':{
+          const pool=D.axePool(g,0);
+          act(g,rand(2)||pool.length<2?'pass':'confirm',pool.slice(0,2).map(c=>c.id));break;
+        }
         case 'show':act(g,'confirm',[choose(legal).id]);break;
         case 'counter':case 'fire':case 'borrow':
         case 'answer':case 'rescue':

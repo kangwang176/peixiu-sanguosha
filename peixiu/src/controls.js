@@ -113,8 +113,35 @@ function renderCommand(){
    else msg=(selfFire?'你展示 ':'士兵展示 ')+g.pending.shown+'。可弃一张 '+suit[g.pending.s]+' 手牌对'+(selfFire?'自己':'士兵')+'造成 1 点火焰伤害，也可不弃牌。';
    ops=btn('confirm','弃牌造成伤害','primary',!playable)+btn('pass','不弃牌');break}
   case 'borrow':title='借刀杀人';if(c&&whySel){blockedCard=true;msg=whySel+' · 对士兵使用一张杀，或交出武器。';compactMsg=whySel}else msg='对士兵使用一张杀，或交出武器。';ops=btn('confirm','出杀','primary',!playable)+btn('pass','交出武器');break;
-  case 'axe':title='贯石斧';msg='弃两张手牌使本次杀命中（已选 '+n+'/2 张）。';ops=btn('confirm','弃牌','primary',n!==2)+btn('pass','放弃');break;
-  case 'ice':title='寒冰剑';msg='可放弃伤害，改为弃掉士兵至多两张牌。';ops=btn('confirm','弃对方牌','primary')+btn('pass','造成伤害');break;
+  case 'axe':{
+   const hasEq=Object.values(g.equip[0]).some(eq=>!D.reason(g,eq));
+   title='贯石斧';msg='弃置两张手牌或装备（不含贯石斧本身）使本次杀强制命中（已选 '+n+'/2 张）。';
+   ops=(hasEq?btn('equipmenu','选装备','equipmenu'):'')+btn('confirm','弃牌强制命中','primary',n!==2)+btn('pass','放弃');break}
+  case 'ice':title='寒冰剑';msg='可放弃本次伤害，改为依次弃置士兵至多两张手牌或装备。';ops=btn('confirm','发动寒冰剑','primary')+btn('pass','造成伤害');break;
+  case 'icepick':{
+   const x=g.pending;title='寒冰剑 · 第 '+(x.picked+1)+' 张';
+   msg='请选择要弃置的士兵手牌或装备（还可弃 '+x.left+' 张）。';
+   ops=btn('again','选择弃牌','primary')+(x.picked>0?btn('pass','停止弃牌'):'');break}
+  case 'fan':{
+   const warn=g.equip[1].防具?.t==='藤甲'?'（士兵装备藤甲，火杀伤害 +1！）':g.chain[0]&&g.chain[1]?'（注意：双方已连环，火杀将传导伤害！）':'';
+   title='朱雀羽扇';msg='是否发动【朱雀羽扇】将此【杀】转为【火杀】？'+warn;
+   ops=btn('confirm','转为【火杀】','primary')+btn('pass','保持普通【杀】');break}
+  case 'qilin':title='麒麟弓';msg='杀命中士兵，可选择弃置其装备区的一匹坐骑。';ops=btn('again','选择坐骑','primary')+btn('pass','不弃置');break;
+  case 'zangke':{
+   const x=g.pending;
+   if(x.step==='own'){
+    const hasEq=Object.keys(g.equip[0]).length>0;
+    title='牂牁 · 受伤触发';msg='你受到士兵伤害：可选 1 张手牌或装备弃置，再弃置士兵 1 张牌（已选 '+n+'/1 张）。';
+    ops=(hasEq?btn('equipmenu','选装备','equipmenu'):'')+btn('confirm','弃牌发动【牂牁】','primary',n!==1)+btn('pass','不发动');
+   }else{
+    title='牂牁 · 弃置士兵牌';msg='请选择要弃置的士兵手牌或装备。';
+    ops=btn('again','选择士兵牌','primary');
+   }
+   break}
+  case 'handan':{
+   const x=g.pending,hc=x.from==='main'?g.table[0]:g.bin.find(c=>c.id===x.cardId);
+   title='邯郸 · 每回合限一次';msg='是否发动【邯郸】回收 '+(hc?D.fmt(hc):'此非伤害普通锦囊')+'？（不回收则保留本回合次数）';
+   ops=btn('confirm','回收此牌','primary')+btn('pass','留待后用');break}
   case 'target':case 'harvest':title=g.phase==='target'?g.pending.t:'五谷丰登';msg='请选择一张牌。';ops=btn('again','选牌','primary');break;
   case 'answer':case 'rescue':{
    const dying=g.phase==='rescue',p=g.pending,match=g.hand[0].filter(c=>!D.reason(g,c));
@@ -141,7 +168,7 @@ function renderCommand(){
  const ribbon=$('phaseribbon');
  if(ribbon){
   ribbon.textContent=phaseName[g.phase]||'出牌阶段';
-  ribbon.className='phaseribbon'+(g.turn?' other':['answer','rescue','counter','discard','fire','borrow','jinlan','stargaze','mianzhu','skillpick'].includes(g.phase)?' warn':'');
+  ribbon.className='phaseribbon'+(g.turn?' other':['answer','rescue','counter','discard','fire','borrow','jinlan','stargaze','mianzhu','skillpick','axe','ice','icepick','fan','qilin','zangke','handan'].includes(g.phase)?' warn':'');
  }
  promptDetail={title,msg};
  const label=compactMsg?`<span class="long-msg">${esc(msg)}</span><span class="short-msg">${esc(compactMsg)}</span>`:msgHtml||esc(msg);
@@ -153,16 +180,30 @@ function modal(title,body,locked=false){
  sheet.innerHTML=`<div class="sheethead"><h2 id="popupTitle">${title}</h2>${locked?'':'<button aria-label="关闭" data-c="close">×</button>'}</div>${body}`;
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0
 }
-function closeModal(){
- if(hasDom&&sheet.open){
-  const back=sheet.querySelector('.zhou-book')?.backToSetup;
-  if(back)return back()
- }
- if(sheet.open)sheet.close();if(onCover)return describeSession();renderCardTip();schedule()}
+function closeModal(){if(sheet.open)sheet.close();if(onCover)return describeSession();renderCardTip();schedule()}
 function schedule(){
- clearTimeout(timer);if(g.phase==='ai'&&!sheet.open)timer=setTimeout(()=>go('tick'),hasDom?1250:840)
+ clearTimeout(timer);if(g.phase==='ai'&&!sheet.open)timer=setTimeout(()=>go('tick'),hasDom?(aiSpeed==='fast'?480:1250):840)
 }
 function displayPop(){
+ if(g.phase==='icepick'){
+  const x=g.pending;
+  const list=Object.values(g.equip[1]).map(c=>btn('choose',D.fmt(c)+' · '+c.kind,'',false,`data-i="${c.id}"`));
+  if(g.hand[1].length)list.unshift(btn('choose',`随机手牌 × 1（余 ${g.hand[1].length} 张）`,'primary',false,'data-i="-1"'));
+  if(x.picked>0)list.push(btn('pass','停止继续弃牌','teal'));
+  modal(`寒冰剑 · 弃置第 ${x.picked+1} 张（还可弃 ${x.left} 张）`,`<p>选择弃置士兵的一张手牌或装备牌（不含判定区）。${x.picked>0?'若不想触发其白银狮子等效果，可选择停止弃牌。':''}</p><div class="buttons">${list.join('')}</div>`,true)
+ }
+ if(g.phase==='qilin'){
+  const list=[];
+  if(g.equip[1].防御马)list.push(btn('choose','弃置 +1 防御马 · '+D.fmt(g.equip[1].防御马),'primary',false,'data-i="0"'));
+  if(g.equip[1].进攻马)list.push(btn('choose','弃置 −1 进攻马 · '+D.fmt(g.equip[1].进攻马),'teal',false,'data-i="1"'));
+  list.push(btn('pass','不发动（保留坐骑）'));
+  modal('麒麟弓 · 选择弃置坐骑',`<p>杀命中士兵，可选择弃置士兵装备区的一匹坐骑。</p><div class="buttons">${list.join('')}</div>`,true)
+ }
+ if(g.phase==='zangke'&&g.pending?.step==='foe'){
+  const list=Object.values(g.equip[1]).map(c=>btn('choose',D.fmt(c)+' · '+c.kind,'',false,`data-i="${c.id}"`));
+  if(g.hand[1].length)list.unshift(btn('choose',`随机手牌 × 1（余 ${g.hand[1].length} 张）`,'primary',false,'data-i="-1"'));
+  modal('牂牁 · 弃置士兵一张牌',`<p>请选择要弃置的士兵手牌或装备牌。</p><div class="buttons">${list.join('')}</div>`,true)
+ }
  if(g.phase==='target'){
   const list=D.board(g,1).map(c=>btn('choose',D.fmt(c)+' · '+c.kind,'',false,`data-i="${c.id}"`));
   if(g.hand[1].length)list.unshift(btn('choose','随机手牌 × 1','primary',false,'data-i="-1"'));
@@ -254,9 +295,12 @@ function displayPop(){
 function speaker(){
  $('audio').innerHTML=glyph('M3 9h4l5-5v16l-5-5H3z '+(sound?'M16 8q4 4 0 8 M19 5q7 7 0 14':'M16 9l6 6m0-6-6 6'));$('audio').title=sound?'关闭音效':'开启音效';$('audio').setAttribute('aria-pressed',sound)
 }
+let undoStack=[];
 function render(pop=false){
  $('stage').innerHTML=`<b>第 ${g.round} 轮</b><i class="line"></i><strong class="${g.turn?'other':''}">${phaseName[g.phase]}</strong>`;
- renderSide(0);renderSide(1);renderMap();renderCommand();renderHand();speaker();
+ const sp=$('speedbtn');if(sp){sp.textContent=aiSpeed==='fast'?'疾速×2':'常规速';sp.setAttribute('aria-pressed',String(aiSpeed==='fast'))}
+ const ub=$('undobtn');if(ub){ub.disabled=!undoStack.length;ub.textContent=undoStack.length?'撤回('+undoStack.length+')':'撤回'}
+ renderSide(0);renderSide(1);renderMap();renderStatusPills();renderCommand();renderHand();speaker();
  if(pop)displayPop();schedule()
 }
 function resetUI(){
@@ -274,7 +318,7 @@ function save(){
    return
   }
   const persistSel=selected.filter(id=>ownCards().some(c=>c.id===id&&!D.reason(g,c,convert)));
-  const raw=JSON.stringify({version:4,g,sound,folded,roundHistory,selected:persistSel,convert,plan,walkAsk,hint,sortMode});
+  const raw=JSON.stringify({version:4,g,sound,folded,roundHistory,selected:persistSel,convert,plan,walkAsk,hint,sortMode,aiSpeed});
   if(verifiedRaw&&raw!==verifiedRaw){
    try{localStorage.setItem(previousKey,verifiedRaw)}catch{/* 备份空间不足时仍尝试保存当前有效进度 */}
   }
@@ -292,7 +336,11 @@ function go(cmd,opts={}){
  const selCardEl=hasDom&&response?$('cards')?.querySelector?.(`[data-i="${response.id}"]`):null;
  const selRect=selCardEl?.getBoundingClientRect?.()||null;
  const walkOpt=opts.walk!==undefined?opts.walk:(plan?(walkAsk&&g.phase!=='counter'?'ask':true):false);
- D.act(g,cmd,selected,{walk:walkOpt,convert,...opts});resetUI();
+ const canSnap=cmd!=='tick'&&validSave(g);
+ const snapRaw=canSnap?{gRaw:JSON.stringify(g),rhRaw:JSON.stringify(roundHistory),convert,plan}:null;
+ D.act(g,cmd,selected,{walk:walkOpt,convert,...opts});
+ if(snapRaw&&JSON.stringify(g)!==snapRaw.gRaw){undoStack.push(snapRaw);if(undoStack.length>24)undoStack.shift()}
+ resetUI();
  if(hasDom&&g.cities>before.n)SealBook.record(before,g);
 
  // 追踪本步对手打出的牌、响应牌、重铸牌和丢入弃牌堆的牌
@@ -323,7 +371,7 @@ function go(cmd,opts={}){
   const shownFoe=foeToEquip.length?foeToEquip:foeToTable.length?foeToTable:foeToBin;
   const lastLog=g.journal.at(-1)?.msg||'';
   const isReforge=oldPhase==='ai'&&shownFoe.length===1&&shownFoe[0].t==='铁索连环'&&lastLog.includes('重铸');
-  const isStripped=oldPhase==='target'||oldPhase==='ice'||lastLog.includes('士兵被弃掉了');
+  const isStripped=['target','ice','icepick','qilin','zangke'].includes(oldPhase)||lastLog.includes('士兵被弃掉了');
   const isDuelCounter=oldPhase==='answer'&&g.pending?.t==='决斗'&&shownFoe.some(x=>D.isSha(x.t));
   const verb=foeToEquip.length?'装备':isReforge?'重铸':isStripped?'被弃置':isDuelCounter?'反击决斗':'响应';
   const tag=isReforge?'士兵·重铸':isStripped?'士兵·被弃':isDuelCounter?'士兵·决斗':'士兵·'+verb;
@@ -414,16 +462,18 @@ function go(cmd,opts={}){
   }
  }
 }
-function newGame(cfg){if(hasDom)document.activeElement?.blur?.();clearTimeout(timer);clearTimeout(foeShowTimer);if($('foeshow'))$('foeshow').className='foeshow';sheet.close();g=makeGame(cfg);roundHistory=[];folded=false;pane=0;logFilter=0;setLocalHash();resetUI();save();render();sfx('start')}
+function newGame(cfg){if(hasDom)document.activeElement?.blur?.();clearTimeout(timer);clearTimeout(foeShowTimer);if($('foeshow'))$('foeshow').className='foeshow';sheet.close();undoStack=[];g=makeGame(cfg);roundHistory=[];folded=false;pane=0;logFilter=0;setLocalHash();resetUI();save();render();sfx('start')}
 function pickCard(id){
  const c=ownCards().find(x=>x.id===id);if(!c)return;
  const why=D.reason(g,c,convert);
  const on=selected.includes(id);
- if(['exchange','discard','axe','pair'].includes(g.phase)||(g.phase==='skillpick'&&g.pending?.mode==='cards')){
+ if(['exchange','discard','axe','pair'].includes(g.phase)||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards')){
   if(why){toast(why);return}
   if(!on&&['pair','axe'].includes(g.phase)&&selected.length>=2){toast('请先取消一张牌。');return}
   if(!on&&g.phase==='discard'&&selected.length>=outstanding()){toast('已经选够了，可先取消一张。');return}
-  if(g.phase==='skillpick'){
+  if(g.phase==='zangke'){
+   selected=on?[]:[id];
+  }else if(g.phase==='skillpick'){
    const max=g.pending.max||1;
    if(max===1)selected=on?[]:[id];
    else if(!on&&selected.length>=max){toast(`最多只能选择 ${max} 张牌，请先取消一张。`);return}
@@ -458,10 +508,11 @@ function showRules(focus=''){
  const pool=`<h3>本回合已解锁 ${g.pool.length} 项</h3>${g.pool.map(x=>`<p><b>${x.name}</b>　${talents[x.key][0]}</p>`).join('')}`;
  const title=focus==='mao'?'茂著 · 技能说明':focus==='jin'?'尽览 · 采风 · 技能说明':'单挑演练 · 规则';
  modal(title,focus==='mao'?a+pool:focus==='jin'?b+c:intro+a+b+c+`<details><summary>查看 ${Object.keys(info).length} 种牌的效果</summary>${Object.entries(info).map(([n,d])=>`<p><b>${n}</b>　${d}</p>`).join('')}</details>
- <h3>演练范围</h3><p>默认地图参考十六州路线资料，州技和城技按本练习器的双人规则结算。点「推演」可换起点试算，不会改动牌局。牌堆含 104 张标准牌、4 张 EX 和 52 张军争牌（另含地图专属宝物【虚妄之冕】【螭纹玉佩】）。点右上角「第 N 轮 / 剩余牌」查完整牌表。装备和延时锦囊留在角色区域，点立绘查看。伤害、判定和反制按双人演练规则结算。五谷丰登、桃园结义和铁索连环按目标分别结算无懈。部分装备自动发动。装备丈八蛇矛后，出牌或应对决斗、南蛮入侵、借刀杀人时，点「丈八蛇矛」选两张手牌合杀。可按 Esc 退回。</p><p>FreeKill v0.5.25 的标准与军争牌包在构建时转换，游戏运行时无需安装客户端。上游 Lua 源码及 GPL 许可随源码包提供。</p><p>允许浏览器存储时，刷新后点「继续游戏」可回到原局。快捷键支持数字 1–9 选牌，回车确认，Esc 取消选牌，支持双击与上拖出牌。</p>`)
+ <h3>演练范围</h3><p>默认地图参考十六州路线资料，州技和城技按本练习器的双人规则结算。点「推演」可换起点试算，不会改动牌局。牌堆含 104 张标准牌、4 张 EX 和 52 张军争牌（另含地图专属宝物【虚妄之冕】【螭纹玉佩】）。点右上角「第 N 轮 / 剩余牌」查完整牌表。装备和延时锦囊留在角色区域，点立绘查看。伤害、判定和反制按双人演练规则结算。五谷丰登、桃园结义和铁索连环按目标分别结算无懈。部分装备自动发动。装备丈八蛇矛后，出牌或应对决斗、南蛮入侵、借刀杀人时，点「丈八蛇矛」选两张手牌合杀。可按 Esc 退回。</p><p>FreeKill v0.5.25 的标准与军争牌包在构建时转换，游戏运行时无需安装客户端。上游 Lua 源码及 GPL 许可随源码包提供。</p> <p>允许浏览器存储时，刷新后点「继续游戏」可回到原局。快捷键支持数字 1–9 选牌，回车确认，Esc 取消选牌，<b>Z 撤回上一步</b>，S 整理手牌，H 切换手牌与最短路线提示，E 结束回合；支持双击与上拖出牌。</p>`)
 }
 function setup(pickIdx=-1,layout='reference',demo=g.demo&&pickIdx===0,soldierHp=onCover?4:D.maxHp(g,1)){
  const preset=layout==='compact'||layout==='classic'?layout:'reference';
+ const curAi=g.aiMode==='standard'?'standard':'smart';
  modal('开始新对局',`<section class="game-setup${onCover?' cover-setup':''}">
    <div class="duel-title">
     <div class="art-preview me" aria-hidden="true"></div>
@@ -470,8 +521,10 @@ function setup(pickIdx=-1,layout='reference',demo=g.demo&&pickIdx===0,soldierHp=
     <div><b>士兵</b><span>电脑 · 后手</span></div>
     <div class="art-preview bot" aria-hidden="true"></div>
    </div>
-   <label class="formrow">地图布局<select id="lselect"><option value="reference">十六州 · 参考站格号</option><option value="compact" ${preset==='compact'?'selected':''}>旧版简图 · 5×5</option><option value="classic" ${preset==='classic'?'selected':''}>原练习图 · 7×5</option></select></label><div class="formrow"><label for="mselect">起始地图</label><div class="zhou-picker"><select id="mselect"><option value="-1" ${pickIdx===-1?'selected':''}>随机一州</option>${Terrain.maps.map((m,i)=>`<option value="${i}" ${i===pickIdx?'selected':''}>${m.name}</option>`).join('')}</select><button type="button" data-c="map-picker">舆图</button></div></div>
+   <label class="formrow">地图布局<select id="lselect"><option value="reference">十六州 · 参考站格号</option><option value="compact" ${preset==='compact'?'selected':''}>旧版简图 · 5×5</option><option value="classic" ${preset==='classic'?'selected':''}>原练习图 · 7×5</option></select></label><label class="formrow">起始地图<select id="mselect"><option value="-1" ${pickIdx===-1?'selected':''}>随机一州</option>${Terrain.maps.map((m,i)=>`<option value="${i}" ${i===pickIdx?'selected':''}>${m.name}</option>`).join('')}</select></label>
  <label class="formrow">起手牌<select id="dselect"><option value="0">随机发牌</option><option value="1" ${demo?'selected':''}>教学手牌</option></select></label>
+ <label class="formrow">士兵策略<select id="aiselec"><option value="smart" ${curAi==='smart'?'selected':''}>进阶老练（智能拆顺与防具识别）</option><option value="standard" ${curAi==='standard'?'selected':''}>演练标准（基础出牌）</option></select></label>
+ <label class="formrow">出牌节奏<select id="speedselect"><option value="normal" ${aiSpeed!=='fast'?'selected':''}>常规（1.25 秒/步）</option><option value="fast" ${aiSpeed==='fast'?'selected':''}>疾速（0.48 秒/步）</option></select></label>
    <div class="formrow soldier-row">
     <label for="soldierHp">士兵体力</label>
     <div class="soldier-config">
@@ -506,8 +559,8 @@ function setup(pickIdx=-1,layout='reference',demo=g.demo&&pickIdx===0,soldierHp=
 function showLog(){
  modal('对局战报',`<div class="journal">${g.journal.slice().reverse().map(x=>`<div class="${x.t}"><small>第 ${x.r} 轮</small>${esc(x.msg)}</div>`).join('')}</div>`)
 }
-function atlasList(){
- modal('十六州 · 练习图录',`<p>选择一州作为新对局的起点。步数按初始位置计算，不考虑手牌限制。当前为${g.reference?'十六州参考图':g.compact?'旧版简图':'原练习图'}。</p><div class="buttons">${btn('maps','返回舆图')}${btn('study','自由推演 · 不改动当前对局','teal')}</div><div class="choosegrid">${(g.reference?Terrain.provinceOrder:Terrain.maps.map((_,i)=>i)).map(i=>{const m=(g.reference?Terrain.reference:g.compact?Terrain.compact:Terrain.maps)[i];return `<button class="pick" data-c="setmap" data-i="${i}"><b>${m.name}</b><span>${g.reference?'第 '+(m.start+1)+' 格起　':''}${m.cities.length} 城　最短 ${Terrain.solve(m)?.length??'—'} 步　${m.cities.filter(c=>c.type==='draw').reduce((a,c)=>a+c.n,0)} 张奖励牌 ${g.m===i?' · 当前':''}<br>州技：${talents[m.name]?.[0]||''}</span></button>`}).join('')}</div>`)
+function atlas(){
+ modal('十六州 · 练习图录',`<p>选择一州作为新对局的起点。步数按初始位置计算，不考虑手牌限制。当前为${g.reference?'十六州参考图':g.compact?'旧版简图':'原练习图'}。</p><div class="buttons">${btn('study','自由推演 · 不改动当前对局','teal')}</div><div class="choosegrid">${(g.reference?Terrain.provinceOrder:Terrain.maps.map((_,i)=>i)).map(i=>{const m=(g.reference?Terrain.reference:g.compact?Terrain.compact:Terrain.maps)[i];return `<button class="pick" data-c="setmap" data-i="${i}"><b>${m.name}</b><span>${g.reference?'第 '+(m.start+1)+' 格起　':''}${m.cities.length} 城　最短 ${Terrain.solve(m)?.length??'—'} 步　${m.cities.filter(c=>c.type==='draw').reduce((a,c)=>a+c.n,0)} 张奖励牌 ${g.m===i?' · 当前':''}<br>州技：${talents[m.name]?.[0]||''}</span></button>`}).join('')}</div>`)
 }
 function click(cmd,i,btnEl=null){
  if(extraCalls(cmd,i))return;
@@ -523,13 +576,13 @@ function click(cmd,i,btnEl=null){
  if(cmd==='mianzhu-toggle'&&g.phase==='mianzhu'){
   D.act(g,'mianzhu-toggle',[],{id:i});sfx('pick');save();return render(true);
  }
- if(cmd==='equipmenu'&&(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))){
+ if(cmd==='equipmenu'&&(g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))){
   const eqs=Object.values(g.equip[0]).filter(c=>!D.reason(g,c));
-  const title=g.phase==='exchange'?'采风 · 选择装备':g.pending.t+' · 选择装备';
+  const title=g.phase==='exchange'?'采风 · 选择装备':g.phase==='axe'?'贯石斧 · 选择装备':g.phase==='zangke'?'牂牁 · 选择装备':g.pending.t+' · 选择装备';
   return modal(title,'<p>点选已装备的牌可加入或移出本次选牌。</p><div class="choosegrid">'+
    eqs.map(c=>btn('cost',(selected.includes(c.id)?'已选　':'')+D.fmt(c),selected.includes(c.id)?'primary':'',false,'data-i="'+c.id+'"')).join('')+'</div>')
  }
- if(cmd==='cost'&&(g.phase==='exchange'||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))){if(sheet.open)sheet.close();return pickCard(i)}
+ if(cmd==='cost'&&(g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))){if(sheet.open)sheet.close();return pickCard(i)}
  if(cmd==='clear'){selected=[];convert=false;save();return render()}
  if(cmd==='pair')return go('pair');
  if(cmd==='end')return go('end');
@@ -559,7 +612,29 @@ function click(cmd,i,btnEl=null){
   closeModal();
   return cmd==='screen-exit'?leaveScreen():chooseScreen(cmd.slice(7))
  }
- if(cmd==='quicknew'){newGame({compact:!!g.compact,reference:!!g.reference,start:-1,demo:false,soldierHp:D.maxHp(g,1)});toast('随机新局 · 展开'+D.map(g).name);return}
+ if(cmd==='quicknew'){newGame({compact:!!g.compact,reference:!!g.reference,start:-1,demo:false,soldierHp:D.maxHp(g,1),aiMode:g.aiMode==='standard'?'standard':'smart'});toast('随机新局 · 展开'+D.map(g).name);return}
+ if(cmd==='aispeed'){
+  aiSpeed=aiSpeed==='fast'?'normal':'fast';
+  const sp=$('speedbtn');if(sp){sp.textContent=aiSpeed==='fast'?'疾速×2':'常规速';sp.setAttribute('aria-pressed',String(aiSpeed==='fast'))}
+  save();if(sheet.open)extraCalls('person',1);
+  toast(aiSpeed==='fast'?'士兵出牌节奏：疾速（0.48s）':'士兵出牌节奏：常规（1.25s）');return
+ }
+ if(cmd==='aimode'){
+  if(g.aiMode==='standard')delete g.aiMode;else g.aiMode='standard';
+  save();if(sheet.open)extraCalls('person',1);
+  toast(g.aiMode==='standard'?'士兵策略已切为：演练标准':'士兵策略已切为：进阶老练');return
+ }
+ if(cmd==='undo'){
+  if(!undoStack.length){toast('当前没有可撤回的操作');return}
+  clearTimeout(timer);clearTimeout(foeShowTimer);
+  if($('foeshow'))$('foeshow').className='foeshow';
+  if(sheet.open)sheet.close();
+  const snap=undoStack.pop();
+  g=JSON.parse(snap.gRaw);roundHistory=JSON.parse(snap.rhRaw);
+  resetUI();convert=!!snap.convert;plan=snap.plan!==false;
+  save();render(true);sfx('unpick');
+  toast('已撤回上一步'+(undoStack.length?`（余 ${undoStack.length} 步）`:''));return
+ }
  if(cmd==='walkmode'){walkAsk=!walkAsk;save();renderMap();toast(walkAsk?'尽览：出牌后询问是否走图':'尽览：出牌后自动走图');return}
  if(['confirm','cancel','pass','active','skill-sha','skill-dismantle'].includes(cmd))return go(cmd);
  if(cmd==='choose')return go(cmd,{index:i});
@@ -573,13 +648,12 @@ function click(cmd,i,btnEl=null){
   return
  }
  if(cmd==='hint'){if(!hint)folded=false;hint=!hint;save();renderMap();renderCommand();renderCardTip();return}
- if(cmd==='zhou-cover'||cmd==='maps'||cmd==='map-picker')return openZhouMap(cmd==='map-picker');
- if(cmd==='map-list')return atlasList();
+ if(cmd==='maps')return atlas();
  if(cmd==='study-open')return setup(i);
  if(cmd==='new')return setup();
  if(cmd==='setmap')return setup(i,mapVersion(g));
  if(cmd==='start')return startConfiguredGame();
- if(cmd==='replay')return newGame({compact:!!g.compact,reference:!!g.reference,start:g.requestedMap??g.start,demo:g.demo,seed:g.initial,soldierHp:D.maxHp(g,1)});
+ if(cmd==='replay')return newGame({compact:!!g.compact,reference:!!g.reference,start:g.requestedMap??g.start,demo:g.demo,seed:g.initial,soldierHp:D.maxHp(g,1),aiMode:g.aiMode==='standard'?'standard':'smart'});
  if(cmd==='journal')return showLog();
  if(cmd==='again')return displayPop();
  if(cmd==='counts')return modal('军争 · 160 张',`<div class="stats"><b>牌堆 ${g.pile.length}</b><b>手牌 ${g.hand.flat().length}</b><b>场上 ${[...D.board(g,0),...D.board(g,1),...g.table].length}</b><b>弃牌 ${g.bin.length}</b></div><div class="buttons">${btn('catalog','查看完整牌表','primary')}</div><h3>弃牌堆 · 最近弃置在前</h3><p>${g.bin.slice().reverse().map(c=>D.fmt(c)).join('　')||'暂无弃牌'}</p>`);
@@ -983,6 +1057,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='s'||e.key==='S')&&!['INPUT','SELECT'].includes(e.target.tagName))click('sort',NaN);
  if((e.key==='h'||e.key==='H')&&!['INPUT','SELECT'].includes(e.target.tagName))click('hint');
  if((e.key==='e'||e.key==='E')&&g.phase==='play'&&!['INPUT','SELECT'].includes(e.target.tagName))click('end');
+ if((e.key==='z'||e.key==='Z')&&!['INPUT','SELECT'].includes(e.target.tagName))click('undo');
 });
 window.addEventListener('resize',refreshScreen);
 let onCover=hasDom&&!!$('welcome');
@@ -1021,6 +1096,7 @@ function continueGame(){
  if(!playable(slot)){describeSession();toast('没有可继续的存档');return}
  // 显式续局以实际存档为准，不按地址中的练习参数重新发牌。
  if(!restore(null,slot)){toast('无法还原该局，原存档已保留。');return}
+ undoStack=[];
  if(hasDom&&Court.audioChoice!==null)sound=Court.audioChoice;
  leaveCover();render(true);save()
 }
@@ -1028,7 +1104,9 @@ function startConfiguredGame(){
  const soldierHp=hasDom?$('soldierHp').valueAsNumber:4;
  if(!Number.isInteger(soldierHp)||soldierHp<1||soldierHp>99)return;
  const cfg={compact:$('lselect').value!=='classic',reference:$('lselect').value==='reference',
-  start:Number($('mselect').value),soldierHp,demo:$('dselect').value==='1'};
+  start:Number($('mselect').value),soldierHp,demo:$('dselect').value==='1',
+  aiMode:$('aiselec')?.value==='standard'?'standard':'smart'};
+ if($('speedselect'))aiSpeed=$('speedselect').value==='fast'?'fast':'normal';
  if(onCover){
   const slot=readSlot(),preset=coverPreset();
   if(preset&&preset.start===cfg.start&&preset.demo===cfg.demo&&mapVersion(preset)===mapVersion(cfg))cfg.seed=preset.seed;

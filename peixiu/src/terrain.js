@@ -99,5 +99,70 @@ const Terrain=(()=>{
     }
     return null;
   }
-  return {maps,step,solve};
+  // 结合当前实际可出牌花色预算，推演本回合手牌能走出的最优路径。
+  // budget: { base:{U,L,D,R}, groups:[{suits:{U,L,D,R},left:n},...] }
+  function solveWithHand(map,pos=map.start,mask=0,budget=null,maxDepth=7){
+    const goal=(1<<map.cities.length)-1;
+    if(mask===goal)return {route:'',full:true,cities:0,draw:0,heal:0,pos};
+    if(!budget)return null;
+    const pop=n=>{let c=0;while(n){n&=n-1;c++}return c};
+    const baseCount=pop(mask);
+    const groups=(budget.groups||[]).filter(g=>g.left>0&&('ULDR'.split('').some(s=>g.suits[s]>0)));
+    const base={U:budget.base?.U||0,L:budget.base?.L||0,D:budget.base?.D||0,R:budget.base?.R||0};
+    const totalAvail=base.U+base.L+base.D+base.R+groups.reduce((s,g)=>s+g.left,0);
+    if(!totalAvail)return {route:'',full:false,cities:0,draw:0,heal:0,pos};
+    let best={route:'',full:false,cities:0,draw:0,heal:0,pos,steps:0};
+    let nodes=0;
+    const cap=3600;
+    const better=(a,b)=>{
+      if(a.full!==b.full)return a.full;
+      if(a.full)return a.steps!==b.steps?a.steps<b.steps:a.draw>b.draw;
+      if(a.cities!==b.cities)return a.cities>b.cities;
+      if(a.draw!==b.draw)return a.draw>b.draw;
+      if(a.heal!==b.heal)return a.heal>b.heal;
+      return a.steps<b.steps
+    };
+    const gLeft=groups.map(g=>g.left);
+    const gSuits=groups.map(g=>({U:g.suits.U||0,L:g.suits.L||0,D:g.suits.D||0,R:g.suits.R||0}));
+    const seen=new Map();
+    function dfs(p,m,route,drawSum,healSum,depth){
+      if(++nodes>cap)return;
+      const got=pop(m)-baseCount,full=m===goal;
+      if(route.length){
+        const cand={route,full,cities:got,draw:drawSum,heal:healSum,pos:p,steps:route.length};
+        if(better(cand,best))best=cand;
+      }
+      if(full||depth>=maxDepth)return;
+      if(best.full&&depth+1>=best.steps)return;
+      const key=`${p}|${m}|${base.U},${base.L},${base.D},${base.R}|${gLeft.join(',')}`;
+      const prev=seen.get(key);
+      if(prev!==undefined&&prev<=depth)return;
+      seen.set(key,depth);
+      for(const d of 'LURD'){
+        let useBase=false,gi=-1;
+        if(base[d]>0){useBase=true}
+        else{
+          for(let i=0;i<groups.length;i++){
+            if(gLeft[i]>0&&gSuits[i][d]>0){gi=i;break}
+          }
+        }
+        if(!useBase&&gi<0)continue;
+        const a=step(map,p,m,d);
+        if(!a.path.length)continue;
+        let addDraw=0,addHeal=0;
+        for(const ci of a.taken){
+          const ct=map.cities[ci];
+          if(ct.type==='draw')addDraw+=ct.n;
+          else if(ct.type==='heal')addHeal+=ct.n;
+        }
+        if(useBase)base[d]--;else{gLeft[gi]--;gSuits[gi][d]--}
+        dfs(a.pos,a.mask,route+d,drawSum+addDraw,healSum+addHeal,depth+1);
+        if(useBase)base[d]++;else{gLeft[gi]++;gSuits[gi][d]++}
+        if(nodes>cap)return;
+      }
+    }
+    dfs(pos,mask,'',0,0,0);
+    return best
+  }
+  return {maps,step,solve,solveWithHand};
 })();
