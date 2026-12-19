@@ -860,7 +860,7 @@ html:not(.mob-port,.mob-land) #atlas{
 }
 
 /* 实盘同款：右下深墨圆顶竖排勾玉槽（清晰托起 3D 翡翠勾玉，与左侧装备条利落分隔） */
-#theirs .portrait .hp{
+#theirs .portrait .hp:not(.counted){
  right:1px;bottom:1px;z-index:6;
  width:clamp(16px,calc(var(--hero-h)*.126),26px);
  height:auto;min-height:46%;max-height:56%;
@@ -1031,7 +1031,7 @@ html:is(.mob-port,.mob-land) #theirs .foe-seat-no{display:none}
 html:is(.mob-port,.mob-land) #theirs:has(.foestatus) .foe-equips{bottom:8px}
 html:is(.mob-port,.mob-land) #theirs .foestatus{bottom:-11px;padding:1px 3px 1.5px}
 html:is(.mob-port,.mob-land) #theirs .foestatus .foe-prog{height:3.5px}
-html:is(.mob-port,.mob-land) #theirs .portrait .hp{width:14px;padding:3px 1.5px 3px;gap:1.5px}
+html:is(.mob-port,.mob-land) #theirs .portrait .hp:not(.counted){width:14px;padding:3px 1.5px 3px;gap:1.5px}
 html:is(.mob-port,.mob-land) #theirs .foe-equips{left:2px;right:16px;bottom:2px;gap:1.5px}
 html:is(.mob-port,.mob-land) #theirs .feq.filled{min-height:13px;padding:0.5px 2.5px 0.5px 1.5px;gap:1.5px;font-size:8.2px}
 html:is(.mob-port,.mob-land) #theirs .feq.filled i{width:10px;height:10px}
@@ -1055,7 +1055,7 @@ html.mob-land #theirs .lockon.foe-focus{right:2px;top:25%}
 }
 
 /* 体力玉雕勾玉：去除僵硬黑框，改为实盘同款柔光羽化阴影托底，凸显翡翠通透感 */
-.side .portrait .hp{
+.side .portrait .hp:not(.counted){
  background:linear-gradient(90deg,transparent 0%,rgba(6,10,13,.46) 38%,rgba(5,8,11,.74) 100%)!important;
  border:0!important;box-shadow:none!important;border-radius:0!important;
  padding:3px 2px 4px 0;
