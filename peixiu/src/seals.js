@@ -104,5 +104,5 @@ const SealBook=(()=>{
    choose(order[(order.indexOf(current)+d+16)%16],true)
   })
  }
- return {open,record,summary}
+ return {open,record,summary,progress(){sync();return marks.slice()}}
 })();

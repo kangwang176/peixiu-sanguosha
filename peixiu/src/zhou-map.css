@@ -1,0 +1,147 @@
+/* 实战格子不改比例。总览按底图 1448 × 1086 的坐标排版。 */
+.zhou-gate{display:flex;flex:none}
+.zhou-gate svg{width:1.25em;height:1.25em}
+.zhou-picker{display:flex;gap:6px;align-items:stretch;min-width:0}
+.zhou-picker button{flex:none;color:var(--gold-hi);border:1px solid #ae8d55;border-radius:3px;padding:0 .72em;background:linear-gradient(#314841,#152823)}
+#sheet:has(.zhou-book){
+ --side:clamp(246px,23vw,312px);--pad:clamp(9px,1.55dvh,18px);
+ width:min(96vw,1220px,calc((var(--vh) - 104px)*4/3 + var(--side) + 46px));
+ max-width:calc(var(--vw) - 14px);max-height:calc(var(--vh) - 20px);padding:var(--pad);
+}
+#sheet[open]:has(.zhou-book) .sheethead{position:static;padding:0 1px 9px;margin:0 0 10px;gap:9px;box-shadow:none;background:transparent}
+#sheet .zhou-tools{display:flex;gap:6px;margin-left:auto}
+#sheet .sheethead .zhou-tools button{width:auto;padding:0 .84em;height:30px;font:600 14px var(--song);border-color:#cca86477}
+#sheet .zhou-tools button[aria-pressed=true]{color:#ffedbc;background:#885127}
+.zhou-book{display:grid;grid-template-columns:minmax(0,1fr) var(--side);gap:var(--pad);align-items:center}
+.zhou-window{
+ width:100%;aspect-ratio:4/3;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ border:1px solid #dcbc79;outline:1px solid #816435;outline-offset:2px;
+ background:#1c2523;box-shadow:0 3px 13px #0007
+}
+.zhou-scroll{
+ position:relative;width:100%;aspect-ratio:4/3;container-type:inline-size;isolation:isolate;
+ background:#e3ca94 var(--zhouArt) center/100% 100% no-repeat;
+}
+.zhou-scroll:before{content:"";position:absolute;pointer-events:none;inset:1.2cqw;border:3px double #65421e99}
+.zhou-geography{white-space:nowrap;color:#604023;pointer-events:none;font:2cqw var(--song)}
+.zhou-geography i{position:absolute;transform:translate(-50%,-50%)}
+.zhou-title{top:65%;left:91%;line-height:1;background:#ffedc8df;border:3px double #775528;padding:1em .38em .65em;writing-mode:vertical-rl;white-space:nowrap;font:3.6cqw STXingkai,var(--song);letter-spacing:.29em;color:#3f2a14}
+.zhou-title small{display:inline-block;vertical-align:middle;color:#a03f21;font:1.63cqw var(--song);padding:.1em;letter-spacing:.1em;border:1px solid currentColor}
+.zhou-sea{top:51%;left:82%;color:#395e59;writing-mode:vertical-rl;letter-spacing:1em}
+.zhou-geography .zhou-empire{left:62%;top:68%;font:4.3cqw STXingkai,var(--song);color:#8c3d26bb}
+.zhou-capital{left:49%;top:42%;font-size:1.65cqw;color:#8e3417;text-shadow:0 0 4px #fff8dd}
+.zhou-capital:after{display:inline-block;content:"";width:.48em;height:.48em;margin:0 0 .23em .3em;transform:rotate(45deg);background:#992e14;outline:1px solid #ffe3a5}
+.zhou-river{font-size:1.65cqw;letter-spacing:.26em;color:#174e54;text-shadow:0 0 4px #fff9e2}
+.zhou-river.yellow{top:17%;left:40%}
+.zhou-river.yangtze{top:61%;left:40%}
+.zhou-name{
+ position:absolute;transform:translate(-50%,-50%);height:5.65cqw;width:8.7cqw;
+ min-height:18px;min-width:27px;font:clamp(12px,3.56cqw,44px)/1 STXingkai,var(--song);
+ letter-spacing:.025em;white-space:nowrap;color:#241810;
+ text-shadow:0 0 2px #ffedc1,0 0 4px #fff6d9,0 0 6px #fff6d9,1px 1px 0 #ffe9a7;
+ border-radius:3px;touch-action:manipulation
+}
+.zhou-name:hover,.zhou-name:focus-visible{background:#fff1c270;color:#852209}
+.zhou-name[aria-pressed=true]{
+ color:#fff2c8;background:linear-gradient(120deg,#af421b,#861d0c);text-shadow:0 1px 1px #490c04;
+ box-shadow:inset 0 0 0 1px #621b07,inset 0 0 0 2px #edba77,0 2px 4px #51230888
+}
+.zhou-name.here:before,.zhou-name.sealed:before{content:"";position:absolute;left:-.2em;top:50%;width:.32em;height:.32em;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #fff1c3;background:#30624e;box-shadow:0 0 2px #372206}
+.zhou-name.here:before{background:#be2d0c;border-radius:50%;width:.34em;height:.34em}
+.zhou-window.enlarged .zhou-scroll{width:200%}
+.zhou-window.listing .zhou-scroll{display:grid;grid-template-columns:repeat(4,1fr);gap:2%;padding:4%}
+.listing .zhou-geography{display:none}
+.listing .zhou-name{position:relative;transform:none;inset:auto!important;width:100%;height:100%;border:1px solid #986124aa}
+.listing .zhou-name[aria-pressed=false]{background:#fff2cda8}
+.listing .zhou-name:before{left:12%}
+.zhou-side{display:flex;flex-direction:column;align-self:stretch;justify-content:center;min-width:0;padding:0 .65vw;gap:clamp(12px,3dvh,26px)}
+.zhou-heading{display:flex;align-items:center;gap:10px}
+.zhou-heading strong{font:clamp(32px,4.9dvh,46px) STXingkai,var(--song);color:#ffe5a0}
+.zhou-heading em,.zhou-side li em{font:14px var(--song);border:1px solid #f4c59880;padding:2px 4px;color:#ffdeaa;background:#7e2a16}
+.zhou-heading span{margin-left:auto;font:14px var(--song);color:#dbc79e}
+.zhou-distance{margin-top:7px;font-size:14px;color:#acd8c3}
+#zhouInfo ul{margin:clamp(12px,2.6dvh,24px) 0;padding:0;list-style:none;border-top:1px solid #b596604f}
+#sheet #zhouInfo li{display:flex;align-items:center;gap:9px;margin:0;padding:clamp(5px,1dvh,11px) 0;border-bottom:1px solid #b596604f}
+#zhouInfo li i{border:1px solid #967a4b;color:#edca86;min-width:23px;text-align:center;line-height:21px;border-radius:50%;font-family:Georgia,serif}
+#zhouInfo li b{font:600 18px var(--song)}
+#zhouInfo li span{margin-left:auto;color:#d9c8a4}
+#sheet #zhouInfo li.marked :is(i,span){color:#9bdfc0;border-color:#7cad94}
+#zhouInfo li em{font-size:12px;padding:1px 2px}
+.zhou-path{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 18px}
+.zhou-path>span{padding:2px 5px 3px;background:#09101980;border:1px solid #cab1794d;border-radius:3px;color:#dbc398;font:14px/1.3 var(--font)}
+.zhou-path .suit{margin-right:2px}
+@media(max-height:669px),(max-width:940px){.zhou-path{display:none}}
+.zhou-talent{line-height:1.7;color:#e3dac3;font-size:14px}
+.zhou-talent b{margin-right:.5em;color:#f1cd87;font-family:var(--song)}
+.zhou-actions{display:flex;gap:7px}
+#sheet .zhou-actions .btn{flex:1;min-width:0;font-size:15px;padding:9px 3px}
+@media(orientation:portrait),(max-width:550px) and (min-height:460px){
+ #sheet:has(.zhou-book){width:min(96vw,calc((var(--vh) - 346px)*4/3 + 22px));min-width:min(calc(var(--vw) - 16px),340px)}
+ .zhou-book{grid-template-columns:100%;gap:10px}
+ .zhou-side{gap:9px;padding:0 3px}
+ #zhouInfo ul{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;margin:8px 0}
+ #sheet #zhouInfo li{font-size:12px;gap:4px;padding:5px 0}
+ #zhouInfo li i{min-width:18px;font-size:12px;line-height:16px}
+ #zhouInfo li b{font-size:15px;white-space:nowrap}
+ #zhouInfo li em{display:none}
+ #zhouInfo li.marked i{background:#175e48}
+ .zhou-heading strong{font-size:28px}
+ .zhou-window:not(.enlarged) .zhou-capital{display:none}
+ .zhou-distance{font-size:13px;margin-top:2px}
+ .zhou-talent{font-size:13px;line-height:1.5}
+ .zhou-scroll .zhou-name{min-height:6.7cqw}
+ .zhou-window:not(.enlarged) .zhou-river{display:none}
+}
+@media(max-width:740px),(max-height:590px){
+ #sheet[open]:has(.zhou-book) .sheethead{padding-bottom:5px;margin-bottom:6px;gap:5px}
+ #sheet:has(.zhou-book) h2{font-size:17px;letter-spacing:0;gap:4px}
+ #sheet .sheethead .zhou-tools button{font-size:13px;padding:0 7px;height:28px}
+ .zhou-tools{gap:3px}
+ .zhou-heading span,.zhou-heading em{font-size:12px}
+ #sheet .zhou-actions .btn{font-size:14px;padding:6px 3px;min-height:31px}
+}
+@media(orientation:landscape) and (max-height:590px){
+ #sheet:has(.zhou-book){--side:clamp(198px,34vw,273px);width:min(97vw,calc((var(--vh) - 83px)*4/3 + var(--side) + 29px));max-height:calc(var(--vh) - 14px)}
+ .zhou-side{gap:7px;padding:0 2px}
+ .zhou-heading strong{font-size:26px}
+ .zhou-distance{margin-top:1px;font-size:12px}
+ #zhouInfo ul{margin:6px 0}
+ #sheet #zhouInfo li{font-size:12px;line-height:1.35;gap:6px;padding:clamp(2px,calc(1.8dvh - 3px),6px) 0}
+ #zhouInfo li i{font-size:12px;line-height:16px;min-width:18px}
+ #zhouInfo li b{font-size:15px}
+ .zhou-talent{font-size:12px;line-height:1.4}
+ #sheet .zhou-actions .btn{min-height:28px;padding:4px 2px}
+}
+@media(max-width:370px){
+ .zhou-gate svg{display:none}
+ #sheet:has(.zhou-book){padding:8px;width:calc(var(--vw) - 16px);min-width:0}
+ .zhou-book{gap:7px}
+ .zhou-side{gap:6px}
+ #zhouInfo ul{margin:5px 0}
+ #sheet:has(.zhou-book) h2:before{display:none}
+ #sheet .sheethead .zhou-tools button{padding:0 4px}
+ #sheet #zhouInfo li{gap:3px}
+ #zhouInfo li i{display:none}
+ #zhouInfo li.marked b{color:#9bdfc0}
+ #zhouInfo li span{font-size:11px}
+ .zhou-picker button{padding:0 .42em}
+}
+
+/* 小横屏的六城布局也应完整显示确认按钮。 */
+@media(orientation:landscape) and (max-height:376px){
+ #zhouInfo ul{display:grid;grid-template-columns:1fr 1fr;margin:4px 0;column-gap:8px}
+ #sheet #zhouInfo li{gap:3px;padding:2px 0;line-height:1.1}
+ #zhouInfo li span{font-size:0}
+ #zhouInfo li span:after{content:attr(data-short);font-size:12px}
+ #zhouInfo li em{display:none}
+ #zhouInfo li.marked i{background:#175e48}
+ .zhou-side{gap:4px}
+ .zhou-talent{line-height:1.32}
+}
+@media(orientation:portrait) and (max-height:640px){
+ #sheet[open]:has(.zhou-book){max-height:calc(var(--vh) - 18px);padding:8px}
+ #sheet #zhouInfo li{padding:3px 0}
+ .zhou-side{gap:5px}
+ .zhou-talent{font-size:12px}
+ .zhou-heading strong{font-size:23px}
+}

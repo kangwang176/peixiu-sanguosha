@@ -13,7 +13,7 @@ const steps=[
 ];
 if(process.argv.includes('--browser-only'))steps.length=0;
 if(process.argv.includes('--browser')||process.argv.includes('--browser-only')){
- steps.push(...['browser','card-art','recovery','interaction','presentation','welcome','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
+ steps.push(...['browser','card-art','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
   'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact')
 }
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -40,14 +40,14 @@ const meta=JSON.parse(fs.readFileSync('peixiu/src/wide-rig/layers_meta.json','ut
 const files=Object.keys(meta).map(k=>'peixiu/src/wide-rig/'+k).map(x=>fs.existsSync(x+'.webp')?x+'.webp':x+'.png');
 for(const f of [...files,'peixiu/src/wide-rig/peixiu-wide-bg.jpg'])assert(delivered.includes(';base64,'+fs.readFileSync(f).toString('base64')),f);
 assert.equal((delivered.match(/data:image\/jpeg;base64,/g)||[]).length,5);
-assert.equal((delivered.match(/data:image\/webp;base64,/g)||[]).length,files.filter(f=>f.endsWith('.webp')).length);
+assert.equal((delivered.match(/data:image\/webp;base64,/g)||[]).length,1+files.filter(f=>f.endsWith('.webp')).length);
 assert.equal((delivered.match(/data:image\/png;base64,/g)||[]).length,12+files.filter(f=>f.endsWith('.png')).length);
 assert(!delivered.includes('AtlasFilm')&&!delivered.includes('data-brush='),'待审皮肤不得进游戏');
-for(const image of ['peixiu-skin-xingyu.jpg','ol-portrait-only.png','ol-left-col.png','ol-right-cap.png','ol-wei-flag.png']){
+for(const image of ['zhou-map.webp','peixiu-skin-xingyu.jpg','ol-portrait-only.png','ol-left-col.png','ol-right-cap.png','ol-wei-flag.png']){
  const bytes=fs.readFileSync('peixiu/src/'+image).toString('base64');
  assert(delivered.includes(';base64,'+bytes),image+' 未嵌入成品');
 }
-for(const file of ['hand-choice.js','card-flow.js','hand-choice.css','card-flow.css','landscape.css']){
+for(const file of ['zhou-map.js','zhou-map.css','hand-choice.js','card-flow.js','hand-choice.css','card-flow.css','landscape.css']){
  const code=fs.readFileSync('peixiu/src/'+file,'utf8').trim();
  assert(code&&delivered.includes(code),file+' 与构建成品不符');
 }

@@ -153,7 +153,12 @@ function modal(title,body,locked=false){
  sheet.innerHTML=`<div class="sheethead"><h2 id="popupTitle">${title}</h2>${locked?'':'<button aria-label="关闭" data-c="close">×</button>'}</div>${body}`;
  if(!sheet.open)sheet.showModal();sheet.scrollTop=0
 }
-function closeModal(){if(sheet.open)sheet.close();if(onCover)return describeSession();renderCardTip();schedule()}
+function closeModal(){
+ if(hasDom&&sheet.open){
+  const back=sheet.querySelector('.zhou-book')?.backToSetup;
+  if(back)return back()
+ }
+ if(sheet.open)sheet.close();if(onCover)return describeSession();renderCardTip();schedule()}
 function schedule(){
  clearTimeout(timer);if(g.phase==='ai'&&!sheet.open)timer=setTimeout(()=>go('tick'),hasDom?1250:840)
 }
@@ -465,7 +470,7 @@ function setup(pickIdx=-1,layout='reference',demo=g.demo&&pickIdx===0,soldierHp=
     <div><b>士兵</b><span>电脑 · 后手</span></div>
     <div class="art-preview bot" aria-hidden="true"></div>
    </div>
-   <label class="formrow">地图布局<select id="lselect"><option value="reference">十六州 · 参考站格号</option><option value="compact" ${preset==='compact'?'selected':''}>旧版简图 · 5×5</option><option value="classic" ${preset==='classic'?'selected':''}>原练习图 · 7×5</option></select></label><label class="formrow">起始地图<select id="mselect"><option value="-1" ${pickIdx===-1?'selected':''}>随机一州</option>${Terrain.maps.map((m,i)=>`<option value="${i}" ${i===pickIdx?'selected':''}>${m.name}</option>`).join('')}</select></label>
+   <label class="formrow">地图布局<select id="lselect"><option value="reference">十六州 · 参考站格号</option><option value="compact" ${preset==='compact'?'selected':''}>旧版简图 · 5×5</option><option value="classic" ${preset==='classic'?'selected':''}>原练习图 · 7×5</option></select></label><div class="formrow"><label for="mselect">起始地图</label><div class="zhou-picker"><select id="mselect"><option value="-1" ${pickIdx===-1?'selected':''}>随机一州</option>${Terrain.maps.map((m,i)=>`<option value="${i}" ${i===pickIdx?'selected':''}>${m.name}</option>`).join('')}</select><button type="button" data-c="map-picker">舆图</button></div></div>
  <label class="formrow">起手牌<select id="dselect"><option value="0">随机发牌</option><option value="1" ${demo?'selected':''}>教学手牌</option></select></label>
    <div class="formrow soldier-row">
     <label for="soldierHp">士兵体力</label>
@@ -501,8 +506,8 @@ function setup(pickIdx=-1,layout='reference',demo=g.demo&&pickIdx===0,soldierHp=
 function showLog(){
  modal('对局战报',`<div class="journal">${g.journal.slice().reverse().map(x=>`<div class="${x.t}"><small>第 ${x.r} 轮</small>${esc(x.msg)}</div>`).join('')}</div>`)
 }
-function atlas(){
- modal('十六州 · 练习图录',`<p>选择一州作为新对局的起点。步数按初始位置计算，不考虑手牌限制。当前为${g.reference?'十六州参考图':g.compact?'旧版简图':'原练习图'}。</p><div class="buttons">${btn('study','自由推演 · 不改动当前对局','teal')}</div><div class="choosegrid">${(g.reference?Terrain.provinceOrder:Terrain.maps.map((_,i)=>i)).map(i=>{const m=(g.reference?Terrain.reference:g.compact?Terrain.compact:Terrain.maps)[i];return `<button class="pick" data-c="setmap" data-i="${i}"><b>${m.name}</b><span>${g.reference?'第 '+(m.start+1)+' 格起　':''}${m.cities.length} 城　最短 ${Terrain.solve(m)?.length??'—'} 步　${m.cities.filter(c=>c.type==='draw').reduce((a,c)=>a+c.n,0)} 张奖励牌 ${g.m===i?' · 当前':''}<br>州技：${talents[m.name]?.[0]||''}</span></button>`}).join('')}</div>`)
+function atlasList(){
+ modal('十六州 · 练习图录',`<p>选择一州作为新对局的起点。步数按初始位置计算，不考虑手牌限制。当前为${g.reference?'十六州参考图':g.compact?'旧版简图':'原练习图'}。</p><div class="buttons">${btn('maps','返回舆图')}${btn('study','自由推演 · 不改动当前对局','teal')}</div><div class="choosegrid">${(g.reference?Terrain.provinceOrder:Terrain.maps.map((_,i)=>i)).map(i=>{const m=(g.reference?Terrain.reference:g.compact?Terrain.compact:Terrain.maps)[i];return `<button class="pick" data-c="setmap" data-i="${i}"><b>${m.name}</b><span>${g.reference?'第 '+(m.start+1)+' 格起　':''}${m.cities.length} 城　最短 ${Terrain.solve(m)?.length??'—'} 步　${m.cities.filter(c=>c.type==='draw').reduce((a,c)=>a+c.n,0)} 张奖励牌 ${g.m===i?' · 当前':''}<br>州技：${talents[m.name]?.[0]||''}</span></button>`}).join('')}</div>`)
 }
 function click(cmd,i,btnEl=null){
  if(extraCalls(cmd,i))return;
@@ -568,7 +573,8 @@ function click(cmd,i,btnEl=null){
   return
  }
  if(cmd==='hint'){if(!hint)folded=false;hint=!hint;save();renderMap();renderCommand();renderCardTip();return}
- if(cmd==='maps')return atlas();
+ if(cmd==='zhou-cover'||cmd==='maps'||cmd==='map-picker')return openZhouMap(cmd==='map-picker');
+ if(cmd==='map-list')return atlasList();
  if(cmd==='study-open')return setup(i);
  if(cmd==='new')return setup();
  if(cmd==='setmap')return setup(i,mapVersion(g));

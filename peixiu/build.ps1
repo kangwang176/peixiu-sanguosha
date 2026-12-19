@@ -19,6 +19,7 @@ $textures = [ordered]@{
     scene = 'desk2.jpg'
     portraits = 'pairArt.jpg'
     atlasink = 'landArt.jpg'
+    zhouArt = 'zhou-map.webp'
     pawn = 'peixiu-pawn.png'
     peixiuXingyu = 'peixiu-skin-xingyu.jpg'
     olPortraitOnly = 'ol-portrait-only.png'
@@ -34,10 +35,10 @@ $textures = [ordered]@{
     'basic-sheet' = 'ink/sheet0.png'
 }
 $texParts = foreach ($k in $textures.Keys) { "--$k`:url($(To-DataUri $textures[$k]))" }
-$cssFiles = @('theme.css','table.css','catalog.css','card-art.css','cards.css','planner.css','polish.css','court.css','seals.css','journey-fx.css','vip.css')
+$cssFiles = @('theme.css','table.css','catalog.css','card-art.css','cards.css','planner.css','polish.css','court.css','seals.css','journey-fx.css','vip.css','zhou-map.css')
 $css = ':root{' + ($texParts -join ';') + "}`n" + (($cssFiles | ForEach-Object { Read-Utf8 $_ }) -join "`n")
 
-$jsFiles = @('terrain.js','compact.js','reference.js','junzheng.js','duel.js','custom-art.js','card-zip.js','card-art.js','catalog.js','session.js','ui.js','screen.js','planner.js','resonance.js','seals.js','journey-fx.js','controls.js','live-skin.js','court.js')
+$jsFiles = @('terrain.js','compact.js','reference.js','junzheng.js','duel.js','custom-art.js','card-zip.js','card-art.js','catalog.js','session.js','ui.js','screen.js','planner.js','resonance.js','seals.js','zhou-map.js','journey-fx.js','controls.js','live-skin.js','court.js')
 $rigMetaPath = Join-Path $srcDir 'wide-rig\layers_meta.json'
 $wideRigJson = 'null'
 if (Test-Path $rigMetaPath) {
