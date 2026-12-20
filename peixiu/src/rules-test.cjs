@@ -100,14 +100,25 @@ test('五谷在两堆仅剩一张或没有牌时不会等待不存在的选项',
   assert.deepEqual(names(g.bin),['五谷丰登'])
  }
 });
-test('桃园只为受伤者结算，单目标无懈不会取消另一方的回复',()=>{
+test('桃园只为受伤者结算，单目标无懈不会取消另一方的回复，己方回合可自无懈拆顺走图与双无懈反制',()=>{
  const g=setup(['桃园结义'],[wx]);g.hp=[2,3];
  use(g,'桃园结义');phase(g,'play');assert.equal(g.hp.join(),'2,4');
  const x=setup(['桃园结义',wx],[]);x.hp=[3,2];
- use(x,'桃园结义');phase(x,'counter');assert.equal(x.pending.target,1);assert.equal(x.hp[0],4);
+ use(x,'桃园结义');phase(x,'counter');assert.equal(x.pending.target,0);assert.equal(x.hp[0],3);
+ pass(x);phase(x,'counter');assert.equal(x.pending.target,1);assert.equal(x.hp[0],4);
  use(x,wx);assert.equal(x.hp.join(),'4,2');
  const y=setup(['桃园结义',wx],[wx]);
- use(y,'桃园结义');phase(y,'play');assert.equal(y.hand.flat().length,2)
+ use(y,'桃园结义');phase(y,'play');assert.equal(y.hand.flat().length,2);
+ // 己方拆/顺可自无懈走图，且双无懈反制后原锦囊照常生效
+ let s1=setup(['过河拆桥','U无懈可击'],['闪']);
+ use(s1,'过河拆桥');phase(s1,'counter');assert.equal(!!s1.pending.negated,false);
+ s1=reload(s1);use(s1,'U无懈可击',{walk:true});phase(s1,'play');
+ assert.equal(s1.steps,1);assert.equal(s1.hand[1].length,1);assert.equal(s1.bin.length,2);
+ let s2=setup(['顺手牵羊','U无懈可击','L无懈可击'],['桃']);
+ use(s2,'顺手牵羊');phase(s2,'counter');use(s2,'U无懈可击',{walk:true});
+ phase(s2,'counter');assert.equal(s2.pending.negated,true);
+ s2=reload(s2);use(s2,'L无懈可击',{walk:true});phase(s2,'play');
+ assert.equal(s2.steps,2);assert.deepEqual(names(s2.hand[0]),['桃']);assert.equal(s2.hand[1].length,0);
 });
 test('双目标铁索按顺序分别反制，重铸不打开反制链',()=>{
  const g=setup(['铁索连环'],[wx]);

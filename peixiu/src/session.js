@@ -58,6 +58,7 @@ function checkState(u){
  if(u.reference!==undefined&&(typeof u.reference!=='boolean'||u.reference&&(!u.compact||!Terrain.reference)))return false;
  if(u.compact!==undefined&&typeof u.compact!=='boolean')return false;
  if(u.aiMode!==undefined&&!['standard','smart'].includes(u.aiMode))return false;
+ if(u.skipSelfWuxie!==undefined&&typeof u.skipSelfWuxie!=='boolean')return false;
  if(typeof u.demo!=='boolean'||!(u.requestedMap===-1||idx(u.requestedMap))||!validTreasures(u))return false;
  if(!side(u.turn)||!uint(u.seed)||!uint(u.initial)||!idx(u.start)||!idx(u.m)||!u.order.every(idx)||
   !D.map(u).tiles.includes(u.pos)||!uint(u.mask)||u.mask>=1<<D.map(u).cities.length||!Array.isArray(u.trail)||!u.trail.every(n=>D.map(u).tiles.includes(n)))return false;

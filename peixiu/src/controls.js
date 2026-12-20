@@ -99,12 +99,23 @@ function renderCommand(){
    }
    break}
   case 'counter':{
-   const x=g.pending;title='无懈可击';
+   const x=g.pending;
    const target=x.target===undefined?'':'对'+(x.target?'士兵':'裴秀');
    const face=x.t==='五谷丰登'?' 明牌 '+g.table.slice(D.harvestBase(g),g.table.length-(x.counters?.length||0)).map(D.fmt).join('、'):'';
+   const favor=x.remaining?(x.t==='铁索连环'&&!g.chain[x.target]?1-x.target:x.target):(x.t==='火攻'&&x.target===x.p?(g.chain[0]&&g.chain[1]?x.p:1-x.p):x.p);
+   const isSelf=!!favor===!!x.negated;
+   const selfUndo=!isSelf&&x.negated&&x.counters?.at(-1)?.p===0;
+   title=isSelf?'自无懈 · '+x.t:'无懈可击';
    if(c&&whySel){blockedCard=true;msg=whySel+' · '+(x.negated?'反制无懈，让':'抵消')+'「'+x.t+'」'+target+'的效果。';compactMsg=whySel}
+   else if(isSelf)msg=`己方「${x.t}」${target}即将生效：可自无懈触发尽览走图，或点「不响应」正常结算。${face}`;
+   else if(selfUndo)msg=`己方已无懈「${x.t}」${target}：可再打无懈反制，让原锦囊恢复生效并再次走图！${face}`;
    else msg=(x.negated?'反制无懈，让':'抵消')+'「'+x.t+'」'+target+'的效果。'+face;
-   ops=(!g.turn&&hasDom?btn('confirm','无懈·走图','primary',!playable)+btn('confirmNoWalk','无懈·不走','',!playable):btn('confirm','无懈可击','primary',!playable))+btn('pass','不响应');break}
+   if(isSelf){
+    ops=btn('pass','不响应','primary')+(!g.turn&&hasDom?btn('confirm','自无懈·走图','teal',!playable)+btn('confirmNoWalk','自无懈·不走','',!playable):btn('confirm','自无懈','',!playable))+btn('noselfwuxie','本局免问');
+   }else{
+    ops=(!g.turn&&hasDom?btn('confirm','无懈·走图','primary',!playable)+btn('confirmNoWalk','无懈·不走','',!playable):btn('confirm','无懈可击','primary',!playable))+btn('pass','不响应');
+   }
+   break}
   case 'show':title=g.pending.p===0?'火攻自己':'火攻';msg=g.pending.p===0?'请选择一张自己的手牌展示（随后可决定是否弃同花色牌）。':'请选择一张手牌展示给士兵。';ops=btn('confirm','展示手牌','primary',!playable);break;
   case 'fire':{
    const selfFire=g.pending.target===0;
@@ -629,6 +640,14 @@ function click(cmd,i,btnEl=null){
   save();if(sheet.open)extraCalls('person',1);
   toast(g.aiMode==='standard'?'士兵策略已切为：演练标准':'士兵策略已切为：进阶老练');return
  }
+ if(cmd==='toggleselfwuxie'){
+  if(g.skipSelfWuxie)delete g.skipSelfWuxie;else g.skipSelfWuxie=true;
+  save();if(sheet.open)extraCalls('person',0);
+  toast(g.skipSelfWuxie?'已关闭己方锦囊自无懈询问':'已开启己方锦囊自无懈询问（拆/顺/无中等可自无懈走图）');return
+ }
+ if(cmd==='noselfwuxie'){
+  go('noselfwuxie');toast('本局已关闭自无懈询问（可在裴秀详情弹窗中重新开启）');return
+ }
  if(cmd==='undo'){
   if(!undoStack.length){toast('当前没有可撤回的操作');return}
   clearTimeout(timer);clearTimeout(foeShowTimer);
@@ -1054,7 +1073,7 @@ document.addEventListener('keydown',e=>{
   }
   return
  }
- if(e.key==='Escape'){if(['exchange','pair'].includes(g.phase)||(g.phase==='skillpick'&&g.pending?.t==='祁县'))go('cancel');else if(g.phase==='jinlan')go('pass');else click('clear')}
+ if(e.key==='Escape'){if(['exchange','pair'].includes(g.phase)||(g.phase==='skillpick'&&g.pending?.t==='祁县'))go('cancel');else if(['jinlan','counter'].includes(g.phase))go('pass');else click('clear')}
  if(e.key==='Enter'&&!['BUTTON','INPUT','SELECT'].includes(e.target.tagName)){
   e.preventDefault();
   const cmd=g.phase==='counter'&&!g.turn&&!plan?'confirmNoWalk':'confirm';

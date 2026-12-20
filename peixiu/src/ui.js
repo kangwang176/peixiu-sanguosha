@@ -742,7 +742,7 @@ function extraCalls(cmd,i){
   const smart=g.aiMode!=='standard';
   const text=i?`群势力 · 敌方男性士兵由电脑控制（当前策略：<b>${smart?'进阶老练':'演练标准'}</b> · 出牌节奏：<b>${aiSpeed==='fast'?'疾速':'常规'}</b>）。<br>${smart?'进阶老练：优先拆顺关键装备、避开藤甲/仁王盾无效杀、试探秦州并主动用铁索解链。':'演练标准：按基础优先级出牌，适合轻松练走图。'}`:`${heroKg}势力 · 4 体力上限 · 称号「${peixiuOfficial.title}」<br>（标准身份 / 1V1 走图版）`;
   const skillHtml=i?'':`<h3>武将技能</h3><p class="skillbox"><b>茂著</b>　${fmtSkill(peixiuOfficial.mao)}</p><p class="skillbox"><b>尽览</b>　${fmtSkill(peixiuOfficial.jin)}</p><p class="skillbox"><b>采风</b>　${fmtSkill(peixiuOfficial.cai)}</p><details class="voicelist"><summary>武将台词</summary>${peixiuOfficial.lines.map(([k,v])=>`<p><b>${k}</b>　${esc(v)}</p>`).join('')}</details>`;
-  const foeOps=i?btn('aimode',smart?'切为标准 AI':'切为老练 AI','teal')+btn('aispeed',aiSpeed==='fast'?'切为常规节奏':'切为疾速节奏'):btn('art','更换立绘')+btn('skins','更换卡面');
+  const foeOps=i?btn('aimode',smart?'切为标准 AI':'切为老练 AI','teal')+btn('aispeed',aiSpeed==='fast'?'切为常规节奏':'切为疾速节奏'):btn('toggleselfwuxie',g.skipSelfWuxie?'开启自无懈询问':'关闭自无懈询问','teal')+btn('art','更换立绘')+btn('skins','更换卡面');
   modal(i?'群 · 士兵（电脑）':`${heroKg} · 裴秀（${peixiuOfficial.title}）`,`<div class="bio"><div class="art-preview ${i?'bot':'me'}"></div><div><p>${text}</p><p>体力 ${g.hp[i]} / ${D.maxHp(g,i)}　手牌 ${g.hand[i].length} 张</p></div></div>${skillHtml}${gearView(i,true)}<div class="buttons">${foeOps}${btn('close','返回对局','primary')}</div>`);return true
  }
  return false

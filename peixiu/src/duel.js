@@ -660,20 +660,23 @@ const Duel=(()=>{
   log(g,who(p)+'使用 '+fmt(c)+'，抵消'+what+'。',p?'foe':'good')
  }
  function trick(g,x){
-  if(!x.p&&!x.judging&&(has(g,'沛县')||(has(g,'玉门')&&g.chain[1])))return resolve(g,x,false);
+  if(!x.p&&!x.judging&&has(g,'沛县'))return resolve(g,x,false);
   // 每个目标单独开始一条反制链。电脑保护自己，或阻止对手获益。
   const favor=x.remaining?
    (x.t==='铁索连环'&&!g.chain[x.target]?1-x.target:x.target):
    (x.t==='火攻'&&x.target===x.p?(g.chain[0]&&g.chain[1]?x.p:1-x.p):x.p);
-  if(!!favor===!!x.negated){
+  const yumenBlocksAi=!x.p&&!x.judging&&has(g,'玉门')&&g.chain[1];
+  if(!!favor===!!x.negated&&!yumenBlocksAi){
    const ai=g.hand[1].find(c=>c.t==='无懈可击');
    // 裴秀满血且明牌在士兵手里都有同名牌时，保留无懈应对后续攻击。
    const keep=x.t==='五谷丰登'&&!x.counters?.length&&g.hp[0]>=maxHp(g,0)&&
     g.table.slice(harvestBase(g,x)).every(c=>g.hand[1].some(y=>y.t===c.t));
-   if(!ai||keep)return resolve(g,x,x.negated);
-   counter(g,x,1,ai);
+   if(ai&&!keep)counter(g,x,1,ai);
   }
-  if(g.hand[0].some(c=>c.t==='无懈可击')){
+  const aiStopped=!!favor===!!x.negated;
+  // 己方回合非判定锦囊允许自己无懈自己（如拆/顺/无中自无懈走图，或双无懈反制后再走图）。
+  const canAskMe=g.hand[0].some(c=>c.t==='无懈可击')&&(!aiStopped||(!g.turn&&!x.judging&&!g.skipSelfWuxie));
+  if(canAskMe){
    g.pending=x;g.phase='counter';return
   }
   resolve(g,x,x.negated)
@@ -1616,6 +1619,9 @@ const Duel=(()=>{
     }
     return hit(g,g.pending)
    }return
+  }
+  if(cmd==='noselfwuxie'&&g.phase==='counter'){
+   g.skipSelfWuxie=true;return resolve(g,g.pending,g.pending.negated)
   }
   if(['counter','fire','show','borrow'].includes(g.phase)){
    const x=g.pending;
