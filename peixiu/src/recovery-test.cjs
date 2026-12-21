@@ -3,7 +3,7 @@
 const {enterGame,reloadGame}=require('./browser-test.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright'),{pathToFileURL}=require('node:url');
-const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../peixiu-offline.html'))).href;
+const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../../peixiu-dingchuan-beta.html'))).href;
 const last=fs.readFileSync(path.join(__dirname,'legacy-118.json'),'utf8').trim(),old=JSON.parse(last);
 const channel=process.env.PEIXIU_BROWSER==='msedge'?'msedge':'chrome';
 async function test(){
@@ -14,7 +14,7 @@ async function test(){
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))errors.push(r.url())});
   page.setDefaultTimeout(16000);
-  const click=k=>page.locator('button[data-c="'+k+'"]:visible').first().click();
+  const click=async k=>(await page.locator('#sheet[open]').count()?page.locator('#sheet'):page).locator('button[data-c="'+k+'"]:visible').first().click();
   const pick=id=>page.locator('#cards button[data-i="'+id+'"]').click({position:{x:13,y:30}});
   const now=()=>page.evaluate(()=>{
    const obj=JSON.parse(localStorage.getItem(scriptKey));
@@ -59,6 +59,9 @@ async function test(){
   assert.equal(new Set(first.hand[0].slice(0,4).map(c=>c.s)).size,3);
   assert.equal(new Set(first.hand[0].slice(0,-2).map(c=>c.s)).size,4);
   await click('end');await pick(113);await pick(141);await pick(35);await click('confirm');await click('choose');
+  // 并州获得后还有一次是否发动决斗的询问，此局要留闪应对借刀。
+  const choice=await now();
+  if(choice.phase==='skillpick'){assert.equal(choice.pending.t,'并州');await click('pass')}
   await page.waitForFunction(()=>g.phase==='answer');await click('pass');
   await page.waitForFunction(()=>g.phase==='play'&&g.round===2);
   await pick(76);await click('confirm');if((await now()).phase==='counter')await click('pass');

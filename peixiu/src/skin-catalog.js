@@ -6,12 +6,10 @@ const SkinCatalog=(()=>{
   {id:'dingchuan',name:'一笔定川',tier:'限定',description:'限定 · 四式',faction:'晋',
    prefix:'dc',cuts:{entrance:[0,135],idle:[135,255],attack:[255,345],skill:[345,495]}},
   {id:'canglong',name:'笔引苍龙',tier:'限定',description:'限定 · 四式',faction:'晋',
-   prefix:'cc',cuts:{entrance:[0,90],idle:[90,180],attack:[180,252],skill:[252,360]}}
+   prefix:'cc',effects:{attack:'龙吼',skill:'水滴'},cuts:{entrance:[0,90],idle:[90,180],attack:[180,252],skill:[252,360]}}
  ];
  const find=id=>list.find(s=>s.id===id);
  const get=id=>find(id)||list[0];
- const media=list.filter(s=>s.prefix).flatMap(s=>[
-  [s.prefix+'Movie',s.id+'.mp4'],[s.prefix+'Frame',s.id+'-portrait.webm'],[s.prefix+'Home',s.id+'-cover.mp4']
- ]);
- return {list,find,get,media};
+ const packs=list.filter(s=>s.cuts).map(s=>s.prefix+'Rig');
+ return {list,find,get,packs};
 })();

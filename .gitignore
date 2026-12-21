@@ -23,3 +23,12 @@ peixiu-dingchuan-beta.html
 backup/
 peixiu/src/*.mp4
 peixiu/src/*.webm
+
+/peixiu-realtime.html
+/tests/.tmp/
+/tests/parallel/
+/tests/results/
+/tests/breakout/
+/tests/control/
+/tests/rig-*/*
+!/tests/rig-*/*.cjs

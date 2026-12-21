@@ -196,7 +196,13 @@ function closeModal(){
   const back=sheet.querySelector('.zhou-book')?.backToSetup;
   if(back)return back()
  }
- if(sheet.open)sheet.close();if(onCover)return describeSession();renderCardTip();schedule()}
+ if(sheet.open){
+  const limitedPreview=hasDom&&sheet.querySelector('#dcGallery');
+  sheet.close();
+  // Release the gallery canvas before resuming the table. The dialog close event is queued.
+  if(limitedPreview&&typeof Dingchuan!=='undefined')Dingchuan.gallery(null);
+ }
+ if(onCover)return describeSession();renderCardTip();schedule()}
 function schedule(){
  clearTimeout(timer);if(g.phase==='ai'&&!sheet.open)timer=setTimeout(()=>go('tick'),hasDom?(aiSpeed==='fast'?480:1250):840)
 }

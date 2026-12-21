@@ -16,11 +16,14 @@ const CustomArt=(()=>{
     // 不克隆打开中的对话框、手牌、存档、上传文件名或浏览器注入脚本。
     const code=document.currentScript||node('game-script');
     if(!code||!document.body||!root)return null;
-    const movieBlock=id=>{
-    const movie=node(id)?.textContent||'';
-    return movie&&!/[^a-zA-Z0-9+/=]/.test(movie)?'\x3cscript type="application/octet-stream" id="'+id+'">'+movie+'<\/script>':'';
-    };
-    const includeMovie=SkinCatalog.media.map(([id])=>movieBlock(id)).join('');
+    // Keep one copy of each compressed pack. Read its text only for an export.
+    const packs=SkinCatalog.packs.map(id=>[id,node(id)]);
+    const appendPacks=()=>packs.map(([id,el])=>{
+      const data=el?.textContent||'';
+      if(!data)return '';
+      if(/[^a-zA-Z0-9+/=]/.test(data))throw Error('动皮资源异常');
+      return '\x3cscript type="application/octet-stream" id="'+id+'">'+data+'<\/script>';
+    });
     const copy=document.body.cloneNode(true);
     copy.querySelectorAll('script,style,link,iframe,frame,object,embed,base,meta,noscript').forEach(n=>n.remove());
     copy.querySelectorAll('*').forEach(n=>{
@@ -35,7 +38,7 @@ const CustomArt=(()=>{
     const icons=valid(icon)&&icon.startsWith('data:image/png;')?'<link rel="icon" type="image/png" href="'+icon+'"><link rel="apple-touch-icon" href="'+icon+'">':'';
     const mobile='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">';
     return {head:'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'+mobile+icons+'<title>'+title+'</title><style>'+css+'</style></head><body>'+copy.innerHTML,
-      tail:includeMovie+'\x3cscript'+(code.id==='game-script'?' id="game-script"':'')+'>'+code.textContent+'<\/script></body></html>'}
+      appendPacks,tail:'\x3cscript'+(code.id==='game-script'?' id="game-script"':'')+'>'+code.textContent+'<\/script></body></html>'}
   })();
   function note(){
     return loading.size?'正在处理本地图片…':slots.some(k=>!saved[k])?'此浏览器未能保存更改。可导出离线版保留立绘。':status;
@@ -137,7 +140,7 @@ const CustomArt=(()=>{
       for(const k of slots)if(valid(art[k]))pay[k]=art[k];
       if(typeof CardArt!=='undefined')pay.cards=CardArt.payload();
       const data='\x3cscript id="builtin-art" type="application/json">'+JSON.stringify(pay).replace(/</g,'\\u003c')+'<\/script>';
-      const blob=new Blob([pristine.head,data,pristine.tail],{type:'text/html;charset=utf-8'});
+      const blob=new Blob([pristine.head,data,...pristine.appendPacks(),pristine.tail],{type:'text/html;charset=utf-8'});
       const a=document.createElement('a');const temp=URL.createObjectURL(blob);
       a.href=temp;a.download='PeiXiu-custom-offline.html';a.hidden=true;
       document.body.appendChild(a);

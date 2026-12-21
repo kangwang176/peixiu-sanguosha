@@ -8,13 +8,13 @@ const options=args.filter(x=>x!=='compact'&&x!=='reference');
 assert.ok(options.length<=1&&args.length===options.length+Number(compact),'参数应为 [局数] [compact|reference]');
 const maps=['terrain.js','compact.js'];
 if(reference||fs.existsSync(path.join(__dirname,'reference.js')))maps.push('reference.js');
-const files=[...maps,'junzheng.js','duel.js','card-art.js','session.js','ui.js','screen.js','controls.js'];
+const files=[...maps,'skin-catalog.js','junzheng.js','duel.js','card-art.js','session.js','ui.js','screen.js','controls.js'];
 const store=new Map(),noop=()=>{};
 const node=()=>({dataset:{},style:{setProperty:noop},classList:{toggle:noop},
  addEventListener:noop,setAttribute:noop,querySelector:()=>null,showModal:noop,close:noop});
 const context={
  storeReset:key=>store.delete(key),
- document:{documentElement:{dataset:{}},addEventListener:noop,getElementById:node},
+ document:{documentElement:{dataset:{},classList:{contains:()=>false}},addEventListener:noop,getElementById:node},
  window:{addEventListener:noop,location:{hash:''},history:{replaceState:noop}},
  localStorage:{getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)},
  URLSearchParams,CustomArt:{init:noop},setTimeout:noop,clearTimeout:noop

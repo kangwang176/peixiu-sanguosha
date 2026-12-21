@@ -27,16 +27,17 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]) #welcomeTitle{whit
  html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]) #welcome .welcome-bio{width:78%}
 }
 #dcPortrait,#dcCover,#dcGallery{
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 0;
+ position:absolute;inset:0;width:100%;height:100%;
  pointer-events:none;display:block;z-index:0;max-width:none
 }
 #dcPortrait[hidden],#dcCover[hidden],#dcGallery[hidden]{display:none!important}
-@media (min-aspect-ratio:6/5){#dcCover{object-position:38% center}}
 html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #mine .artbox{
  background:var(--limitPose) center top/cover no-repeat,#1e1b28!important;overflow:hidden
 }
-#dcPortrait{height:100%;object-position:50% 0;transform:none}
-#dcPortrait.wide-fallback{top:9.5%;height:100%;object-position:45% top;mask-image:linear-gradient(transparent,#000 4%)}
+html[data-hero-skin=canglong]:not(.custom-me) #mine .artbox{
+ background-size:auto 141.5%!important;background-position:44% 29%!important
+}
+#dcPortrait{height:100%;transform:none}
 html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .art-preview.me{background:var(--limitPose) center top/cover no-repeat!important}
 #dcGallery{object-fit:contain;object-position:center;z-index:1}
 .dc-exhibit .gal-stage-frame{background:var(--dcStill) center/cover no-repeat}
@@ -45,6 +46,11 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
 .dc-exhibit .gal-state-pill.burst{background:linear-gradient(105deg,#482456df,#1b132acc)}
 .dc-exhibit .gal-fx-btn.active{background:linear-gradient(180deg,#704780,#412242);color:#fff6d9;box-shadow:inset 0 0 0 1px #f1c481}
 .dc-exhibit .gal-fx-btn span:first-child{letter-spacing:.35em}
+.dc-exhibit[data-preview-skin=canglong] :is([data-gal-fx=attack],[data-gal-fx=skill]) span:first-child{letter-spacing:.03em;white-space:nowrap}
+@media(max-width:900px),(max-height:520px){
+ .dc-exhibit[data-preview-skin=canglong] .gal-fx-btn{padding-inline:4px;font-size:12px}
+ .dc-exhibit[data-preview-skin=canglong] :is([data-gal-fx=attack],[data-gal-fx=skill]) .gal-play-ico{display:none}
+}
 .gal-tag.dc-tag,.gal-lim-tag.dc-tag{background:#633376;color:#ffe9b6;border:1px solid #d3a96c}
 .gal-tab-thumb.dingchuan,.hero-skin-pick .skin-thumb.dingchuan{
  background:var(--dcStill) 46% 0/auto 188% no-repeat
@@ -54,12 +60,8 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
  background:var(--ccPose) 47% 12%/cover no-repeat
 }
 .dc-exhibit[data-preview-skin=canglong] .gal-stage-frame{background-image:var(--ccStill)}
-#dcPortrait.wide-fallback[data-skin=canglong]{top:0;height:100%;object-position:47.625% top;mask-image:none}
-/* The camera is 450 units tall, aligned to x=575 on the color plate. */
-#dcPortrait.packed{inset:auto auto 0 50%;width:auto;height:142.22222222%;max-height:none;aspect-ratio:1248/640;object-fit:contain;transform:translateX(-46.07371795%)}
 #dcBreakout{position:fixed;display:block;z-index:120;max-width:none;max-height:none;pointer-events:none}
 @media (min-aspect-ratio:6/5){
- #dcCover[data-skin=canglong]{object-position:34% center}
  html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{background-position:34% center!important}
 }
 .skin-cabinet .gal-tabs{flex-wrap:nowrap}
@@ -104,7 +106,6 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
   height:min(105vw,51dvh);background-position:49% top!important;
   mask-image:linear-gradient(transparent,#000 7%,#000 42%,transparent 95%)
  }
- #dcCover[data-skin=canglong]{object-position:49% top}
 }
 @media(max-height:435px){
  html.mob-land .dc-exhibit .gal-bio-box{display:none}

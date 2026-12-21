@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>裴秀行记 · 双限定鉴赏</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0,#223d41,transparent 75%),#050e14;color:#fae6b5;font:16px 'STKaiti','KaiTi','Songti SC',serif}
+main{width:min(95vw,1600px,calc((100dvh - 184px)*16/9));padding:8px 0}
+header,footer,nav,.controls{display:flex;align-items:center;gap:10px;justify-content:space-between}
+header{margin-bottom:13px}h1{font-size:clamp(20px,2vw,30px);margin:0;display:flex;align-items:center;gap:.55em;letter-spacing:.14em;font-weight:500}
+h1 i{font-style:normal;font-size:.8em;padding:1px 2px;border:1px solid #e1c495;outline:1px solid #823c26;outline-offset:1px;color:#fff1ca;background:#93351e;letter-spacing:0}
+h1 small{font-size:.56em;color:#baaa8d}
+button{background:#0b1d22;border:1px solid #8a7856;box-shadow:0 0 0 2px #08202a inset;color:#ebddc2;padding:8px 1.12em;cursor:pointer;font:inherit;letter-spacing:.06em;border-radius:3px;white-space:nowrap}
+button:hover,button:focus-visible{color:#fff8e6;border-color:#fff1bd}
+button[aria-pressed=true]{background:linear-gradient(#3d6969,#113b44);box-shadow:0 0 0 2px #113237 inset,0 0 14px #ffdc7e23;border-color:#f9d38a;color:#ffedba}
+nav button[aria-pressed=true]{background:linear-gradient(#704370,#3b2353);box-shadow:0 0 0 2px #351c35 inset}
+section{position:relative;outline:1px solid #b3915c;outline-offset:3px;aspect-ratio:16/9;background:#06151b;box-shadow:0 0 28px #0009}
+canvas{display:block;width:100%;height:100%}
+section::after{content:"";pointer-events:none;position:absolute;inset:0;border:1px solid #e3d3a4c9;box-shadow:inset 0 0 18px #14111236}
+p{position:absolute;inset:45% 5% auto;text-align:center;text-shadow:0 2px 4px black}
+.controls{margin:14px 0 8px;font:14px sans-serif;color:#d6be88}
+.controls button{padding:6px 10px;font-size:13px}
+#pos{flex:auto;min-width:40px;accent-color:#d8b675;cursor:pointer}
+output{min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
+footer{display:grid;grid-template-columns:repeat(4,1fr)}footer button{font-size:17px}footer kbd{color:#998970;margin-right:12px;font:12px Georgia,serif}
+@media(max-width:720px),(max-height:525px){
+main{width:94vw;padding:6px 0}h1 small,kbd{display:none}header{margin-bottom:10px}button,footer button{padding:8px 5px;font-size:14px;letter-spacing:0}nav{gap:5px}
+.controls{gap:4px}.controls button{padding:7px 6px}
+footer{gap:5px;grid-template-columns:repeat(2,1fr)}
+}
+@media(orientation:landscape) and (max-height:525px){
+main{width:min(96vw,calc(100dvh * 16/9));padding:0}
+header,.controls,footer{position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:min(95vw,calc(100dvh * 16/9 - 16px));transition:opacity .25s}
+header{top:7px}h1{font-size:16px;text-shadow:1px 1px 4px #142630}
+.controls{bottom:36px;margin:0;background:#05121bc4}footer{bottom:4px;grid-template-columns:repeat(4,1fr)}
+button,footer button,.controls button{padding:4px 6px;font-size:13px}
+body.clear :is(header,.controls,footer){opacity:0;pointer-events:none}
+section{outline:none}
+}
+@media(max-width:380px){h1{font-size:16px}.controls button{font-size:11px}output{min-width:66px;font-size:12px}}
+</style></head>
+<body><main>
+<header><h1><i>晋</i>裴秀行记 <small>限定鉴赏</small></h1>
+<nav aria-label="选择皮肤">
+<button data-skin="dingchuan">一笔定川</button><button data-skin="canglong">笔引苍龙</button>
+</nav></header>
+<section><canvas id="art" width="960" height="540" aria-label="皮肤动作画面"></canvas><p role="status" id="status">正在展卷…</p></section>
+<div class="controls">
+<button id="play" title="空格键">暂停</button>
+<input id="pos" type="range" aria-label="动作进度" min="0" value="0" step="0.01"><output id="time"></output>
+<button id="speed">1×</button><button id="audio">静音</button><button id="wide">全屏</button>
+</div>
+<footer aria-label="动作"></footer>
+</main>
+/*RIG_TAGS*/
+<script>
+/*RIG_SCRIPT*/
+;(()=>{
+ const $=s=>document.querySelector(s),canvas=$('#art'),ctx=canvas.getContext('2d'),sound=LimitedRigs.effects();
+ const pos=$('#pos'),status=$('#status'),moves=['entrance','idle','attack','skill'];
+ let model,skin,action,clock=0,lastDraw=0,offset=0,running=true,volume=false,rate=1,ticket=0,raf=0,hideTimer;
+ const duration=()=>{const [a,b]=skin.cuts[action];return b-a};
+ function syncSound(){
+  sound.stop();
+  if(volume&&running&&model&&!document.hidden)sound.play(skin.id,action,offset/30,rate);
+ }
+ function reset(){
+  clock=performance.now();lastDraw=0;
+  $('#play').textContent=running?'暂停':'播放';
+  syncSound();schedule();
+ }
+ function select(move){
+  action=move;offset=0;running=true;
+  pos.max=duration()-.01;
+  for(const b of document.querySelectorAll('[data-move]'))b.setAttribute('aria-pressed',b.dataset.move===action);
+  reset();
+ }
+ async function load(id){
+  const t=++ticket;
+  model?.dispose();model=null;skin=SkinCatalog.get(id);
+  for(const b of document.querySelectorAll('[data-skin]'))b.setAttribute('aria-pressed',b.dataset.skin===id);
+  status.hidden=false;status.textContent='正在展卷…';
+  $('footer').replaceChildren(...moves.map((move,i)=>{
+   const b=document.createElement('button'),k=document.createElement('kbd'),effect=skin.effects?.[move];
+   b.dataset.move=move;k.textContent=i+1;
+   b.append(k,['登场','待机','普攻','技能'][i]+(effect?' · '+effect:''));
+   b.onclick=()=>select(move);return b;
+  }));
+  select('entrance');
+  try{
+   const rig=await LimitedRigs.open(id,false,()=>t!==ticket);
+   if(t!==ticket){rig?.dispose();return}
+   model=rig;status.hidden=true;reset();
+  }catch(e){status.textContent='贴图加载失败，请重新选择皮肤。';console.error(e)}
+ }
+ function schedule(){if(!raf&&model&&!document.hidden)raf=requestAnimationFrame(tick)}
+ function tick(now){
+  raf=0;if(!model||document.hidden)return;
+  if(running)offset+=Math.max(0,now-clock)*.03*rate;
+  clock=now;
+  if(offset>=duration()){
+   if(action!=='idle'){select('idle');return}
+   offset%=duration();
+  }
+  if(!lastDraw||now-lastDraw>=31){
+   const w=Math.min(1600,Math.ceil(canvas.clientWidth*devicePixelRatio/16)*16);
+   if(canvas.width!==w){canvas.width=w;canvas.height=w*9/16}
+   const q=w/1600,frame=skin.cuts[action][0]+offset;
+   ctx.setTransform(q,0,0,q,0,0);
+   model.paint(ctx,frame,'scene',q);
+   canvas.dataset.skin=skin.id;canvas.dataset.action=action;canvas.dataset.frame=frame.toFixed(3);
+   pos.value=offset;
+   $('#time').textContent=(offset/30).toFixed(2)+' / '+(duration()/30).toFixed(1)+'s';
+   lastDraw=now;
+  }
+  if(running)schedule();
+ }
+ for(const b of document.querySelectorAll('[data-skin]'))b.onclick=()=>load(b.dataset.skin);
+ pos.oninput=()=>{running=false;offset=Number(pos.value);reset()};
+ $('#play').onclick=()=>{running=!running;reset()};
+ $('#speed').onclick=()=>{rate=rate===1?.5:rate===.5?.25:1;$('#speed').textContent=rate+'×';reset()};
+ $('#audio').onclick=()=>{volume=!volume;$('#audio').textContent=volume?'有声':'静音';syncSound()};
+ if(!document.fullscreenEnabled)$('#wide').hidden=true;
+ $('#wide').onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{$('#wide').hidden=true}
+ };
+ document.onfullscreenchange=()=>$('#wide').textContent=document.fullscreenElement?'退出':'全屏';
+ document.onvisibilitychange=reset;window.onresize=()=>{lastDraw=0;schedule()};
+ function reveal(){
+  document.body.classList.remove('clear');clearTimeout(hideTimer);
+  if(running)hideTimer=setTimeout(()=>{if(running)document.body.classList.add('clear')},3100);
+ }
+ document.onpointerdown=reveal;document.onpointermove=reveal;document.onfocusin=reveal;
+ document.onkeydown=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  reveal();
+  if(e.key===' '){e.preventDefault();$('#play').click()}
+  if(/^[1-4]$/.test(e.key))select(moves[e.key-1]);
+  if(e.target!==pos&&['ArrowLeft','ArrowRight'].includes(e.key)){
+   e.preventDefault();running=false;offset=Math.min(duration()-.01,Math.max(0,offset+(e.key==='ArrowLeft'?-1:1)));reset();
+  }
+ };
+ reveal();load(location.hash==='#dingchuan'?'dingchuan':'canglong');
+})();
+</script></body></html>

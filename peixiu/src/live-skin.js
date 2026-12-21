@@ -1401,7 +1401,7 @@ const LiveSkin=(()=>{
    id:'canglong',name:'笔引苍龙 · 裴秀',shortName:'笔引苍龙',
    badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
    bio:'长风拂袖，江水倒悬。裴秀引笔过山峡，苍龙随笔势破浪而出。',
-   rigNote:'开局时苍龙出水。使用【杀】触发普攻，发动茂著、尽览或采风触发技能，收笔后回到待机。',
+   rigNote:'开局时苍龙出水。出【杀】时苍龙怒吼，发动茂著、尽览或采风时，水滴从笔尖飞出。',
    hasXray:false
   },
   dingchuan:{
@@ -1459,14 +1459,14 @@ const LiveSkin=(()=>{
    lineCursor:VOICE_LINES.map(()=>0)
   };
   gallery=gObj;
-  loadRig();loadDefault();
+  if(skin==='xingyu')loadRig();else if(skin==='default')loadDefault();
 
   const updateHud=()=>{
    const info=SKIN_INFO[gObj.skin];
    const legStatic=isLegStatic();
    const pill=rootEl.querySelector('.gal-state-pill');
    const txt=rootEl.querySelector('.gal-state-txt');
-   if(txt)txt.textContent=Dingchuan.supports(gObj.skin)?info.shortName+' · '+Dingchuan.names[gObj.state]:info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
+   if(txt)txt.textContent=Dingchuan.supports(gObj.skin)?info.shortName+' · '+Dingchuan.names[gObj.state]+(SkinCatalog.get(gObj.skin).effects?.[gObj.state]?' · '+SkinCatalog.get(gObj.skin).effects[gObj.state]:''):info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
    if(pill)pill.classList.toggle('burst',Dingchuan.supports(gObj.skin)&&gObj.state!=='idle');
    const hideFx=!!info.isStatic||!!info.noFxPanel;
    const fxHead=rootEl.querySelector('.gal-fx-head'),fxGrid=rootEl.querySelector('.gal-fx-grid');
@@ -1474,6 +1474,11 @@ const LiveSkin=(()=>{
    if(fxGrid){
     fxGrid.hidden=hideFx;
     fxGrid.querySelectorAll('[data-gal-fx]').forEach(b=>{
+     const action=b.dataset.galFx,effect=SkinCatalog.get(gObj.skin).effects?.[action];
+     const label=Dingchuan.names[action]+(effect?' · '+effect:'');
+     b.title=label;b.setAttribute('aria-label',label);
+     const caption=b.querySelector('span:first-child');
+     if(caption&&caption.textContent!==label)caption.textContent=label;
      b.classList.toggle('active',!hideFx&&b.dataset.galFx===gObj.state);
     });
    }
@@ -1563,6 +1568,7 @@ const LiveSkin=(()=>{
    if(tab){
     const id=tab.dataset.galTab;
     gObj.skin=SkinCatalog.get(id).id;
+    if(id==='xingyu')loadRig();else if(id==='default')loadDefault();
     if(!SKIN_INFO[gObj.skin].hasXray)gObj.xray=false;
     resetVoiceButtons();
     gObj.gustStart=-10;
@@ -1762,7 +1768,7 @@ const LiveSkin=(()=>{
   document.addEventListener('visibilitychange',tickCheck);
   window.addEventListener('resize',()=>{if(!frozen)renderAll(performance.now())},{passive:true});
   const sheetEl=document.getElementById('sheet');
-  if(sheetEl)sheetEl.addEventListener('close',()=>{gallery=null;sync()});
+  if(sheetEl)sheetEl.addEventListener('close',()=>{if(sheetEl.open)return;gallery=null;sync()});
   if(typeof MutationObserver!=='undefined'){
    const mo=new MutationObserver(()=>{if(gallery&&gallery.updateSkinUI)gallery.updateSkinUI();sync()});
    mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-hero-skin','data-leg-static','class']});

@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path')
+const output=path.resolve(__dirname,'rig.js')
+const runtime=fs.readFileSync(path.resolve(__dirname,'actor.in.js'),'utf8')
+ .replace('/*BIND*/null',JSON.stringify(require('./bind.json')))
+ .replace('/*KEYS*/null',JSON.stringify(require('./keys.json')).replace(/\],\[/g,'],\n['))
+new Function(runtime)
+fs.writeFileSync(output,runtime)

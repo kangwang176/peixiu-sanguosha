@@ -1,32 +1,39 @@
 # 裴秀行记 · 双限定内测版
 
-> **Git 分支说明**：本分支（`beta/dual-limited`）**仅跟踪内测源码与轻量静态图**；成品单文件 `peixiu-dingchuan-beta.html`（~92.7 MiB）以及 6 路视频素材（`dingchuan.mp4`、`dingchuan-portrait.webm`、`dingchuan-cover.mp4`、`canglong.mp4`、`canglong-portrait.webm`、`canglong-cover.mp4`，共 ~59.8 MiB）已通过 `.gitignore` 排除，不进入 Git 历史。本地打包前，请先将上述 6 路视频放到 `peixiu/src/` 目录，再在仓库根目录执行 `node peixiu/src/build.cjs`（或 `powershell -NoProfile -ExecutionPolicy Bypass -File .\peixiu\build.ps1`）。
+本分支为 `beta/dual-limited`。在仓库根目录使用 Node.js 22 或更高版本执行以下命令。
 
-构建完成后直接打开 `peixiu-dingchuan-beta.html`，无需联网或旁置文件。使用原路径刷新可保留内测存档。内测与正式版的进度、立绘、卡面及偏好分开保存。
+```sh
+node peixiu/src/build.cjs
+```
 
-雅阁、鉴赏阁和本地立绘都按原皮《地载十六州》、传说《行舆开秘》、限定《一笔定川》、限定《笔引苍龙》排列。有记录时沿用上次选择，新用户默认穿戴《一笔定川》。两款限定的动作触发方式相同。开新局登场，续局直接待机，使用杀触发普攻，茂著、尽览、采风触发技能。点击武将框的衣服按钮或在雅阁进入典藏鉴赏阁，可切换经典、传说、限定并逐段预览。动效开关关闭时局内显示静态图，鉴赏阁支持单独试看。封面与待机静音，出招音效随游戏音效开关。
+构建过程只使用 Node 内置模块和仓库内的资源。无需准备影片、安装编解码器或连接网络。输出两个独立的单文件，均可直接在浏览器打开。
 
-## 这一版的武将框
+| 文件 | 用途 |
+| --- | --- |
+| `peixiu-dingchuan-beta.html` | 游戏内测版，约 6.32 MiB，包含牌局、四款皮肤与鉴赏阁 |
+| `peixiu-realtime.html` | 双限定横版鉴赏，约 2.07 MiB，可切换皮肤、单独播放动作、慢放、暂停和逐帧查看 |
 
-保留正式版的六张边框与势力素材。《地载十六州》显示魏旗，其他三款显示晋旗，士兵显示群徽。每款限定都内置 1600×900 的横版 H.264 影片、1248×640 的武将框 VP8 合成素材和静音封面循环。浏览器无法解码 VP8 时，局内回退到横版取景，保留动作，关闭出框。
+生成的 HTML 由本地构建，Git 跟踪全部必要源码、静态贴图与短音效。仓库原有的 `peixiu/peixiu-offline.html` 仍为正式版，内测构建不会覆盖它。
+
+## 使用说明
+
+- 内测存档与正式版分开。更新时保留原文件位置，使用同一浏览器及用户配置。浏览器可能按文件路径隔离本地存储。
+- 原皮《地载十六州》、传说《行舆开秘》、限定《一笔定川》和《笔引苍龙》依次展示。新用户默认穿戴《一笔定川》。在雅阁或局内衣服按钮进入鉴赏阁。
+- 新局播放登场，续局直接待机。使用【杀】触发普攻，发动茂著、尽览或采风触发技能。武将框临时扩展前景展示动作，收招后恢复。关闭动效时局内回退到静态立绘。封面及待机静音，出招遵循音效开关。
+- 独立鉴赏页默认打开《笔引苍龙》。数字键 1 至 4 选择四个动作，空格暂停或继续，方向键单帧步进。进度条可拖动，倍速可切换 1、0.5 和 0.25 倍。切换标签页不会在后台继续演出。
+
+## 实时渲染
 
 | 皮肤 | 登场 | 待机 | 普攻 | 技能 |
 | --- | --- | --- | --- | --- |
-| 一笔定川 | 0–134 | 135–254 | 255–344 | 345–494 |
-| 笔引苍龙 | 0–89 | 90–179 | 180–251 | 252–359 |
+| 一笔定川 | 0–134 | 135–254 | 255–344，挥笔 | 345–494，青龙 |
+| 笔引苍龙 | 0–89 | 90–179 | 180–251，龙吼 | 252–359，水滴 |
 
-每秒 30 帧，表中帧号从零开始，含首尾。《一笔定川》保留上一版近景和主页构图。《笔引苍龙》以修复笔尖水弧的影片为基础，待机改用全身取景，胸腹衣襟由腰带定位。水龙沿两个正向片段重叠衔接。竖屏封面同时露出笔锋与龙首。
+帧号为每秒 30 帧的动作坐标。浏览器按时钟采样骨骼曲线。每套皮肤只存一组分层贴图，封面、武将框、鉴赏阁共享模型。两个输出均不包含 MP4、WebM 或逐帧图序列。
 
-普攻与技能让人物、笔势和龙越过边框。武将框中心画幅为 414×450，外围色彩图与半分辨率灰度遮罩存于同一视频帧，浏览器按帧合成外侧轮廓。回到待机或换肤时释放出框画布。
-
-[待机](tests/breakout/desk-canglong-idle.png) · [技能出框](tests/breakout/desk-canglong-skill.png) · [定川出框](tests/breakout/desk-dingchuan-skill.png)
-
-[笔引苍龙](tests/parallel/desktop-canglong-gallery.jpg) · [主页](tests/parallel/desktop-canglong-cover.jpg) · [四种皮肤和士兵](tests/results/all-factions.png) · [手机横屏](tests/results/landscape-factions.jpg) · [手机竖屏](tests/results/portrait-factions.jpg)
-
-## 构建与核验
-
-- 在本目录运行 `node peixiu/src/build.cjs` 生成根目录下的内测单文件。peixiu/peixiu-offline.html 是未改动的正式版对照副本。
-- 若需重渲《一笔定川》武将框，原分层工程在相邻的 PeiXiu-Jade/dingchuan-long-v41。设置 FFMPEG，安装 sharp 和 @napi-rs/canvas 后用 `node tests/portrait-take.cjs all 4`，随后用 `node tests/edge-frames.cjs dingchuan build`。主页循环用 `node tests/cover-take.cjs --full`。只重新打包时无需此步骤。
-- 若需更新《笔引苍龙》，先准备好相邻项目 PeiXiu-Jade/four-actions/dist/dragon.mp4。设置 FFMPEG 和 NODE_PATH，依次运行 `node tests/canglong-media.cjs`、`node tests/canglong-portrait.cjs`、`node tests/edge-frames.cjs canglong build`，再构建 HTML。
-- 运行 `node tests/breakout-test.cjs` 验证出框遮罩、手牌数和收回。运行 `node tests/accept.cjs --parallel` 检查两款限定各自的三个离线窗口。运行 `node tests/factions.cjs` 核对六张素材及四套皮肤在三种尺寸下的实际显示。运行 `node tests/export.cjs` 验证导出的 HTML 和六路影片。相关依赖、测试上下文见 [测试说明](tests/README.md)。
-- 最终验收见 [三窗口报告](tests/parallel/report.json)、[阵营报告](tests/results/factions.json) 和 [导出报告](tests/results/export-check.json)。仅模拟手机视口与触摸，未测试实体手机。
+- `peixiu/src/rig-dc` 保存《一笔定川》的网格、骨骼、笔迹与龙体。优先使用 WebGL 2，软件回退的网格画布最高为 880 × 495。水纹改用矢量笔触。
+- `peixiu/src/rig-cc` 保存《笔引苍龙》人物的绑定、关节曲线和静态图集。修改绑定或关键帧后执行 `node peixiu/src/rig-cc/compile.cjs`。待机时固定胸腹，分别驱动手臂、发丝、衣摆、鞋靴。原始手部细节在大幅放大时略软。
+- `peixiu/src/rig-water` 通过 14 个控制点驱动水龙，使用独立的龙首、下颚、水带与浪花。普攻在龙口生成声浪，技能从笔尖生成水滴。待机沿单向相位循环。
+- `peixiu/src/pack-rigs.cjs` 和 `limited-rigs.js` 负责静态资源索引、按需解码和卸载。一次只使用一套限定模型。武将框下人物和部分背景按较小尺寸解码，切换模型时释放位图，切入后台时停止绘制。武将框镜头独立于横版舞台。
+- `peixiu/src/skin-data` 存放压缩后的 WebP 与 6 段 MP3。牌图沿用原分辨率并经高质量有损压缩。原图仍保存在工程内。
+- 重新制作原始分层或音效时，导出脚本需要对应的外部美术工程、原始素材及图形工具。常规打包和运行均不依赖这些文件。测试方法见 [验收说明](tests/README.md)。
