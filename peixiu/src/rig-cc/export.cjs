@@ -47,75 +47,84 @@ function pack(){
    crop[a.k]=[x,y,a.w,a.h,a.x,a.y,a.scale]
    x+=a.w+5;h=Math.max(h,a.h)
  }
+ crop.size=[1120,y+h+2]
  if(y+h>1400)throw Error('atlas overflow')
  return sharp(atlas.canvas.toBuffer('image/png')).extract({left:0,top:0,width:1120,height:y+h+2}).webp({quality:96,alphaQuality:97,effort:6,smartSubsample:true}).toFile(target+'cc-actor.webp')
 }
 
+
 function makeTracks(){
  const src=f=>require(path.join(project,'src/'+f+'.cjs'))
- const {tween}=src('cloak'),{pose}=src('brush'),{track}=ref
+ const {tween}=src('cloak'),{pose}=src('brush')
  const heads=require(path.join(project,'assets/track.json'))
- const poses=require(path.join(project,'ref/timeline.json'))
  const front=bind('write-arm',s=>s+'\nmodule.exports.geometry=id=>[camera(id),coords(id),turn(id)]')
- const intro=[0,3,5,7,10,13,15,18,20,23,26,28,29,30,31,32,33,34,36,39,42,45,48,51,52,53,54,55,57,60,63,66]
- const act=[70,73,76,80,84,88,90,180,184,187,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,207,211,216,221,226,231,236,239,242,244,245,247,249,251,252,257,262,267,272,277,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,308,313,318,322,324,325,326,327,328,329,332,336,341,346,352,359]
+ const aft=bind('rest-arm',s=>s+'\nmodule.exports.edge=id=>track(timeline[id].n,pose)')
  const {sin,cos,PI,hypot,atan2}=Math
  const rad=PI/180,round=n=>Math.round(n*100)/100
  const clip=(x,a,b)=>Math.min(b,Math.max(a,x))
- const wrap=(a,start)=>a-360*Math.round((a-start)/360)
  const data=[]
- for(let i of [...intro,...act]){
-   let headX,headY,tilt,scale=1,hipX,hipY,elX,elY,handX,handY,face,fore,lean=0,swing=0
-   if(i<70){
-    const n=i+20,[x,y,s]=heads[n]
-    const [,,[e,w],h,,[a,b]]=tween(n)
-    const [,x1,y1,,,x2,y2]=pose(Math.max(22,n))
-    scale=s;headX=x-4.1*s;headY=y+2*s
-    tilt=track(i,[[0,17],[15,20],[25,10],[31,12],[38,19],[46,17],[57,11],[66,3]])[0]
-    hipX=(a[0]+b[0])*.5;hipY=(a[1]+b[1])*.5
-    elX=e[0];elY=e[1];handX=h[0];handY=h[1]
-    fore=wrap(atan2(e[1]-w[1],e[0]-w[0])/rad,i<=6?90:i<=31?172:51)
-    face=wrap(atan2(y1-y2,x1-x2)/rad,fore)
-    lean=track(i,[[0,30],[10,15],[21,2],[28,-1],[33,0],[37,-4],[47,1],[54,2],[66,3]])[0]
-    swing=track(i,[[0,37],[12,32],[21,12],[27,3],[33,-6],[45,4],[57,-4],[66,-2]])[0]
+ const section=src('sleeve').panels.edge
+ const wind=[[20,33],[26,34],[30,29],[35,25],[40,18],[46,10],[50,7],[55,16],[60,12],[66,6],[72,0],[77,-3],[80,1],[86,0]]
+ const facing=[[20,.17],[30,.245],[36,.239],[46,.074],[51,.09],[58,.235],[65,.199],[75,.147],[82,.045],[86,-.037],[90,-.101],[109,-.101]]
+ // Match the real shoulder and wrist tracks, not the angle between the
+ // outer corners of the sleeve. Track the brush tip as a separate constraint.
+ for(let i=0;i<360;i++){
+   if(i>90&&i<180||i>66&&i<70)continue
+   if(i<67){
+     const n=i+20,[x,y,s,r]=heads[n]
+     const [out,inn,[e,w],h,tail,[a,b]]=tween(n)
+     const [,x1,y1,x2,y2,u,v]=pose(Math.max(22,n))
+     const L=hypot(x2-x1,y2-y1)
+     // Grip centre is the orthogonal projection of the wrist on the shaft.
+     const g=clip(((w[0]-x1)*(x2-x1)+(w[1]-y1)*(y2-y1))/(L*L),.19,.58)
+     const [gx,gy]=[x1+g*(x2-x1),y1+g*(y2-y1)]
+     const [lift]=ref.track(n,facing),[swing]=ref.track(n,wind)
+     const roll=atan2(b[1]-a[1],b[0]-a[0])
+     const fore=section([...out,...inn,e,out[0]])
+     const back=section(tail?[h,...tail,h]:[h,[h[0]+1,h[1]+.3],h])
+     const contour=(fn,k,wx,wy,shrink)=>Array.from({length:k},(_,j)=>{
+       const [x,y]=fn(j/k)
+       return [wx+(x-wx)*shrink,wy+(y-wy)*shrink]
+     }).flat()
+     data.push([i,x-4.1*s,y+2*s,(lift+.098)/rad,s,(a[0]+b[0])*.5,(a[1]+b[1])*.5,...e,
+       gx,gy,...h,roll/rad-12,swing,
+       u,v,x1,y1,...w,...out[0],0,0,0,0,
+       ...contour(fore,18,(e[0]+out[0][0])/2,(e[1]+out[0][1])/2,n<33?.98:n<50?.83:n<60?.85:.76),
+       ...contour(back,13,h[0],h[1],.83)].map(round))
    }else{
-    const mode=i<180?'idle':i<252?'attack':'skill',t=i<90?i:i-(mode==='idle'?90:mode==='attack'?180:252)
-    const [x,y,a]=rig.skullAt(i)
-    headX=x;headY=y;tilt=a
-    const bones=(i<90?rig.landingPose:rig.pose)(mode,t)
-    hipX=405+bones[3]/2;hipY=163+bones[4]*.82
-    const [[dx,dy],[tx,ty,gx,gy,wx,wy,ex,ey],turn]=front.geometry(i)
-    elX=ex+dx;elY=ey+dy;fore=wrap((atan2(ey-wy,ex-wx)+turn)/rad,56)
-    face=wrap((atan2(gy-ty,gx-tx)+turn)/rad,fore)
-    const [,,fx,fy]=arm.root(i)
-    handX=fx;handY=fy
-    lean=bones[5]*.38;swing=a*.45
+     const mode=i<180?'idle':i<252?'attack':'skill',t=i<90?i:i-(mode==='idle'?90:mode==='attack'?180:252)
+     const [x,y,a]=rig.skullAt(i)
+     const bones=(i<90?rig.landingPose:rig.pose)(mode,t)
+     const [[dx,dy],[tx,ty,gx,gy,wx,wy,ex,ey,sx,sy,fx,fy],turn]=front.geometry(i)
+     const rotate=(u,v)=>[ex+dx+(u-ex)*cos(turn)-(v-ey)*sin(turn),ey+dy+(u-ex)*sin(turn)+(v-ey)*cos(turn)]
+     const [,,hx,hy]=arm.root(i),rear=aft.edge(i)
+     const [tipX,tipY]=rotate(tx,ty),[gripX,gripY]=rotate(gx,gy)
+     const angle=atan2(gripY-tipY,gripX-tipX)
+     const pitch=src('gaze')(109,{mode,t})[0]
+     data.push([i,x,y,a+.14*(pitch-.303)/rad,1,405+bones[3]/2,163+bones[4]*.82,ex+dx,ey+dy,
+       gripX,gripY,hx,hy,bones[5],a*.45,tipX,tipY,gripX+16*cos(angle),gripY+16*sin(angle),...rotate(wx,wy),
+       sx+dx,sy+dy,fx+dx,fy+dy,rear[8],rear[9]].map(round))
    }
-   if(i<6)fore=track(i,[[0,80],[3,103],[5,99]])[0]
-   const offset=clip(face-fore,-38,8)
-   const reach=clip(26+offset,-13,25)
-   data.push([i,headX,headY,tilt,scale,hipX,hipY,elX,elY,fore,reach,handX,handY,lean,swing].map(round))
  }
- const smooth=data.map((r,i)=>{
-  if(i===0||i===data.length-1||r[0]<4||[66,70,90,180,251,252,359].includes(r[0]))return r
-  return r.map((a,j)=>{
-    if(j===0)return a
-    const hard=(r[0]>=189&&r[0]<=205||r[0]>=284&&r[0]<=305||r[0]>=27&&r[0]<=34)
-    const damp=j===10?.24:hard?(j<=5?.06:.125):.135
-    return round((1-2*damp)*a+damp*(data[i-1][j]+data[i+1][j]))
-  })
- })
- // The entrance changes silhouettes on the same exposure as the wrist. Time
- // the arc through the recorded elbow so the brush never teleports over the face.
- for(const [f,angle,wrist] of [[3,115,8],[5,147,7],[7,179,14],[28,141,25],[29,143,22],[30,137,17],[31,111,9],[32,73,-3],[33,53,-11]]){
-    const k=smooth.find(v=>v[0]===f);k[9]=angle;k[10]=wrist
- }
- fs.writeFileSync(path.join(__dirname,'keys.json'),JSON.stringify(smooth,null,0).replace(/\],\[/g,'],\n['))
+ fs.writeFileSync(path.join(__dirname,'keys.json'),JSON.stringify(data).replace(/\],\[/g,'],\n['))
 }
-
+function sampleSilk(){
+ const {mesh,fabric,foil,silk}=require(path.join(project,'src/sleeve.cjs')).panels
+ // Rest-space textile swatches: no body or scene exposures.
+ for(const [name,uv,shade] of [
+  ['satin',fabric,(u,v)=>.94+.12*Math.cos(7*v-3*u)+.08*Math.sin(19*u-7*v)-.085*v+.06*Math.cos(15*v-u*2)],
+  ['reverse',silk,(u,v)=>.91+.14*Math.cos(7*v)+.08*Math.sin(14*u+3*v)],
+  ['mantle',foil,(u,v)=>1.03+.11*Math.sin(u*6-v*3)-.13*v]
+ ]){
+   const c=ctx(),im=c.createImageData(1600,900)
+   mesh(im.data,(u,v)=>[u*82,v*67],uv,shade)
+   c.putImageData(im,0,0);save(name,c)
+ }
+}
 async function run(){
  makeTracks()
  await rig.init()
+ sampleSilk()
  let c=ctx(4)
  const plate=await ref.source(109),bones=rig.pose('idle',0)
  head.paint(c,109,109,true,{mode:'idle',t:0,bones,entry:false})
@@ -124,7 +133,7 @@ async function run(){
  c=ctx(3);head.idleHair(c,0);save('locks',c,3)
  c=ctx();texture(c,'idle',0,bones,[405,163],0,arm.root(90));save('chest',c)
  c=ctx();arm(c,90,plate,bones);save('rear',c)
- const split=bind('write-arm',s=>s.replace(' c.translate(ex,ey);c.rotate(turn(id));',' if(!globalThis.grip){c.restore();return} c.translate(ex,ey);c.rotate(turn(id));')
+ const split=bind('write-arm',s=>s.replace(/ const wood=[\s\S]*? c.restore\(\);c.restore\(\)\n return tip\(id\)/,' c.restore();c.restore()\n return tip(id)').replace(' c.translate(ex,ey);c.rotate(turn(id));',' if(!globalThis.grip){c.restore();return} c.translate(ex,ey);c.rotate(turn(id));')
   .replace(' const fit=require',' if(globalThis.grip){c.restore();c.save();c.translate(dx,dy)}else{const fit=require').replace('id,fit)','id,fit)}'))
  c=ctx();split(c,90,plate,bones);save('fold',c)
  globalThis.grip=true

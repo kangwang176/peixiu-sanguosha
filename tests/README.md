@@ -9,6 +9,7 @@ node tests/export.cjs
 node tests/breakout-test.cjs
 node tests/factions.cjs
 node tests/viewer.cjs
+node tests/rig-cc/test-tracks.cjs
 node tests/rig-cc/test-browser.cjs
 node peixiu/src/ui-test.cjs peixiu-dingchuan-beta.html
 node peixiu/src/art-test.cjs peixiu-dingchuan-beta.html
@@ -23,6 +24,7 @@ node peixiu/src/recovery-test.cjs peixiu-dingchuan-beta.html
 - `factions.cjs` 将武将框素材与正式版逐一比对。四款皮肤、三种屏幕各自验证对应的魏或晋、士兵群徽及高体力状态。
 - `viewer.cjs` 检查两份成品没有视频和远程依赖，验证独立鉴赏页的八段动作、单帧步进、进度条、倍速、快速换肤和四档尺寸。
 - `rig-memory.cjs` 在 Windows 的独立 Edge 中执行，取 1440 × 900 下封面、两套牌局、技能、鉴赏与返回六个采样点。在垃圾回收后统计本次浏览器渲染进程的私有提交量、工作集及 JS 堆，不计 GPU 进程，也不代表整机峰值。通过 `--baseline` 测本地 `backup/pre-realtime/peixiu-dingchuan-beta.html`，旧版备份不随 Git 分发。
-- `rig-water/test.cjs actor` 需 @napi-rs/canvas，可检查全时间线覆盖、接缝与绘制耗时。`rig-dc/render.cjs` 可选参数 full 或 software。对照原工程关节曲线的 `rig-dc/verify.cjs` 和重新导出贴图的脚本需要其各自的外部美术工程。
+- `rig-cc/test-tracks.cjs` 检查 268 个姿态关键点。若同级目录下有四皮合集原工程，还会核对登场、普攻和技能笔尖位置。
+- `rig-water/test.cjs actor` 需 @napi-rs/canvas，可检查全时间线覆盖、接缝、武将框缩图后的浪花完整性与绘制耗时。`rig-dc/render.cjs` 可选参数 full 或 software。对照原工程关节曲线的 `rig-dc/verify.cjs` 和重新导出贴图的脚本需要其各自的外部美术工程。
 
 常规测试输出写入 tests 下的 results、parallel、breakout 或各模型自己的目录。运行时无须这些文件。

@@ -2,7 +2,7 @@
 
 > **[内测分支 `beta/dual-limited`]**：本分支在 `main` 基础上新增两款限定动态皮肤——**《一笔定川》** 与 **《笔引苍龙》**（含登场 / 待机 / 普攻 / 技能四式动作、武将框近景与静音封面循环，与原皮《地载十六州》、传说《行舆开秘》共四款皮肤）。
 >
-> 两套限定使用实时骨骼与分层贴图。仓库内已包含打包资源，在根目录运行 `node peixiu/src/build.cjs` 即可生成内测游戏 `peixiu-dingchuan-beta.html` 与独立鉴赏页 `peixiu-realtime.html`。无需另备影片。详见 [内测构建和验收方法](README-beta.md)。
+> [下载双限定内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/beta/dual-limited/peixiu-dingchuan-beta.html)，保存到本地后用浏览器打开。两套限定使用实时骨骼与分层贴图。仓库内已包含打包资源，在根目录运行 `node peixiu/src/build.cjs` 即可生成内测游戏 `peixiu-dingchuan-beta.html` 与独立鉴赏页 `peixiu-realtime.html`。无需另备影片。详见 [内测构建和验收方法](README-beta.md)。
 
 > 《三国杀 OL》风格单文件离线 1v1 军争练习器与宽屏动态皮肤鉴赏项目。所有资源均已内联，直接双击 HTML 或通过 GitHub Pages 即可即开即玩。
 

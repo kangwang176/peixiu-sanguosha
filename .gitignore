@@ -18,8 +18,7 @@ node_modules/
 Thumbs.db
 *.log
 
-# 双限定内测分支本地构建产物与视频素材（体量较大，不纳入版本库）
-peixiu-dingchuan-beta.html
+# 内测分支发布游戏单文件，排除参考影片、备份和独立预览构建产物。
 backup/
 peixiu/src/*.mp4
 peixiu/src/*.webm

@@ -4,9 +4,14 @@ const assert=require('node:assert/strict')
 const src=path.resolve(__dirname,'../../peixiu/src')
 const out=__dirname
 const sample=[0,10,20,30,35,41,48,54,63,66,68,70,78,87,142,200,212,235,274,286,290,294,299,305,310,318,324,331,340,352]
-async function get(folder,name){
+async function get(folder,name,portrait=false){
  const dir=path.join(src,folder),assets={}
  for(const f of fs.readdirSync(dir+'/art'))assets[f]=await loadImage(dir+'/art/'+f)
+ if(portrait)for(const key of ['water-tide.webp','water-mid.webp','water-late.webp']){
+  const img=assets[key],small=createCanvas(Math.ceil(img.width*.6),Math.ceil(img.height*.6))
+  small.getContext('2d').drawImage(img,0,0,small.width,small.height)
+  assets[key]=small
+ }
  const model=new Function('assets',fs.readFileSync(dir+'/rig.js','utf8')+'\nreturn '+name+'(assets)')(assets)
  return model
 }
@@ -54,6 +59,24 @@ async function get(folder,name){
    const data=tiny.getImageData(0,0,320,188).data
    for(const i of [0,319,320*187,320*188-1])assert.equal(data[i*4+3],255,n+' missing background at '+i)
  }
+ // Portrait assets are decoded at 60%. A crop in source pixels can turn the
+ // foreground wave into a hard-edged block under the feet, only on the card.
+ const reduced=await get('rig-water','CCWater',true)
+ const layer=createCanvas(400,225).getContext('2d');layer.scale(.25,.25)
+ const coverage=(model,n)=>{
+   layer.clearRect(0,0,1600,900)
+   model.paint(layer,n,'front',.25)
+   return layer.getImageData(134,135,148,90).data
+ }
+ for(const n of [53,125,205,212,305,312]){
+   const full=coverage(w,n),small=coverage(reduced,n)
+   let difference=0
+   for(let i=3;i<full.length;i+=4)difference+=Math.abs(full[i]-small[i])
+   const delta=4*difference/full.length
+   console.log('wave opacity delta',n,delta.toFixed(2))
+   assert(delta<6,'Portrait wave crop at frame '+n)
+ }
+ reduced.dispose()
  const t=performance.now()
  for(let f=0;f<360;f++){
   paint(f,f%2?.2:.45)
