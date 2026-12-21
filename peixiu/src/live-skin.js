@@ -1301,7 +1301,7 @@ const LiveSkin=(()=>{
   const root=document.documentElement;
   if(root.classList.contains('custom-me'))return 'custom';
   const s=root.dataset.heroSkin;
-  return s==='xingyu'?'xingyu':'default';
+  return SkinCatalog.get(s).id;
  }
 
  function resizeCanvas(host,canvas,maxW){
@@ -1384,18 +1384,33 @@ const LiveSkin=(()=>{
    gallery=null;
   }
 
+  Dingchuan.sync(skin,welArt||meArt,!!welArt,gallery);
   if(skin==='xingyu'||gallery?.skin==='xingyu')loadRig();
   if(skin==='default'||gallery?.skin==='default')loadDefault();
   renderAll(performance.now());
   tickCheck();
  }
 
- function burst(){
-  // 预留局内限定动皮爆发回调（当前仅含经典静态与传说皮肤）
+ function burst(kind){
+  if(Dingchuan.supports(activeSkin()))Dingchuan.burst(kind);
  }
 
  // ==================== 9. 16:9 「典藏皮肤鉴赏阁」双品阶挂载控制器 ====================
  const SKIN_INFO={
+  canglong:{
+   id:'canglong',name:'笔引苍龙 · 裴秀',shortName:'笔引苍龙',
+   badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
+   bio:'长风拂袖，江水倒悬。裴秀引笔过山峡，苍龙随笔势破浪而出。',
+   rigNote:'开局时苍龙出水。使用【杀】触发普攻，发动茂著、尽览或采风触发技能，收笔后回到待机。',
+   hasXray:false
+  },
+  dingchuan:{
+   id:'dingchuan',name:'一笔定川 · 裴秀',shortName:'一笔定川',
+   badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
+   bio:'展卷看山河，落笔定川流。裴秀在群峰间提笔，一道水脉循着笔锋化作青龙。',
+   rigNote:'新局登场，出【杀】时挥笔，发动茂著、尽览或采风时唤起青龙。演出结束后自动回到待机。',
+   hasXray:false
+  },
   xingyu:{
    id:'xingyu',name:'行舆开秘 * 裴秀',shortName:'行舆开秘',
    badge:'传说',badgeCls:'legendary',
@@ -1424,7 +1439,7 @@ const LiveSkin=(()=>{
 
  function mountGallery(rootEl,initialSkin){
   if(!rootEl)return null;
-  const skin=(initialSkin==='xingyu')?'xingyu':'default';
+  const skin=SkinCatalog.get(initialSkin).id;
   const mainCv=rootEl.querySelector('.gal-main-canvas');
   const brkCv=rootEl.querySelector('.gal-breakout-canvas');
   if(!mainCv||!brkCv)return null;
@@ -1451,8 +1466,8 @@ const LiveSkin=(()=>{
    const legStatic=isLegStatic();
    const pill=rootEl.querySelector('.gal-state-pill');
    const txt=rootEl.querySelector('.gal-state-txt');
-   if(txt)txt.textContent=info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
-   if(pill)pill.classList.toggle('burst',false);
+   if(txt)txt.textContent=Dingchuan.supports(gObj.skin)?info.shortName+' · '+Dingchuan.names[gObj.state]:info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
+   if(pill)pill.classList.toggle('burst',Dingchuan.supports(gObj.skin)&&gObj.state!=='idle');
    const hideFx=!!info.isStatic||!!info.noFxPanel;
    const fxHead=rootEl.querySelector('.gal-fx-head'),fxGrid=rootEl.querySelector('.gal-fx-grid');
    if(fxHead)fxHead.hidden=hideFx;
@@ -1542,15 +1557,19 @@ const LiveSkin=(()=>{
 
   rootEl.addEventListener('click',e=>{
    const nowSec=(performance.now()-(startMs??performance.now()))/1000;
+   const effect=e.target.closest('[data-gal-fx]');
+   if(effect&&Dingchuan.supports(gObj.skin)){Dingchuan.preview(effect.dataset.galFx);return}
    const tab=e.target.closest('[data-gal-tab]');
    if(tab){
     const id=tab.dataset.galTab;
-    gObj.skin=(id==='xingyu')?'xingyu':'default';
+    gObj.skin=SkinCatalog.get(id).id;
     if(!SKIN_INFO[gObj.skin].hasXray)gObj.xray=false;
     resetVoiceButtons();
     gObj.gustStart=-10;
-    setGalState('idle',nowSec);
+    if(!Dingchuan.supports(gObj.skin))setGalState('idle',nowSec);
+    Dingchuan.gallery(gObj);
     updateSkinUI();
+    rootEl.querySelector('.gal-panel').scrollTop=0;
     renderAll(performance.now());
     tickCheck();
     if(typeof sfx==='function')sfx('pick');
@@ -1595,6 +1614,7 @@ const LiveSkin=(()=>{
   gObj.showLine=showGalLine;
   gObj.updateSkinUI=updateSkinUI;
   gObj.updateHud=updateHud;
+  Dingchuan.gallery(gObj);
   updateSkinUI();
   renderAll(performance.now());
   tickCheck();
@@ -1602,6 +1622,7 @@ const LiveSkin=(()=>{
  }
 
  function renderGalleryFrame(gObj,t){
+  if(Dingchuan.supports(gObj.skin))return;
   const frame=gObj.mainCv.parentElement;
   if(!frame)return;
   const rect=frame.getBoundingClientRect();
@@ -1724,13 +1745,15 @@ const LiveSkin=(()=>{
   if(!gallery)return;
   frozen=true;
   if(rafId){cancelAnimationFrame(rafId);rafId=0}
-  gallery.skin=(skinId==='xingyu')?'xingyu':'default';
+  gallery.skin=SkinCatalog.get(skinId).id;
   gallery.xray=!!xrayOn&&!!SKIN_INFO[gallery.skin]?.hasXray;
   gallery.setState(mode==='gust'?'idle':mode,0);
   gallery.gustStart=mode==='gust'?0:-10;
   if(mode==='skill')gallery.showLine(1,0);
   if(mode==='attack')gallery.showLine(0,0);
   gallery.updateSkinUI();
+  Dingchuan.gallery(gallery);
+  if(Dingchuan.supports(gallery.skin))Dingchuan.preview(gallery.state);
   startMs=0;
   renderGalleryFrame(gallery,sec);
  }

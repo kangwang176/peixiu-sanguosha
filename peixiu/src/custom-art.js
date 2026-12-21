@@ -10,12 +10,17 @@ const CustomArt=(()=>{
   let builtin={};
   try{builtin=JSON.parse(node('builtin-art')?.textContent||'{}')||{}}catch{}
   const edition=typeof builtin.edition==='string'&&/^[a-z0-9]{1,30}$/.test(builtin.edition)?builtin.edition:'original';
-  const storeKey=k=>'river-atlas-portraits-v2:'+edition+':'+k;
+  const storeKey=k=>'dc-beta-river-atlas-portraits-v2:'+edition+':'+k;
   const pristine=(()=>{
     // 此代码在首轮渲染前执行。只记录应用源码、静态结构、内联样式，
     // 不克隆打开中的对话框、手牌、存档、上传文件名或浏览器注入脚本。
     const code=document.currentScript||node('game-script');
     if(!code||!document.body||!root)return null;
+    const movieBlock=id=>{
+    const movie=node(id)?.textContent||'';
+    return movie&&!/[^a-zA-Z0-9+/=]/.test(movie)?'\x3cscript type="application/octet-stream" id="'+id+'">'+movie+'<\/script>':'';
+    };
+    const includeMovie=SkinCatalog.media.map(([id])=>movieBlock(id)).join('');
     const copy=document.body.cloneNode(true);
     copy.querySelectorAll('script,style,link,iframe,frame,object,embed,base,meta,noscript').forEach(n=>n.remove());
     copy.querySelectorAll('*').forEach(n=>{
@@ -30,7 +35,7 @@ const CustomArt=(()=>{
     const icons=valid(icon)&&icon.startsWith('data:image/png;')?'<link rel="icon" type="image/png" href="'+icon+'"><link rel="apple-touch-icon" href="'+icon+'">':'';
     const mobile='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">';
     return {head:'<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'+mobile+icons+'<title>'+title+'</title><style>'+css+'</style></head><body>'+copy.innerHTML,
-      tail:'\x3cscript'+(code.id==='game-script'?' id="game-script"':'')+'>'+code.textContent+'<\/script></body></html>'}
+      tail:includeMovie+'\x3cscript'+(code.id==='game-script'?' id="game-script"':'')+'>'+code.textContent+'<\/script></body></html>'}
   })();
   function note(){
     return loading.size?'正在处理本地图片…':slots.some(k=>!saved[k])?'此浏览器未能保存更改。可导出离线版保留立绘。':status;
@@ -38,8 +43,7 @@ const CustomArt=(()=>{
   function html(){
     const curSkin=root?.dataset?.heroSkin||'default';
     const skinBar='<div class="skin-pills" role="group" aria-label="裴秀内置皮肤">'+
-      '<button type="button" class="skin-pill" data-art-preset="default" aria-pressed="'+(!art.me&&curSkin==='default')+'">地载十六州</button>'+
-      '<button type="button" class="skin-pill" data-art-preset="xingyu" aria-pressed="'+(!art.me&&curSkin==='xingyu')+'">行舆开秘</button>'+
+      SkinCatalog.list.map(({id,name})=>`<button type="button" class="skin-pill" data-art-preset="${id}" aria-pressed="${!art.me&&curSkin===id}">${name}</button>`).join('')+
       '</div>';
     return '<p class="art-note">可一键切换裴秀内置典藏皮肤，或选取本地图片替换人物立绘（PNG、JPG、WebP，建议 3∶4 竖图，不超过 16 MB）。</p><div class="art-grid">'+slots.map(k=>
       '<div class="art-slot '+k+'"><div class="art-preview '+k+'" role="img" aria-label="'+labels[k]+'立绘预览"></div><h3>'+labels[k]+'</h3>'+
@@ -153,7 +157,8 @@ const CustomArt=(()=>{
         const id=presetBtn.dataset.artPreset;
         if(window.Court?.setHeroSkin)window.Court.setHeroSkin(id,true);
         else if(root)root.dataset.heroSkin=id;
-        status='已切换裴秀皮肤：'+(id==='xingyu'?'行舆开秘（晋紫传说皮肤）':'地载十六州（魏蓝经典）')+'。';
+        const skin=SkinCatalog.get(id);
+        status='已切换裴秀皮肤：'+skin.name+'（'+skin.faction+' · '+skin.tier+'）。';
         refresh();if(typeof sfx==='function')sfx('pick');
         return;
       }

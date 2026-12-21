@@ -602,10 +602,10 @@ html:not(.mob-port,.mob-land) #mine .portrait .ribbon{
  gap:0;padding:0 11% 0 1%;
  filter:drop-shadow(0 2px 5px rgba(0,0,0,.72));
 }
-html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
-html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon strong{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon strong{
  text-shadow:
   -1px -1px 0 #1b0633,1px -1px 0 #1b0633,
   -1px 1px 0 #1b0633,1px 1px 0 #1b0633,
@@ -734,7 +734,7 @@ html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
  gap:0;padding:0 11% 0 2%;
 }
-html[data-hero-skin="xingyu"]:not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon i{

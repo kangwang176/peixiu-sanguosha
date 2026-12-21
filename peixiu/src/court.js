@@ -1,9 +1,9 @@
 // 游戏外观和收集进度使用独立键，不占用当前局与上一份备份。
 const Court=(()=>{
- const key='peixiu-studio-v1';
+ const key='dc-beta-peixiu-studio-v1';
  const themes=[['jade','青山入画','玉青 · 晨光'],['ember','金陵夜宴','朱砂 · 暖灯'],['classic','旧时案几','原版 · 木纹']];
- const heroSkins=[['default','地载十六州','经典静态 · 展卷绘川'],['xingyu','行舆开秘','传说皮肤 · 动静切换']];
- let pref={scene:'jade',heroSkin:'default',legStatic:false,quiet:false,audio:null},stored=true;
+ const heroSkins=SkinCatalog.list.map(s=>[s.id,s.name,s.description]);
+ let pref={scene:'jade',heroSkin:'dingchuan',legStatic:false,quiet:false,audio:null},stored=true;
  const root=document.documentElement;
  function persist(){
   try{localStorage.setItem(key,JSON.stringify(pref));stored=true}catch{stored=false}
@@ -21,6 +21,8 @@ const Court=(()=>{
  function refresh(){
   root.dataset.scene=pref.scene;
   root.dataset.heroSkin=pref.heroSkin||'default';
+  const title=document.querySelector('.dc-preview');
+  if(title)title.textContent=(root.classList.contains('custom-me')?'本地立绘':SkinCatalog.get(pref.heroSkin).name)+' · 内测  〉';
   root.dataset.legStatic=pref.legStatic?'1':'0';
   root.classList.toggle('quiet-fx',pref.quiet);
   if(typeof window!=='undefined'&&window.LiveSkin?.sync)window.LiveSkin.sync();

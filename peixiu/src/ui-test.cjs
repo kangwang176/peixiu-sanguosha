@@ -1,25 +1,25 @@
 // 用独立的 DOM 替身测试成品脚本的点击、弹窗、暂停与读档。此测试不模拟浏览器排版。
 'use strict';
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
-const html=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'../peixiu-offline.html'),'utf8');
+const html=fs.readFileSync(process.argv[2]||require('node:path').join(__dirname,'../../peixiu-dingchuan-beta.html'),'utf8');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 assert(!/\b(?:src|href)=["']https?:/.test(html));
 assert(!source.includes('fetch(')&&!source.includes('XMLHttpRequest'));
 let store={},timers=new Map(),idx=0;
 function fixture(hash=''){
  const elements={};
- const make=()=>({listeners:{},dataset:{},style:{setProperty(){}},classList:{toggle(){}},innerHTML:'',scrollLeft:0,clientWidth:816,setAttribute(){},querySelector(s){return s==='.card'?{offsetWidth:102}:null},addEventListener(k,fn){this.listeners[k]=fn},showModal(){this.open=true},close(){this.open=false}});
+ const make=()=>({listeners:{},dataset:{},style:{setProperty(){},removeProperty(){}},classList:{toggle(){},contains(){return false}},innerHTML:'',scrollLeft:0,clientWidth:816,setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.card'?{offsetWidth:102}:null},addEventListener(k,fn){const prior=this.listeners[k];this.listeners[k]=e=>{prior?.(e);fn(e)}},showModal(){this.open=true},close(){this.open=false}});
  for(const a of html.matchAll(/\bid="(\w+)"/g))elements[a[1]]=make();
- const document={...make(),getElementById(s){assert(s in elements,'缺少元素 '+s);return elements[s]}};
- const fixture={document,window:make(),getComputedStyle:el=>({width:el.offsetWidth+'px',paddingLeft:'8px',paddingRight:'8px'}),localStorage:{getItem:k=>store[k],setItem(k,v){store[k]=v}},setTimeout(f,t){timers.set(++idx,{f,t});return idx},clearTimeout:i=>timers.delete(i)};
+ const document={...make(),documentElement:make(),getElementById(s){assert(s in elements,'缺少元素 '+s);return elements[s]}};
+ const fixture={document,performance,window:make(),getComputedStyle:el=>({width:el.offsetWidth+'px',paddingLeft:'8px',paddingRight:'8px'}),localStorage:{getItem:k=>store[k],setItem(k,v){store[k]=v}},setTimeout(f,t){timers.set(++idx,{f,t});return idx},clearTimeout:i=>timers.delete(i)};
  fixture.URLSearchParams=URLSearchParams;fixture.window.location={hash};
  fixture.window.history={replaceState(a,b,val){fixture.window.location.hash=val}};
  const ctx=vm.createContext(fixture);vm.runInContext(source,ctx);
  const state=()=>vm.runInContext('g',ctx);
  function click(c,i){
-  const code=html.slice(html.indexOf('<body>'),html.indexOf('<script>'))+Object.values(elements).map(x=>x.innerHTML).join('');
+  const code=html.slice(html.indexOf('<body>'),html.indexOf('<script id="builtin-art"'))+Object.values(elements).map(x=>x.innerHTML).join('');
   assert(code.includes('data-c="'+c+'"'),'按钮不存在 '+c+' '+state().phase);
-  document.listeners.click({target:{closest:()=>({dataset:{c,i}})}});
+  document.listeners.click({target:{closest:sel=>sel==='button[data-c]'?{dataset:{c,i}}:null}});
  }
  function tick(){let result=[...timers].find(([k,x])=>x.t===840);assert(result,'无士兵回合计时器');timers.delete(result[0]);result[1].f()}
  return {state,click,tick,els:elements,document,here:()=>vm.runInContext('D.map(g).start',ctx)};
@@ -54,7 +54,7 @@ oldMap.click('new');oldMap.click('replay');assert.equal(oldMap.state().compact,f
 oldMap.click('card',oldMap.state().hand[0][0].id);oldMap.click('confirm');
 if(oldMap.state().phase==='jinlan')oldMap.click('confirm');
 assert.equal(oldMap.state().steps,1);
-const saveKey='peixiu-table-fk160-v4',legacy=JSON.parse(store[saveKey]);
+const saveKey='dc-beta-peixiu-table-fk160-v4',legacy=JSON.parse(store[saveKey]);
 delete legacy.g.compact;store[saveKey]=JSON.stringify(legacy);
 const resumed=fixture('#map=并州&demo=1&seed=2524');
 assert.equal(JSON.stringify(resumed.state()),JSON.stringify(legacy.g));
@@ -72,7 +72,7 @@ assert.deepEqual([...faces].sort((a,b)=>a-b),Array.from({length:160},(_,i)=>i));
 for(const name of ['虚妄之冕','螭纹玉佩'])assert(els.sheet.innerHTML.includes('data-extra="'+name+'"'));
 click('close');
 assert.equal(state().round,1);
-assert(els.mine.innerHTML.includes('裴秀')&&els.theirs.innerHTML.includes('男士兵'));
+assert(els.mine.innerHTML.includes('裴秀')&&els.theirs.innerHTML.includes('群 · 士兵'));
 assert(els.atlas.innerHTML.includes('并州'));
 assert.equal((els.atlas.innerHTML.match(/class="tile /g)||[]).length,25);
 assert.equal(state().compact,true);assert(!state().reference);
@@ -127,7 +127,8 @@ click('fold');assert.equal(els.played.innerHTML,played);click('fold');
 click('logwho',2);assert(els.events.innerHTML.includes('士兵'));click('logwho',0);
 click('exchange');click('card',state().hand[0][0].id);click('confirm');assert(state().swapped);
 click('end');assert.equal(state().phase,'discard');click('auto');click('confirm');assert.equal(state().phase,'choice');
-assert.equal(state().offers.length,3);click('choose',0);assert.equal(state().phase,'ai');
+assert.equal(state().offers.length,3);click('choose',0);assert.equal(state().phase,'skillpick');
+assert.equal(state().pending.t,'并州');click('pass');assert.equal(state().phase,'ai');
 click('journal');assert(![...timers.values()].some(t=>t.t===840));click('close');
 for(let n=0;n<50&&state().round===1&&state().phase!=='end';n++){
  if(state().phase==='ai')tick();
@@ -187,6 +188,7 @@ function pairOpening(seed,advance){
   }
   assert.equal(f.state().phase,'choice');
   f.click('choose',0);
+  if(f.state().phase==='skillpick'){assert.equal(f.state().pending.t,'并州');f.click('pass')}
   for(let i=0;i<8&&f.state().phase==='ai';i++)f.tick();
  }
  return f;

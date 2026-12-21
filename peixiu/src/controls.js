@@ -309,6 +309,7 @@ function displayPop(){
  if(g.phase==='end')modal(g.won===0?'舆图告成 · 胜利':'惜败 · 再整行囊',`<div class="end-crest ${g.won===0?'triumph':''}"><span>${g.won===0?'胜':'败'}</span><div><b>${D.map(g).name}</b><small>${g.won===0?'舆图告成':'再整行囊'} · 士兵初始 ${D.maxHp(g,1)} 体力</small></div></div><p>${g.won===0?'士兵':'裴秀'}体力耗尽，无人救援，对局结束。</p><div class="stats"><b>${g.round} 轮</b><b>${g.steps} 次走图</b><b>${g.cities} 座城市</b><b>${g.finished} 幅完整地图</b></div><div class="buttons">${btn('close','回看牌局')}${btn('replay','同局重练','teal')}${btn('new','新对局','primary')}</div>`)
 }
 function speaker(){
+ if(typeof window!=='undefined')window.Dingchuan?.audio();
  $('audio').innerHTML=glyph('M3 9h4l5-5v16l-5-5H3z '+(sound?'M16 8q4 4 0 8 M19 5q7 7 0 14':'M16 9l6 6m0-6-6 6'));$('audio').title=sound?'关闭音效':'开启音效';$('audio').setAttribute('aria-pressed',sound)
 }
 let undoStack=[];
@@ -478,7 +479,7 @@ function go(cmd,opts={}){
   }
  }
 }
-function newGame(cfg){if(hasDom)document.activeElement?.blur?.();clearTimeout(timer);clearTimeout(foeShowTimer);if($('foeshow'))$('foeshow').className='foeshow';sheet.close();undoStack=[];g=makeGame(cfg);roundHistory=[];folded=false;pane=0;logFilter=0;setLocalHash();resetUI();save();render();sfx('start')}
+function newGame(cfg){if(hasDom)document.activeElement?.blur?.();clearTimeout(timer);clearTimeout(foeShowTimer);if($('foeshow'))$('foeshow').className='foeshow';sheet.close();undoStack=[];g=makeGame(cfg);roundHistory=[];folded=false;pane=0;logFilter=0;setLocalHash();resetUI();save();render();if(hasDom&&typeof LiveSkin!=='undefined')LiveSkin.burst('entrance');sfx('start')}
 function pickCard(id){
  const c=ownCards().find(x=>x.id===id);if(!c)return;
  const why=D.reason(g,c,convert);

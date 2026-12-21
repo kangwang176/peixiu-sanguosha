@@ -17,3 +17,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# 双限定内测分支本地构建产物与视频素材（体量较大，不纳入版本库）
+peixiu-dingchuan-beta.html
+backup/
+peixiu/src/*.mp4
+peixiu/src/*.webm

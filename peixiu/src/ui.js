@@ -53,7 +53,7 @@ const isAttack=D.attack;
 const mayWalk=()=>!g.turn&&(['play','counter','rescue'].includes(g.phase)||g.phase==='answer'&&g.pending.need==='闪'&&D.isSha(g.pending.t));
 const reveal=()=>g.phase==='jinlan'||mayWalk()&&previewCard()&&plan&&!D.reason(g,previewCard(),convert);
 const predicted=()=>g.phase==='jinlan'?Terrain.step(D.map(g),g.pos,g.mask,g.pending.s):(reveal()?Terrain.step(D.map(g),g.pos,g.mask,previewCard().s):null);
-const scriptKey='peixiu-table-fk160-v4';
+const scriptKey='dc-beta-peixiu-table-fk160-v4';
 const previousKey=scriptKey+'-previous',rejectedKey=scriptKey+'-unreadable';
 let verifiedRaw=null,protectOriginal=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -351,7 +351,7 @@ function renderSide(p){
  const pc=previewCard(),t=convert?'杀':pc?.t;
  const focus=g.phase==='play'&&t&&!D.reason(g,pc,convert)&&(['五谷丰登','桃园结义','铁索连环'].includes(t)||isAttack(t)===!!p)
    ||g.phase==='pair'&&g.pairFrom!=='answer'&&!!p||g.phase==='counter'&&g.pending.target===p;
- const heroKg=(document.documentElement.dataset.heroSkin==='xingyu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
+ const heroKg=document.documentElement.classList.contains('custom-me')?'魏':SkinCatalog.get(document.documentElement.dataset.heroSkin).faction;
  const kg=p?'群':heroKg;
  const label=p?'群 · 士兵':`${kg} · 裴秀`,nm=p?'士兵':'裴秀';
  el.classList.toggle('targeted',!!focus);
@@ -662,14 +662,16 @@ function extraCalls(cmd,i){
  if(cmd==='art'){modal('本地立绘',CustomArt.html());CustomArt.refresh();return true}
  if(cmd==='heroskin'){
   const rawSkin=document.documentElement.dataset.heroSkin;
-  const cur=(rawSkin==='xingyu')?'xingyu':'default';
+  const cur=SkinCatalog.get(rawSkin).id;
   const custom=document.documentElement.classList.contains('custom-me');
-  const eqDef=!custom&&cur==='default',eqXy=!custom&&cur==='xingyu';
+  const tabs=SkinCatalog.list.map(({id,name,tier,description})=>{
+   const tag=id==='default'?'':'<em class="gal-lim-tag '+(id==='xingyu'?'leg-gold':'dc-tag')+'">'+tier+'</em>';
+   return `<button type="button" class="gal-tab${!custom&&cur===id?' equipped':''}" role="tab" data-gal-tab="${id}" aria-selected="${cur===id}"><span class="gal-tab-thumb ${id}"></span><span><b>${name}</b><small>${id==='default'?description:id==='xingyu'?'动静切换':'四式动态'}</small></span>${tag}<em class="gal-eq-tag">已穿戴</em></button>`;
+  }).join('');
   const galHtml=`<div class="skin-cabinet">
    <div class="gal-topbar">
     <div class="gal-tabs" role="tablist" aria-label="裴秀典藏皮肤">
-     <button type="button" class="gal-tab${eqDef?' equipped':''}" role="tab" data-gal-tab="default" aria-selected="${cur==='default'}"><span class="gal-tab-thumb default"></span><span><b>地载十六州</b><small>经典静态 · 展卷绘川</small></span><em class="gal-eq-tag">已穿戴</em></button>
-     <button type="button" class="gal-tab${eqXy?' equipped':''}" role="tab" data-gal-tab="xingyu" aria-selected="${cur==='xingyu'}"><span class="gal-tab-thumb xingyu"></span><span><b>行舆开秘</b><small>传说皮肤 · 支持动/静</small></span><em class="gal-lim-tag leg-gold">传说</em><em class="gal-eq-tag">已穿戴</em></button>
+     ${tabs}
     </div>
     <button type="button" class="btn teal gal-custom-btn" data-c="art">自定义本地立绘</button>
    </div>
@@ -697,11 +699,11 @@ function extraCalls(cmd,i){
      <div class="gal-bio-box"><span class="gal-bio-tag">皮肤简介</span><p class="gal-bio-text"></p></div>
      <div class="gal-sec-head gal-fx-head" hidden>限定动态演出</div>
      <div class="gal-fx-grid" hidden>
-      <button type="button" class="gal-fx-btn" data-gal-fx="entrance"><span>运镜入场</span><span class="gal-play-ico">▶</span></button>
-      <button type="button" class="gal-fx-btn" data-gal-fx="idle"><span>东堂待机</span><span class="gal-play-ico">◉</span></button>
-      <button type="button" class="gal-fx-btn" data-gal-fx="skill"><span>技能 · 展卷</span><span class="gal-play-ico">▶</span></button>
-      <button type="button" class="gal-fx-btn" data-gal-fx="attack"><span>攻击 · 定疆</span><span class="gal-play-ico">▶</span></button>
-      <button type="button" class="gal-fx-btn wide" data-gal-fx="gust"><span class="gal-fx-label">触发待机小高潮（笔锋点州 · 隶书微亮）</span><span class="gal-play-ico">✧</span></button>
+      <button type="button" class="gal-fx-btn" data-gal-fx="entrance"><span>登场</span><span class="gal-play-ico">▶</span></button>
+      <button type="button" class="gal-fx-btn" data-gal-fx="idle"><span>待机</span><span class="gal-play-ico">◉</span></button>
+      <button type="button" class="gal-fx-btn" data-gal-fx="attack"><span>普攻</span><span class="gal-play-ico">▶</span></button>
+      <button type="button" class="gal-fx-btn" data-gal-fx="skill"><span>技能</span><span class="gal-play-ico">▶</span></button>
+
      </div>
      <div class="gal-sec-head">武将台词赏析</div>
      <div class="gal-voice-grid">
@@ -726,19 +728,19 @@ function extraCalls(cmd,i){
   return true
  }
  if(cmd==='pickskin'){
-  const skinIds=['default','xingyu'];
+  const skinIds=SkinCatalog.list.map(s=>s.id);
   const id=skinIds[i]||'default';
   if(window.Court?.setHeroSkin)window.Court.setHeroSkin(id,true);
   else document.documentElement.dataset.heroSkin=id;
   sheet.querySelectorAll('.wardrobe-card').forEach((el,idx)=>el.setAttribute('aria-pressed',String((skinIds[idx]||'default')===id)));
   if(typeof sfx==='function')sfx('pick');
-  toast('已切换皮肤：'+(id==='xingyu'?'行舆开秘':'地载十六州'));
+  toast('已切换皮肤：'+SkinCatalog.get(id).name);
   return true
  }
  if(cmd==='feed'){pane=i;$('events').scrollTop=0;renderFeed();return true}
  if(cmd==='fold'){folded=!folded;renderMap();save();return true}
  if(cmd==='person'){
-  const heroKg=(document.documentElement.dataset.heroSkin==='xingyu')&&!document.documentElement.classList.contains('custom-me')?'晋':'魏';
+  const heroKg=document.documentElement.classList.contains('custom-me')?'魏':SkinCatalog.get(document.documentElement.dataset.heroSkin).faction;
   const smart=g.aiMode!=='standard';
   const text=i?`群势力 · 敌方男性士兵由电脑控制（当前策略：<b>${smart?'进阶老练':'演练标准'}</b> · 出牌节奏：<b>${aiSpeed==='fast'?'疾速':'常规'}</b>）。<br>${smart?'进阶老练：优先拆顺关键装备、避开藤甲/仁王盾无效杀、试探秦州并主动用铁索解链。':'演练标准：按基础优先级出牌，适合轻松练走图。'}`:`${heroKg}势力 · 4 体力上限 · 称号「${peixiuOfficial.title}」<br>（标准身份 / 1V1 走图版）`;
   const skillHtml=i?'':`<h3>武将技能</h3><p class="skillbox"><b>茂著</b>　${fmtSkill(peixiuOfficial.mao)}</p><p class="skillbox"><b>尽览</b>　${fmtSkill(peixiuOfficial.jin)}</p><p class="skillbox"><b>采风</b>　${fmtSkill(peixiuOfficial.cai)}</p><details class="voicelist"><summary>武将台词</summary>${peixiuOfficial.lines.map(([k,v])=>`<p><b>${k}</b>　${esc(v)}</p>`).join('')}</details>`;
