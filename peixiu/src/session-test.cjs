@@ -14,7 +14,7 @@ const node=()=>({dataset:{},style:{setProperty:noop},classList:{toggle:noop},
  addEventListener:noop,setAttribute:noop,querySelector:()=>null,showModal:noop,close:noop});
 const context={
  storeReset:key=>store.delete(key),
- document:{addEventListener:noop,getElementById:node},
+ document:{documentElement:{dataset:{},classList:{contains:()=>false}},addEventListener:noop,getElementById:node},
  window:{addEventListener:noop,location:{hash:''},history:{replaceState:noop}},
  localStorage:{getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)},
  URLSearchParams,CustomArt:{init:noop},setTimeout:noop,clearTimeout:noop
@@ -86,7 +86,13 @@ reject('南蛮错误请求闪',pairState('南蛮入侵'),g=>{g.pending.need='闪
 reject('借刀响应角色错位',pairState('借刀杀人'),g=>{g.turn=0});
 const id=pair.hand[0][0].id;
 for(const invalid of [[id,id],[id,id+1,999],[pair.pile[0].id],[pair.equip[0].武器.id]]){
- const copy=load(write(pair,invalid));assert.equal(copy.g.phase,'pair');assert.equal(copy.selected.length,0)
+ // 写档会先剔除手牌外的编号。另把原始非法数组放回存档，独立检验读档防线。
+ const raw=write(pair,invalid),cache=JSON.parse(raw);
+ const inHand=invalid.filter(n=>pair.hand[0].some(c=>c.id===n));
+ assert.deepEqual(cache.selected,inHand);
+ const saved=load(raw);assert.equal(saved.g.phase,'pair');
+ assert.deepEqual(Array.from(saved.selected),new Set(inHand).size===inHand.length?inHand:[]);
+ const copy=load(JSON.stringify({...cache,selected:invalid}));assert.equal(copy.g.phase,'pair');assert.equal(copy.selected.length,0)
 }
 const gear=pairState();D.act(gear,'cancel');gear.pile.push(...gear.hand[0].splice(0));
 D.act(gear,'exchange');assert.equal(gear.phase,'exchange');
@@ -129,6 +135,12 @@ function fixture(names,key,gear=''){
  assert.ok(validSave(u));return u
 }
 function use(u,i=0,mode=''){D.act(u,'confirm',[u.hand[0][i].id],{walk:'ask',mode})}
+function acquire(u,key){
+ u.pool=[{name:key,key}];D.act(u,'end');assert.equal(u.phase,'choice');
+ D.act(u,'choose',[],{index:0});assert.equal(u.phase,'skillpick');
+ assert.equal(u.pending.t,key);assert.equal(u.endStep,true);
+ return restored(u)
+}
 for(const gear of ['','藤甲']){
  let u=fixture(['火攻','L桃','U桃','L桃'],null,gear);
  use(u,0,'self');use(u);use(u);assert.equal(u.phase,'rescue');
@@ -141,24 +153,53 @@ for(const gear of ['','藤甲']){
  assert.equal(u.phase,'play');assert.equal(u.hp[0],1);assert.equal(u.table.length,0);assert.ok(validSave(u))
 }
 for(const key of ['南涪','句町']){
- let u=fixture(['U桃'],key);D.act(u,'active');assert.equal(u.phase,'rescue');
+ let u=fixture(['U桃']);for(let n=0;n<5;n++)u.pile.push(...u.pile.splice(u.pile.findIndex(c=>c.t==='闪'),1));
+ u=acquire(u,key);D.act(u,'confirm');assert.equal(u.phase,'rescue');
  assert.equal(u.lossSkill,key);u=restored(u);use(u);
  assert.equal(u.phase,'jinlan');u=restored(u);D.act(u,'pass');
- assert.equal(u.hp[0],1);assert.equal(u.phase,'play');assert.ok(!u.lossSkill);
- assert.equal(u.hp[1],key==='南涪'?3:4);assert.equal(u.hand[0].length,key==='句町'?3:0);restored(u)
+ assert.equal(u.hp[0],1);assert.equal(u.phase,'ai');assert.ok(!u.lossSkill);
+ assert.equal(u.hp[1],key==='南涪'?3:4);assert.equal(u.hand[0].length,key==='句町'?3:0);
+ u=restored(u);D.act(u,'tick');assert.equal(u.phase,'play');restored(u)
+}
+// 普通、紧凑地图不含邯郸和绵竹。用参考图的固定牌局补测这些阶段以及低频的牂牁。
+// 仅统计实际结算、存读后仍处于指定阶段的断点，和随机对局的次数分开报告。
+const fixed={};
+function checkpoint(u,phase,ids=[]){
+ assert.equal(u.phase,phase);u=restored(u,ids);assert.equal(u.phase,phase);
+ fixed[u.phase]=(fixed[u.phase]||0)+1;return u
 }
 for(const key of ['广陵','邯郸']){
- let u=fixture(key==='广陵'?['桃','闪']:['五谷丰登'],key);
- if(key==='广陵')D.act(u,'active');else use(u);
+ let u=fixture(key==='广陵'?['桃','闪']:['五谷丰登'],key==='邯郸'?key:null);
+ if(key==='广陵'){
+  u.hp[0]=2;u=acquire(u,key);const ids=Array.from(u.hand[0],c=>c.id);
+  u=restored(u,ids);D.act(u,'confirm',ids)
+ }else use(u);
  assert.equal(u.phase,'harvest');const cost=D.harvestBase(u);
  assert.equal(cost,key==='广陵'?2:1);
  const [a,b]=u.table.slice(cost);u=restored(u);D.act(u,'choose',[],{index:1});
- if(u.phase==='handan'){u=restored(u);D.act(u,'confirm')}
+ if(key==='邯郸'){u=checkpoint(u,'handan');D.act(u,'confirm')}
  assert.ok(u.hand[0].some(c=>c.id===b.id));assert.equal(u.hand[1][0].id,a.id);
  assert.equal(u.hand[0].some(c=>c.t==='五谷丰登'),key==='邯郸');
  assert.equal(u.table.length,0);restored(u)
 }
 console.log('PASS 火攻自救、藤甲连续救援、南涪和句町续接、邯郸和广陵五谷选牌可复原');
+{
+ let u=fixture(['桃'],'绵竹');D.act(u,'end');u=checkpoint(u,'mianzhu');
+ assert.equal(u.pending.cardIds.length,3);
+ D.act(u,'mianzhu-toggle',[],{id:u.pending.cardIds[1]});
+ const chosen=Array.from(u.pending.pickIds);
+ u=checkpoint(u,'mianzhu');D.act(u,'confirm');assert.equal(u.phase,'choice');
+ assert.deepEqual(Array.from(u.hand[0].slice(1),c=>c.id).sort(),chosen.sort());restored(u)
+}
+{
+ let u=fixture(['桃','杀','闪'],'牂牁');u.hp[0]=4;
+ u.hand[1]=u.hand[0].splice(1);u.phase='ai';u.turn=1;u.aiPlays=0;
+ const mine=u.hand[0][0].id,foe=u.hand[1][1].id;
+ D.act(u,'tick');assert.equal(u.phase,'answer');D.act(u,'pass');
+ u=checkpoint(u,'zangke',[mine]);assert.equal(u.pending.step,'own');
+ D.act(u,'confirm',[mine]);assert.equal(u.phase,'ai');assert.equal(u.hp[0],3);
+ assert.equal(u.hand.flat().length,0);assert.ok([mine,foe].every(id=>u.bin.some(c=>c.id===id)));restored(u)
+}
 {
  // 旧存档没有 nextId。恢复后第一次获得宝物，编号仍应从 160 开始。
  let u=fixture(['U闪','L闪','D杀','R杀']);u.hp[0]=4;delete u.nextId;
@@ -222,6 +263,42 @@ for(let i=0;i<games;i++){
     case 'exchange':act('confirm',h.slice(0,1+rand(h.length)).map(c=>c.id),{empty:true});break;
     case 'discard':act('confirm',h.slice(0,h.length-D.handLimit(g,0)).map(c=>c.id));break;
     case 'choice':act('choose',[],{index:rand(g.offers.length)});break;
+    case 'skillpick':{
+      const x=g.pending;
+      if(x.t!=='东海'&&!rand(4)){act('pass');break}
+      if(x.mode==='confirm')act('confirm');
+      else if(x.mode==='board'){
+        const opts=D.moveOptions(g);assert.ok(opts.length);
+        act('choose',[],{index:rand(opts.length)})
+      }else if(x.mode==='target'){
+        let opts=[0,1];
+        if(x.t==='天水')opts=opts.filter(i=>g.hand[i].length);
+        if(x.t==='临邛'){
+          const own=h.length+Object.keys(g.equip[0]).length,foe=g.hand[1].length+D.board(g,1).length;
+          opts=[0,1,2].filter(i=>i===0?own:i===1?foe:own&&foe)
+        }
+        assert.ok(opts.length);act('choose',[],{index:pick(opts)})
+      }else{
+        assert.equal(x.mode,'cards');
+        const pool=[...legal,...(x.allowEquip?Object.values(g.equip[0]).filter(c=>!D.reason(g,c)):[])];
+        if(x.t==='祁县'){
+          const opts=pool.flatMap(c=>['sha','dismantle'].filter(m=>D.qixianCan(g,c,m)).map(m=>[c.id,m]));
+          assert.ok(opts.length);const [id,mode]=pick(opts);act('skill-'+mode,[id])
+        }else{
+          assert.ok(pool.length>=x.min,x.t+' 可选牌不足');
+          const n=x.min+rand(Math.min(pool.length,x.max)-x.min+1);
+          act('confirm',pool.slice(0,n).map(c=>c.id))
+        }
+      }
+      break
+    }
+    case 'stargaze':{
+      const ids=g.pending.topIds;
+      if(ids.length)act('star-move',[],{id:pick(ids),to:'bot'});
+      g=restored(g);act('confirm');break
+    }
+    case 'mianzhu':
+      act('mianzhu-toggle',[],{id:pick(g.pending.cardIds)});g=restored(g);act(rand(4)?'confirm':'pass');break;
     case 'harvest':act('choose',[],{index:rand(2)});break;
     case 'target':act('choose',[],{index:pick(D.board(g,1)).id});break;
     case 'ice':act(rand(2)?'confirm':'pass');break;
@@ -255,5 +332,5 @@ for(let i=0;i<games;i++){
  }
  assert.equal(g.phase,'end')
 }
-if(games>=1000)assert.deepEqual(Object.keys(counters).sort(),Object.keys(phaseName).sort());
-console.log('PASS 存档与续玩',{compact,reference,games,checks,restores:restores-snapshots,counters});
+if(games>=1000)assert.deepEqual(Object.keys({...counters,...fixed}).sort(),Object.keys(phaseName).sort());
+console.log('PASS 存档与续玩',{compact,reference,games,checks,restores:restores-snapshots,counters,fixed});

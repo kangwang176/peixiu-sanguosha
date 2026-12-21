@@ -69,6 +69,7 @@ const pass=g=>act(g,'pass');
 const names=a=>Array.from(a,c=>c.t);
 function startSoldier(g) {
   act(g,'end'); phase(g,'choice'); select(g,0);
+  phase(g,'skillpick'); assert.equal(g.pending.t,'并州'); pass(g);
 }
 function test(name,fn) {
   try { fn(); ++tests; console.log('PASS',name); }
@@ -127,7 +128,7 @@ test('三种杀共用次数、诸葛连弩、藤甲、朱雀羽扇',()=>{
   play(g,'诸葛连弩'); play(g,'火杀'); assert.equal(g.hp[1],2);
   play(g,'雷杀'); assert.equal(g.hp[1],1); assert.equal(g.slash,3);
   const x=setup(['杀'],[],[],{gear:[['朱雀羽扇'],['藤甲']]});
-  play(x,'杀'); assert.equal(x.hp[1],2);
+  play(x,'杀'); phase(x,'fan'); act(x,'confirm'); assert.equal(x.hp[1],2);
 });
 test('贯石斧、寒冰剑、青龙偃月刀与麒麟弓',()=>{
   const g=setup(['杀','闪','酒'],['闪'],[],{gear:[['贯石斧'],[]]});
@@ -136,12 +137,13 @@ test('贯石斧、寒冰剑、青龙偃月刀与麒麟弓',()=>{
   act(g,'confirm',[a,b]); assert.equal(g.hp[1],3); assert.equal(g.bin.length,4);
   const x=setup(['杀'],['桃'],[],{gear:[['寒冰剑'],['赤兔']]});
   play(x,'杀'); phase(x,'ice'); act(x,'confirm');
+  phase(x,'icepick'); select(x,-1); phase(x,'icepick'); select(x,x.equip[1].进攻马.id);
   assert.equal(x.hp[1],4); assert.equal(x.hand[1].length,0); assert.equal(D.board(x,1).length,0);
   const y=setup(['杀','雷杀','杀'],['闪'],[],{gear:[['青龙偃月刀'],[]]});
   play(y,'杀'); play(y,'雷杀'); assert.equal(y.hp[1],3);
   unchanged(y,'confirm',[card(y,'杀').id]);
   const z=setup(['杀'],[],[],{gear:[['麒麟弓'],['的卢']]});
-  play(z,'杀'); assert.equal(D.distance(z,0),1); assert.equal(z.hp[1],3);
+  play(z,'杀'); phase(z,'qilin'); select(z,0); assert.equal(D.distance(z,0),1); assert.equal(z.hp[1],3);
 });
 test('连环传递属性伤害，普通杀不传递，自救后继续结算',()=>{
   for (const attack of ['杀','火杀','雷杀']) {

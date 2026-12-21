@@ -56,6 +56,12 @@ function use(g,name,opts={}){
 const tick=g=>act(g,'tick'),pass=g=>act(g,'pass'),pick=(g,index)=>act(g,'choose',[],{index});
 const phase=(g,name)=>assert.equal(g.phase,name);
 const wx='无懈可击';
+// 固定起始州为并州。获技时先明确放弃可选的决斗，再让士兵判定、摸牌。
+function declineDuel(g){
+ phase(g,'choice');assert.equal(g.offers[0].key,'并州');
+ pick(g,0);phase(g,'skillpick');assert.equal(g.pending.t,'并州');
+ assert.equal(g.pending.mode,'confirm');pass(g);phase(g,'ai')
+}
 test('六张无懈连续反制，断点恢复后逐张释放，原锦囊只结算一次',()=>{
  let g=setup(['无中生有',wx,wx,wx],[wx,wx,wx],['闪','桃']);
  use(g,'无中生有');
@@ -96,7 +102,10 @@ test('五谷在两堆仅剩一张或没有牌时不会等待不存在的选项',
  for(const left of [0,1]){
   const g=setup(['五谷丰登'],[],['闪']);
   g.hand[0].push(...g.pile.splice(0,g.pile.length-left));check(g);
-  use(g,'五谷丰登');phase(g,'play');assert.equal(g.hand[0].length,159);
+  use(g,'五谷丰登');
+  // 牌堆移入手牌后也含无懈。允许自己的五谷结算，继续检查空牌堆。
+  if(g.phase==='counter'){assert.equal(g.pending.target,0);pass(g)}
+  phase(g,'play');assert.equal(g.hand[0].length,159);
   assert.deepEqual(names(g.bin),['五谷丰登'])
  }
 });
@@ -149,9 +158,9 @@ test('连环传导按受伤方各自防具修正，首位死亡时清理待传�
 });
 test('闪电转移遵循后放先判，双闪电留置不妨碍其余判定',()=>{
  const g=setup([],[],['L闪','闪','杀'],{judge:[['兵粮寸断'],['闪电']]});
- act(g,'end');pick(g,0);assert.deepEqual(names(g.judge[0]),['兵粮寸断','闪电']);
+ act(g,'end');declineDuel(g);assert.deepEqual(names(g.judge[0]),['兵粮寸断','闪电']);
  const x=setup([],[],['L闪','D杀','杀','闪'],{judge:[['闪电'],['乐不思蜀','闪电']]});
- const bolt=x.judge[1][1].id;act(x,'end');pick(x,0);
+ const bolt=x.judge[1][1].id;act(x,'end');declineDuel(x);
  assert.equal(x.judge[1][0].id,bolt);assert.equal(x.skip,true);
  assert.deepEqual(names(x.hand[1]),['杀','闪']);assert.equal(x.hp[1],4)
 });
@@ -248,7 +257,7 @@ test('先手首轮摸两张，茂著补色独立，士兵和第二轮各摸两�
   assert.equal(new Set(g.hand[0].slice(0,-2).map(c=>c.s)).size,4)
  }
  const a=setup(['U闪','L闪','D杀','R杀'],[],['闪','闪','桃','酒']);
- act(a,'end');pick(a,0);assert.deepEqual(names(a.hand[1]),['闪','闪']);
+ act(a,'end');declineDuel(a);assert.deepEqual(names(a.hand[1]),['闪','闪']);
  tick(a);phase(a,'play');assert.equal(a.round,2);
  assert.deepEqual(names(a.hand[0].slice(4)),['桃','酒'])
 });
@@ -273,11 +282,14 @@ test('南涪、句町在回合结束选发：先支付体力，再自救和尽�
 test('襄阳在回合结束列出所有合法场上牌由玩家选择，原主白银狮子离场回复',()=>{
  for(const p of [0,1]){
   const gear=[['青釭剑'],['丈八蛇矛']];gear[p].push('白银狮子');
-  const g=setup([],[],[],{gear,judge:[['闪电'],['闪电']]});g.hp=[2,2];g.pool=[{name:'襄阳',key:'襄阳'}];
+  const g=setup([],[],['L闪'],{gear,judge:[['闪电'],['闪电']]});g.hp=[2,2];g.pool=[{name:'襄阳',key:'襄阳'}];
+  const judgement=g.pile.at(-1);
   const lion=g.equip[p].防具;act(g,'end');pick(g,0);phase(g,'skillpick');
   assert.equal(D.moveOptions(g).length,1);pick(g,0);phase(g,'ai');
   assert.equal(g.equip[1-p].防具,lion);assert.ok(!g.equip[p].防具);
-  assert.equal(g.hp[p],3);assert.equal(g.hp[1-p],2);assert.equal(g.bin.length,0);
+  assert.equal(g.hp[p],3);assert.equal(g.hp[1-p],2);
+  // 移动完成后自动进行士兵的闪电判定。弃牌堆只能有那张判定牌。
+  assert.deepEqual(Array.from(g.bin,c=>c.id),[judgement.id]);
   assert.equal(g.equip[0].武器.t,'青釭剑');assert.equal(g.equip[1].武器.t,'丈八蛇矛');
   assert.ok(g.judge.every(j=>j.length===1))
  }
@@ -319,8 +331,11 @@ test('广陵回合结束自选两牌当五谷，两张子牌保留到五谷及�
  assert.deepEqual(names(g.table),['杀','雷杀','桃','闪',wx]);assert.equal(g.bin.length,0);
  g=reload(g);use(g,wx);phase(g,'harvest');assert.equal(D.harvestBase(g),2);
  assert.deepEqual(names(g.table),['杀','雷杀','桃','闪']);assert.deepEqual(names(g.bin),[wx,wx]);
+ const peach=g.table[2].id,drawIds=g.pile.slice(-2).reverse().map(c=>c.id);
  g=reload(g);pick(g,1);phase(g,'ai');assert.deepEqual(names(g.hand[0]),['闪']);
- assert.deepEqual(names(g.hand[1]),['桃']);assert.deepEqual(names(g.bin),[wx,wx,'杀','雷杀']);
+ assert.deepEqual(names(g.hand[1].slice(0,1)),['桃']);
+ assert.deepEqual(g.hand[1].map(c=>c.id),[peach,...drawIds]);
+ assert.deepEqual(names(g.bin),[wx,wx,'杀','雷杀']);
 });
 test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装备重铸视为杀或拆桥，绵竹结束阶段自选类别',()=>{
  let g=setup([],['闪'],['桃','杀','无中生有','酒','闪']);g.pool=[{name:'琅琊',key:'琅琊'}];
@@ -330,7 +345,9 @@ test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装�
  act(g,'star-move',[],{id:initTop[1],to:'right'});
  g=reload(g);act(g,'confirm');phase(g,'ai');
  assert.equal(g.pile[0].id,initTop[0],'首张置底牌应在牌堆最底');
- assert.equal(g.pile.at(-1).id,initTop[2],'牌堆顶最左侧应在牌堆最顶');
+ // 观星一确定，士兵立即从左到右摸走两张，核对五张牌的去向。
+ assert.deepEqual(g.hand[1].slice(1).map(c=>c.id),[initTop[2],initTop[1]],'牌堆顶最左侧应先摸到');
+ assert.deepEqual(g.pile.slice(-2).reverse().map(c=>c.id),[initTop[3],initTop[4]]);
  // 祁县：自选装备牌 + 视为【过河拆桥】或【杀】
  let q=grant(setup(['青釭剑'],['闪'],['桃'],{gear:[['白银狮子'],['八卦阵']]}),'祁县');
  assert.ok(D.able(q));act(q,'active');phase(q,'skillpick');
@@ -343,8 +360,11 @@ test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装�
  act(m,'end');phase(m,'mianzhu');
  assert.equal(m.pending.cardIds.length,3);
  act(m,'mianzhu-toggle',[],{id:m.pending.cardIds[1]});
+ assert.deepEqual(names(m.pending.pickIds.map(id=>m.pile.find(c=>c.id===id))),['八卦阵','杀']);
  m=reload(m);act(m,'confirm');phase(m,'choice');
- assert.deepEqual(names(m.hand[0]),['八卦阵','杀']);
+ // 选牌面板按点击顺序记录，实际入手按原牌堆顺序结算。
+ assert.equal(m.pending,null);
+ assert.deepEqual(names(m.hand[0]),['杀','八卦阵']);
 });
 test('防具使杀无效时不触发贯石斧、青龙或敦煌，八卦阵红判仍视为闪',()=>{
  for(const armor of ['藤甲','仁王盾']){
@@ -420,7 +440,8 @@ test('邯郸未预留主锦囊时可以收回自己的无懈，两堆枯竭时�
  use(b,'决斗');use(b,wx);phase(b,'handan');act(b,'confirm');phase(b,'play');assert.equal(b.hand[0][0].id,id);
  assert.equal(b.hp[1],3);assert.deepEqual(names(b.bin),[wx,'决斗']);
  const c=grant(setup(['无中生有'],[],['桃']),'邯郸'),trick=c.hand[0][0].id;
- c.hand[0].push(...c.pile.splice(0,c.pile.length-1));use(c,'无中生有');phase(c,'handan');act(c,'confirm');
+ c.hand[0].push(...c.pile.splice(0,c.pile.length-1));use(c,'无中生有');
+ phase(c,'counter');assert.equal(c.pending.t,'无中生有');pass(c);phase(c,'handan');act(c,'confirm');
  assert.deepEqual(names(c.hand[0].slice(-2)),['桃','无中生有']);assert.equal(c.hand[0].at(-1).id,trick);
  assert.equal(c.bin.length,0);assert.ok(!c.journal.some(j=>j.msg.includes('洗回')))
 });
@@ -475,7 +496,7 @@ test('温县、泰山从选择入手到装备和采风，宝物牌面、读档�
   g=reload(g);g.pool=[{key:'并州',name:'并州'}];act(g,'end');phase(g,'discard');
   assert.equal(g.hp[0],max);assert.equal(D.handLimit(g,0),4);
   const dup=g.hand[0].find(card=>card.s===(crown?'L':'D'));
-  act(g,'confirm',[dup.id]);phase(g,'choice');pick(g,0);phase(g,'ai');
+  act(g,'confirm',[dup.id]);declineDuel(g);
   const wounded=reload(g);wounded.hp[0]--;tick(wounded);
   assert.equal(wounded.hand[0].length,crown?8:6,'玉佩须满血才多摸，冕受伤仍多摸');
   tick(g);phase(g,'play');assert.deepEqual(names(g.hand[0].slice(4)),['杀','桃','酒','闪']);
@@ -518,7 +539,7 @@ test('乐不思蜀跳过出牌阶段时双方玉佩都不回复，红桃判定�
   const judge=[[],[]];judge[p].push('乐不思蜀');
   const g=setup(['U闪','L闪','D杀','R杀'],[],[skipped?'D杀':'L闪','闪','闪'],{judge,ai:!p});
   g.equip[p].宝物=J.spawn('螭纹玉佩',g.nextId++);g.hp[p]=2;
-  if(p){act(g,'end');pick(g,0);assert.equal(!!g.skip,skipped)}
+  if(p){act(g,'end');declineDuel(g);assert.equal(!!g.skip,skipped)}
   tick(g);
   if(!p){
    if(!skipped){phase(g,'play');assert.equal(g.hp[0],2);act(g,'end')}
@@ -531,15 +552,18 @@ test('乐不思蜀跳过出牌阶段时双方玉佩都不回复，红桃判定�
  }
 });
 test('温县宝物留手至凉州转杀，尽览、牌面展示和弃牌堆使用同一编号',()=>{
- let g=setup([],[],Array(15).fill('闪'));
+ let g=setup([],[],['闪','闪','杀',...Array(12).fill('闪')]);
  const c=award(g,'温县');tick(g);phase(g,'play');
+ // 先用掉出牌阶段的次数，凉州在回合结束获技时仍可转杀，不额外计次。
+ use(g,'杀');phase(g,'play');assert.equal(g.slash,1);
  g.pool=[{name:'凉州',key:'凉州'}];act(g,'end');
  if(g.phase==='discard')act(g,'confirm',g.hand[0].slice(D.handLimit(g,0)).map(x=>x.id));
- pick(g,0);tick(g);assert.equal(D.reason(g,c,true),'');
+ pick(g,0);phase(g,'skillpick');assert.equal(g.pending.t,'凉州');assert.equal(D.reason(g,c,true),'');
  act(g,'confirm',[c.id],{walk:'ask',convert:true});phase(g,'jinlan');
  assert.equal(g.pending.s,'D');assert.equal(D.fmt(g.top),'♣4 杀');assert.equal(g.top.id,c.id);
  assert.ok(views(g,g.top).face.includes('♣4 杀'));
- g=reload(g);pass(g);phase(g,'play');assert.equal(g.slash,1);
+ g=reload(g);assert.equal(g.slash,1);pass(g);phase(g,'ai');assert.equal(g.slash,0);
+ tick(g);phase(g,'play');
  assert.equal(g.bin.find(x=>x.id===c.id).t,'虚妄之冕');assert.ok(!g.equip[0].宝物)
 });
 console.log('PASS',tests,'组规则扩展场景，',checks,'次实体及阶段核验');

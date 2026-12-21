@@ -55,6 +55,11 @@
 
 ## 本地构建与测试
 
+正式版单文件约 3.62 MiB。牌面、场景和传说皮肤使用 22 张原尺寸高质量有损 WebP，原始图片保留在源码中。直接打开 [离线版](peixiu/peixiu-offline.html) 即可游玩。
+
+使用 Node.js 22 或更高版本运行 `node peixiu/src/build.cjs`，或使用以下 PowerShell 命令。两种方式都使用已提交的 WebP，无需安装图像库。修改原图后，可在已安装 sharp 的环境运行 `node peixiu/src/pack-textures.cjs` 更新压缩素材。开发用的手牌交互和横屏扩展仍可通过 `node peixiu/src/build.cjs --extended preview.html` 单独打包。
+
+
 - **直接游玩**：双击打开 [peixiu/peixiu-offline.html](peixiu/peixiu-offline.html) 或 [peixiu/peixiu-xingyu-wide-live.html](peixiu/peixiu-xingyu-wide-live.html)。
 - **重新打包单文件离线版（Windows PowerShell）**：
   ```powershell

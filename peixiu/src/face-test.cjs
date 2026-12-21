@@ -7,9 +7,10 @@ const channel=process.env.PEIXIU_BROWSER==='msedge'?'msedge':'chrome';
 const src=['classic0.png','classic1.png','classic2.png','classic3.png','sheet0.png'];
 const uploads=['2bc5d4e6dadf62d4cc319c8ca4b26ab32cd155ea97aef1fe6fbc4641479e290b','ea7e091563ba40ecdb09fa0551dc12588acc2749a319de88738e6dd4014501b3','f9298ec9f7e57063790d65ec1a3e0511bc5ab1fa6c89a328bdda458dbff5d689'];
 for(const [i,name] of src.entries()){
- const b=fs.readFileSync(path.join(__dirname,'ink',name));
+ const key=i===4?'basic-sheet':'ink'+i,packed=immutable.includes('--'+key+':url(data:image/webp;');
+ const b=fs.readFileSync(packed?path.join(__dirname,'skin-data',key+'.webp'):path.join(__dirname,'ink',name));
  if(i<3)assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'ink','sheet'+i+'.png'))).digest('hex'),uploads[i]);
- assert(immutable.includes((i===4?'--basic-sheet':'--ink'+i)+':url(data:image/'+name.split('.')[1]+';base64,'+b.toString('base64')+')'));
+ assert(immutable.includes((i===4?'--basic-sheet':'--ink'+i)+':url(data:image/'+(packed?'webp':name.split('.')[1])+';base64,'+b.toString('base64')+')'));
 }
 console.log('PASS 三张上传旧图逐文件 SHA-256 匹配，五张当前图集均原样内嵌');
 async function run(){
@@ -54,7 +55,11 @@ async function run(){
   for(const [width,height] of [[1920,1080],[1366,768],[390,844],[320,568],[844,390],[568,320]]){
    await p.setViewportSize({width,height});await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
    await dims('#cards .card');
-   if(await p.locator('[data-c=skins]:visible').count()===0)await tap('#mine .portrait');
+   if(await p.locator('[data-c=skins]:visible').count()===0){
+    const face=p.locator('#mine .portrait:visible').first(),box=await face.boundingBox();
+    // In the smallest portrait layout the skin picker overlaps the centre.
+    await face.tap({position:{x:box.width*.5,y:box.height*.75}});
+   }
    await act('skins');await act('gallery');await dims('.skin-gallery .card');
    assert.equal(await p.locator('.gallery-item').count(),45);
    await tap('.gallery-item[data-i="33"]');

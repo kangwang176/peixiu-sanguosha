@@ -16,23 +16,23 @@ function To-DataUri([string]$rel) {
 }
 
 $textures = [ordered]@{
-    scene = 'desk2.jpg'
-    portraits = 'pairArt.jpg'
-    atlasink = 'landArt.jpg'
+    scene = 'skin-data/scene.webp'
+    portraits = 'skin-data/portraits.webp'
+    atlasink = 'skin-data/atlasink.webp'
     zhouArt = 'zhou-map.webp'
     pawn = 'peixiu-pawn.png'
-    peixiuXingyu = 'peixiu-skin-xingyu.jpg'
+    peixiuXingyu = 'skin-data/peixiuXingyu.webp'
     olPortraitOnly = 'ol-portrait-only.png'
     olLeftCol = 'ol-left-col.png'
     olRightCap = 'ol-right-cap.png'
     olWeiFlag = 'ol-wei-flag.png'
     olJinFlag = 'ol-jin-flag.png'
     olQunBadge = 'ol-qun-badge.png'
-    ink0 = 'ink/classic0.png'
-    ink1 = 'ink/classic1.png'
-    ink2 = 'ink/classic2.png'
-    ink3 = 'ink/classic3.png'
-    'basic-sheet' = 'ink/sheet0.png'
+    ink0 = 'skin-data/ink0.webp'
+    ink1 = 'skin-data/ink1.webp'
+    ink2 = 'skin-data/ink2.webp'
+    ink3 = 'skin-data/ink3.webp'
+    'basic-sheet' = 'skin-data/basic-sheet.webp'
 }
 $texParts = foreach ($k in $textures.Keys) { "--$k`:url($(To-DataUri $textures[$k]))" }
 $cssFiles = @('theme.css','table.css','catalog.css','card-art.css','cards.css','planner.css','polish.css','court.css','seals.css','journey-fx.css','vip.css','zhou-map.css')
@@ -43,11 +43,10 @@ $rigMetaPath = Join-Path $srcDir 'wide-rig\layers_meta.json'
 $wideRigJson = 'null'
 if (Test-Path $rigMetaPath) {
     $metaObj = Get-Content $rigMetaPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    $assetsMap = [ordered]@{ bg = (To-DataUri 'wide-rig/peixiu-wide-bg.jpg') }
+    $assetsMap = [ordered]@{ bg = (To-DataUri 'skin-data/xy-bg.webp') }
     foreach ($prop in $metaObj.PSObject.Properties) {
         $k = $prop.Name
-        $webpPath = Join-Path $srcDir ("wide-rig\$k.webp")
-        $rel = if (Test-Path $webpPath) { "wide-rig/$k.webp" } else { "wide-rig/$k.png" }
+        $rel = "skin-data/xy-$k.webp"
         $assetsMap[$k] = To-DataUri $rel
     }
     $wideRigJson = ([ordered]@{ meta = $metaObj; assets = $assetsMap } | ConvertTo-Json -Depth 6 -Compress)
@@ -64,5 +63,5 @@ if ($src -match '</script[\s>]') { throw 'Unexpected script close tag in JS' }
 $icon = To-DataUri 'peixiu-icon.png'
 $frame = Read-Utf8 'frame.html'
 $page = $frame.Replace('/*ICON*/', $icon).Replace('/*STYLE*/', $css).Replace('/*CORE*/', $src)
-[System.IO.File]::WriteAllText($outFile, $page, $utf8NoBom)
+[System.IO.File]::WriteAllText($outFile, $page.Replace("`r`n", "`n"), $utf8NoBom)
 Write-Output ("BUILT: $outFile (" + (Get-Item $outFile).Length + " bytes)")
