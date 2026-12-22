@@ -1,5 +1,5 @@
 function bindWardrobe(bits,make,bind,poses,keys){
- const parts=new WeakMap(),assets={}
+ const assets={}
  const sat=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t
  const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
  const {sin,cos,min,max,floor,hypot}=Math
@@ -83,6 +83,7 @@ function bindWardrobe(bits,make,bind,poses,keys){
       const grain=brush*(4.0+hi*6.3)+seam*(1.2+hi*.9)
       const overlap=kind==='silk1'?7*Math.exp(-(((d+4)/17)**2)):0
       tone=L-.21*edge-.19*ridge-14*hi-2.8*front-occlusion-overlap+grain
+      tone-=19*smooth(351,385,x)*smooth(201,174,y-.004*(x-381)**2)
       tone+=1.2-3*back+smooth(266,336,y)*4.5
       blue=smooth(236,332,y)*5+3*back
       warm=(1-back)*hi*5
@@ -158,32 +159,11 @@ function bindWardrobe(bits,make,bind,poses,keys){
    binding=bind
    const panel=make(...bind.size).getContext("2d",{willReadFrequently:true})
    panel.drawImage(bits["cc-actor.webp"],0,0,...bind.size);pattern=textile(panel);panel.canvas.width=1
-   for(const kind of ['cap','grip','rear'])for(const stamp of poses[kind]){
-     const tex=bits['pose-'+stamp[1]+'.webp']
-     if(!parts.has(tex))parts.set(tex,[])
-     parts.get(tex).push({kind,stamp})
-   }
  }
  assets.finishCloth=canvas=>{
    const ctx=canvas.getContext('2d',{willReadFrequently:true})
 
    for(const kind of ['silk0','silk1','silk2','silk3','silk4','silk5','chest','rear','face','reverse'])grade(ctx,binding[kind],kind)
- }
- // Cache individual pose rectangles on demand. The upstream drawTile handles
- // reduced bitmap dimensions before grading, so UVs always use native units.
- const draw=bits.drawTile||((c,img,...args)=>c.drawImage(img,...args))
- assets.drawTile=(ctx,img,l,t,w,h,X,Y,W,H)=>{
-   const item=parts.get(img)?.find(({stamp:k})=>t===k[3]&&l>=k[2]-.01&&l<k[2]+k[4]-.01)
-   if(!item)return draw(ctx,img,l,t,w,h,X,Y,W,H)
-   const {kind,stamp}=item,[,,x,y,width,height]=stamp
-   if(!item.canvas){
-     const canvas=make(width,height)
-     const c=canvas.getContext('2d',{willReadFrequently:true})
-     draw(c,img,x,y,width,height,0,0,width,height)
-     grade(c,[0,0,width,height,0,0,1],kind,stamp)
-     item.canvas=canvas
-   }
-   ctx.drawImage(item.canvas,l-x,t-y,w,h,X,Y,W,H)
  }
  // Wrap the leather around the torso. The lapel compresses just above
  // the top welt. The hem casts a soft contact shadow onto gathered cloth.
@@ -217,7 +197,7 @@ function bindWardrobe(bits,make,bind,poses,keys){
  // the folds are in the belt's rest frame. The cloth at each height shares
  // the same displacements, including the facing and both rows of piping.
  const bare=bindLegs(bits['cc-legs.webp'],make)
- function drape(c,f,x,y,s,lean,bones,front){
+ function drape(c,f,x,y,s,lean,bones,front,belt){
    const idle=f>=90&&f<180
    const phase=2*Math.PI*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
    const strength=idle?.63:f<90?.96:1.06
@@ -243,8 +223,10 @@ function bindWardrobe(bits,make,bind,poses,keys){
        const vx=(3.7*w(offset+1.6*h)+1.7*(sin(2*a)-sin(-1.7*h-2*offset)))*strength
        const vy=(2.7*w(offset+2*h-1.1)+1.14*w(.7+h))*strength
        const wrap=.58*v*smooth(0,93,j)
-       return [i+wrap+.21*lean*h+u*(vx-gust*(side>0?.5:.9)),
-          j+u*(vy-.54*gust)+.004*i*lean]
+       const roll=belt*(1-smooth(4,94,j)),co=Math.cos(roll),si=Math.sin(roll)
+       const X=i+wrap+.21*lean*h+u*(vx-gust*(side>0?.5:.9))
+       const Y=j+u*(vy-.54*gust)+u*.004*i*lean
+       return [co*X-si*Y,si*X+co*Y]
      }
    }
    const left=panel(-1),right=panel(1)
@@ -280,11 +262,11 @@ function bindWardrobe(bits,make,bind,poses,keys){
    }
    c.restore()
  }
- function lowerBody(c,f,x,y,s,lean){
+ function lowerBody(c,f,x,y,s,lean,belt){
    const legs=bare.solve(f,x,y,s,lean)
-   drape(c,f,x,y,s,lean,legs,false)
+   drape(c,f,x,y,s,lean,legs,false,belt)
    bare(c,f,x,y,s,lean,legs)
-   drape(c,f,x,y,s,lean,legs,true)
+   drape(c,f,x,y,s,lean,legs,true,belt)
  }
  lowerBody.solve=bare.solve
  assets.legs=lowerBody

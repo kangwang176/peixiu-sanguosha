@@ -44,7 +44,7 @@ const LimitedRigs=(()=>{
  }
  function waterModel(assets){
   installTileScale(assets,index.cc);
-  const actor=CCActor(assets),water=CCWater(assets);
+  const actor=CCActor(assets),water=CCWater(assets,actor.nib);
   actor.prepare(true);
   return {
    backend:'canvas2d',

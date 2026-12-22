@@ -9,7 +9,7 @@ const loader=fs.readFileSync(path.join(root,'../limited-rigs.js'),'utf8')
 const art={},dir=path.join(root,'art')
 let bytesPacked=0
 for(const file of fs.readdirSync(dir)){
- if(!file.endsWith('.webp')||file.startsWith('hem-'))continue
+ if(!file.endsWith('.webp')||/^(hem-|pose-|cc-sleeve\.)/.test(file))continue
  const data=fs.readFileSync(path.join(dir,file))
  art[file]=data.toString('base64')
  bytesPacked+=data.length

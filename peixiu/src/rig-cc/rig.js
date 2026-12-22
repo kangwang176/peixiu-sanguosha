@@ -1,5 +1,5 @@
 // 800×450 pose coordinates. The launch through the white crest has its own
-// shoulder cuts, turning wrist, crossed sleeve silhouettes and hair track.
+// shoulder, wrist and hair tracks. Both arms are solved continuously.
 // Body, sleeves, and ankle contact use the same clock and brush coordinates.
 // Project the whole decorated band along the turning waist. Coordinates are
 // in the 121 x 76 silk5 island. The jade and its gold mount sit below the
@@ -96,53 +96,514 @@ function clothCache(bits,makeCanvas,binding){
  }
  return cache
 }
-// The source's continuous two-joint sleeve at rest. The palm and the brush
-// retain their measured rigid transform. Only ~100 x 64 local cloth units
-// use the elbow weights, with a delayed lower fold and a fixed shoulder.
-function bindElbow(bits,stamp,makeCanvas,tile){
- const [,slot,l,t,w,h,x0,y0,width,height]=stamp
- const z=2,sw=Math.round(width*z),sh=Math.round(height*z)
- const dest=makeCanvas(sw+28,sh+38),d=dest.getContext('2d',{willReadFrequently:true})
- tile(d,bits['pose-'+slot+'.webp'],l,t,w,h,0,0,sw,sh)
- const src=d.getImageData(0,0,sw,sh).data,im=d.createImageData(dest.width,dest.height)
- const sample=im.data
- const smooth=(a,b,x)=>{const u=Math.max(0,Math.min(1,(x-a)/(b-a)));return u*u*(3-2*u)}
- let last=-100
- return function elbow(c,phase,dx,dy){
-   const k=(1-Math.cos(phase))/2,ripple=Math.sin(phase)*k
-   const arm=(11*k+ripple)*Math.PI/180,bend=-(4.6*k-1.2*ripple)*Math.PI/180
-   if(last!==phase){
-     // The shoulder transform is applied to the entire sleeve. Evaluate
-     // only the local bend here, once per column. Blend in premultiplied RGBA.
-     sample.fill(0)
-     for(let i=0;i<dest.width;i++){
-       const a=x0+(i-14+.5)/z,weight=smooth(339,312,a),edge=smooth(308,345,a)
-       // The cap island extends to x=410 but the last opaque embroidery
-       // ends at 380. Its faint overscan must not rotate over the lapel.
-       const edgeAlpha=1-smooth(380,389,a)
-       if(!edgeAlpha)break
-       const co=Math.cos(weight*bend),si=Math.sin(weight*bend)
-       for(let j=0;j<dest.height;j++){
-         const b=y0+(j-19+.5)/z,fold=smooth(109,151,b)*edge
-         const u=a-324+fold*1.8*ripple,v=b-107-fold*(4.4*k+2*ripple)
-         const x=(324+co*u-si*v-x0)*z-.5,y=(107+si*u+co*v-y0)*z-.5
-         const m=Math.floor(x),n=Math.floor(y)
-         if(m<0||n<0||m+1>=sw||n+1>=sh)continue
-         const f=x-m,g=y-n,p=4*(m+n*sw),q=p+4*sw
-         const A=src[p+3]*(1-f)*(1-g),B=src[p+7]*f*(1-g),C=src[q+3]*(1-f)*g,D=src[q+7]*f*g
-         const alpha=A+B+C+D
-         if(alpha<1)continue
-         const dst=4*(i+j*dest.width)
-         for(let ch=0;ch<3;ch++)sample[dst+ch]=(A*src[p+ch]+B*src[p+4+ch]+C*src[q+ch]+D*src[q+4+ch])/alpha
-         sample[dst+3]=alpha*edgeAlpha
-       }
-     }
-     d.putImageData(im,0,0);last=phase
+
+// One UV surface from headpiece to belt. No separately composited portrait.
+// Rasterise only the torso's local bounding box so scrubbing also works in
+// software-rendered browsers. Grid coordinates remain in 800x450 stage units.
+function bindYoke(src,make,sleeve=false,cloth=null){
+ const {sin,cos,min,max,hypot,floor,ceil}=Math
+ const smooth=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+ const w=src.width,h=src.height,input=make(w,h).getContext('2d',{willReadFrequently:true})
+
+ // Bind the overlapping upper arm pieces in their native painting coordinates.
+ // The lower embroidered leaf already lives on the silk. The upper leaf
+ // meets it at the exact same vertices, with the harness drawn in front.
+ if(sleeve){
+   input.save();input.scale(w/491,h/584)
+   input.beginPath();input.moveTo(349,49);input.lineTo(386,26)
+   input.lineTo(441,28);input.lineTo(479,55);input.lineTo(490,226)
+   input.lineTo(434,210);input.lineTo(411,88);input.lineTo(355,75)
+   input.closePath();input.clip()
+   input.drawImage(cloth.socket,55,70,93,72,342,18,149,221);input.restore()
+   input.drawImage(src,0,0)
+   const pixels=input.getImageData(0,0,w,h),rgba=pixels.data
+   for(let k=0;k<rgba.length;k+=4){
+     const v=floor(k/4/w)*584/h,u=(k/4%w)*491/w
+     const shade=1-.21*smooth(318,413,u)*smooth(123,252,v)*smooth(416,340,v)-.08*smooth(382,460,u)-.19*smooth(250,409,u)*smooth(361,214,v)-.55*smooth(243,451,u)*smooth(323,424,v)
+     rgba[k]*=.84*shade;rgba[k+1]*=.80*shade;rgba[k+2]*=.892*(.17+.83*shade)
    }
+   input.putImageData(pixels,0,0)
+   input.save()
+   input.scale(w/491,h/584);input.translate(323,-215)
+   input.beginPath();input.moveTo(0,215);input.lineTo(124,215)
+   input.bezierCurveTo(156,239,159,258,159,276)
+   input.lineTo(113,294);input.lineTo(0,300);input.closePath();input.clip()
+   input.drawImage(cloth.plate,0,0,472,540);input.restore()
+ }else{
+   input.save();input.scale(w/472,h/540)
+
+   input.beginPath();input.moveTo(0,0);input.lineTo(472,0)
+   input.lineTo(472,540);input.lineTo(0,540)
+   input.lineTo(0,294);input.lineTo(158,294)
+   input.bezierCurveTo(166,263,135,226,111,214)
+   input.lineTo(0,207);input.closePath();input.clip()
+   input.drawImage(src,0,0,472,540);input.restore()
+ }
+ const data=input.getImageData(0,0,w,h).data
+ for(let k=3;k<data.length;k+=4)if(data[k]>=250)data[k]=255
+ const nx=32,ny=42,vert=[]
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+   const u=i/nx,v=j/ny,x=264+u*472,y=v*540
+   // Rest-space sleeve coordinates. Saturate beyond the elbow and socket
+   // so that the extra cloth rounds both ends without shortening the arm.
+   if(sleeve){
+     // Restore fabric across the concave cut below the pauldron. The
+     // curve spreads the weave down to the ribs without widening the cuff.
+     const U=u*491,V=v*584,extension=smooth(248,390,U)*smooth(88,221,V)*smooth(465,264,V)
+     const k=(U+83*extension-206)/256
+     const run=k<0 ? .313*Math.tanh(k/.313) : k-.16*k*(1-k)
+     const d=V-188+74*k
+     const normal=d<0?d*.153:.043*d+4.85*Math.tanh(d/66)
+     const cuff=smooth(72,302,U)
+     const hem=smooth(18,350,d)
+     const armhole=smooth(284,457,U)
+     const shoulder=smooth(235,384,U)
+     vert.push({u:u*(w-1),v:v*(h-1),x:0,y:0,run,normal,cuff,hem,armhole,shoulder})
+     continue
+   }
+   const lapel=smooth(205,440,y)
+   const rawX=384+(x-453)*.247+lapel*(21-(559-453)*.247-.046*(x-559))
+   const rise=smooth(449,300,x)*smooth(154,235,y)*smooth(380,297,y)
+   const root=smooth(387,492,y),xx=rawX+root*((x-560)*.018-1)
+   const yy=44+y*.25+lapel*4-13*rise+lapel*(x-559)*.016+root*(x-557)*.034
+   const head=smooth(241,141,y)
+   const waist=smooth(318,448,y)
+   const reach=.24*smooth(463,314,x)*smooth(188,229,y)*smooth(385,296,y)
+   vert.push({xx,yy,head,waist,reach,u:u*(w-1),v:v*(h-1),x:0,y:0})
+ }
+ const surface=make(2,2),ctx=surface.getContext('2d')
+ let pixels,buffer,stride
+ // Pixels are addressed at centers. Both triangles share the exact same
+ // edge and a single destination, avoiding transparent canvas clip seams.
+ function tri(p,b,c){
+   const ux=b.x-p.x,uy=b.y-p.y,vx=c.x-p.x,vy=c.y-p.y
+   const det=ux*vy-uy*vx
+   if(det<.0001)return
+   const su=((b.u-p.u)*vy-(c.u-p.u)*uy)/det,sv=((b.v-p.v)*vy-(c.v-p.v)*uy)/det
+   const tu=((c.u-p.u)*ux-(b.u-p.u)*vx)/det,tv=((c.v-p.v)*ux-(b.v-p.v)*vx)/det
+   let a=p,m=b,r=c,z
+   if(a.y>m.y){z=a;a=m;m=z}
+   if(m.y>r.y){z=m;m=r;r=z}
+   if(a.y>m.y){z=a;a=m;m=z}
+   const ya=ceil(a.y),ym=ceil(m.y),yr=ceil(r.y)
+   if(ya>=yr)return
+   const across=(r.x-a.x)/(r.y-a.y),upper=(m.x-a.x)/(m.y-a.y||1),lower=(r.x-m.x)/(r.y-m.y||1)
+   for(let y=ya;y<yr;y++){
+     const x1=a.x+(y-a.y)*across,x2=y<ym?a.x+(y-a.y)*upper:m.x+(y-m.y)*lower
+     const l=ceil(min(x1,x2)),end=ceil(max(x1,x2))
+     let u=p.u+su*(l-p.x)+tu*(y-p.y),v=p.v+sv*(l-p.x)+tv*(y-p.y),d=(y*stride+l)*4
+     for(let x=l;x<end;x++,d+=4,u+=su,v+=sv){
+       const i=u|0,j=v|0,k=(i+j*w)*4,k2=k+w*4
+       if(!(data[k+3]|data[k+7]|data[k2+3]|data[k2+7]))continue
+       const a=u-i,b=v-j,A=(1-a)*(1-b),B=a*(1-b),C=(1-a)*b,D=a*b
+       for(let ch=0;ch<4;ch++)buffer[d+ch]=data[k+ch]*A+data[k+ch+4]*B+data[k2+ch]*C+data[k2+ch+4]*D
+     }
+   }
+ }
+ return function fit(c,x,y,bx,by,s,sy,a,neck,belt,capx,capy,arm,quality,hand,steady=false){
+   const co=cos(a),si=sin(a),nc=cos(neck),ns=sin(neck),bc=cos(belt),bs=sin(belt)
+   const neckX=x+co*8*s-si*17*sy,neckY=y+si*8*s+co*17*sy
+   const shx=x-co*25*s-si*23*sy,shy=y-si*25*s+co*23*sy
+   const edgeX=max(-8*s,min(8*s,capx-shx)),edgeY=max(-8*s,min(8*s,capy-shy))
+   // The inner rim is sewn to the collar. Only the free rim turns with
+   // the humerus, easing into its stop as the elbow goes overhead.
+   const angle=.59*Math.tanh((arm-a)*1.24),ac=cos(angle)-1,as=sin(angle)
+   let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
+   if(sleeve){
+     // Use a single orthonormal frame from the actual elbow and socket.
+     // Constrain the cloth near the guard. The bottom can still billow.
+     const {px,py,ex,ey,impulse}=hand
+     const ax=px-ex,ay=py-ey,sn=ay/hypot(ax,ay)
+     const up=smooth(-.15,.98,sn),low=smooth(.15,.98,-sn)
+     // Chord to the front fold of the garment. The cap bends when the
+     // elbow rises, while the inner seam descends under the strap.
+     const dx=ax/s+21-6*low-5*up,dy=ay/s+13-low+2.1*up
+     const len=hypot(dx,dy),cosine=dx/len,sine=dy/len
+     for(const q of vert){
+       const {run,normal,cuff,hem,armhole,shoulder}=q
+       const ease=smooth(-1,21,normal)
+       const back=smooth(4,21,normal)*armhole
+       const sweep=hem*(5.6+impulse*2.2+3*cuff) + (5*up+2)*ease*armhole-3.8*shoulder*smooth(4,-8,normal)*(1-low)
+       const drape=1+2.75*up+2.55*smooth(-.11,.27,run)*smooth(.84,.4,run)
+       const drop=normal*(1+up*.06)*(1-.24*up*shoulder)+hem*(impulse*1.6+(1-armhole)*drape)
+       q.x=ex+s*(dx*run+cosine*sweep-sine*drop)
+       q.y=ey+s*(dy*run+sine*sweep+cosine*drop)
+       q.x+=s*((-4.3+3*low)*shoulder+6*up*ease*armhole-6.6*up*shoulder*smooth(13,-12,normal))
+       q.y+=s*(hem*(6.1-8.8*cuff)+back*(15-4*up-9*low)-low*shoulder)
+
+       l=min(l,q.x);t=min(t,q.y);r=max(r,q.x);b=max(b,q.y)
+     }
+   }else for(const q of vert){
+     const {xx,yy,head,waist,reach}=q
+     const u=(xx-384)*s,v=(yy-72)*sy
+     let X=x+co*u-si*v,Y=y+si*u+co*v
+     if(head>0){
+       const m=(xx-392)*s*.877,n=(yy-89)*s*.91
+       X+=(neckX+nc*m-ns*n-X)*head
+       Y+=(neckY+ns*m+nc*n-Y)*head
+     }
+     if(reach>0){
+       const m=X-shx,n=Y-shy
+       X+=reach*(edgeX*.84+ac*m-as*n)
+       Y+=reach*(edgeY*.84+as*m+ac*n)
+     }
+     if(waist>0){
+       const m=(xx-405)*s,n=(yy-163)*s
+       X+=(bx+bc*m-bs*n-X)*waist
+       Y+=(by+bs*m+bc*n-Y)*waist
+     }
+     if(steady){
+       // When breathing, the breast moves with the shoulders and the abdomen
+       // stays pinned to the sash. Use a fixed sample grid in this pose.
+       const lift=smooth(126,86,yy)
+       X=xx+(X-xx)*lift;Y=yy+(Y-yy)*lift
+     }
+     q.x=X;q.y=Y;l=min(l,X);t=min(t,Y);r=max(r,X);b=max(b,Y)
+   }
+   if(steady){l=313;t=30;r=464;b=198}
+   const z=(quality<.38?1.62:quality<.72?2.75:4)/s
+   const W=ceil((r-l)*z)+4,H=ceil((b-t)*z)+4
+   if(!pixels||stride<W||surface.height<H){
+     surface.width=stride=max(stride||0,ceil(W/64)*64)
+     surface.height=max(surface.height,ceil(H/64)*64)
+     pixels=ctx.createImageData(stride,surface.height)
+     buffer=pixels.data
+   }
+   buffer.fill(0)
+   for(const q of vert){q.x=(q.x-l)*z+1.5;q.y=(q.y-t)*z+1.5}
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+     const k=i+j*(nx+1)
+     const A=vert[k],B=vert[k+1],C=vert[k+nx+1],D=vert[k+nx+2]
+     tri(A,B,C);tri(C,B,D)
+   }
+   ctx.putImageData(pixels,0,0,0,0,W+2,H+2)
+   c.drawImage(surface,0,0,W,H,l-2/z,t-2/z,W/z,H/z)
+ }
+}
+// Coordinates of a drawing pose are in 800x450 stage units. Reinstate the
+// continuous embroidered sleeve and use the same shoulder mount for the collar.
+function bindWritingArm(assets,make){
+ const {PI,cos,sin,atan2,hypot,min,max,abs}=Math
+ const mix=(a,b,t)=>a+(b-a)*t
+ const sat=t=>min(1,max(0,t))
+ const smooth=(a,b,x)=>{let u=sat((x-a)/(b-a));return u*u*(3-2*u)}
+ const turn=t=>atan2(sin(t),cos(t))
+ const clamp=(x,a,b)=>max(a,min(b,x))
+ const pic=name=>assets['near-'+name+'.webp']
+ const sleeve=bindYoke(pic('silk'),make,true,{plate:assets['cc-yoke.webp'],socket:pic('socket')})
+ const hand=pic("grip"),brace=pic("bracer")
+ // The old pose files encode cap landmarks rather than actual rotation centres.
+ // Resolve the rotator just under the shoulder guard, in thorax coordinates.
+ function solve(pose,socket,a,f,phase){
+   const [,, , ,s, , , , , , , , , , ,tx,ty,hx,hy,wx,wy,capX,capY]=pose
+   const [baseX,baseY]=socket(359,95),[ox,oy]=socket(359,87)
+   const tdx=tx-baseX,tdy=ty-baseY
+   const projected=hypot(tdx,tdy),dx=tdx/projected,dy=tdy/projected
+   const follow=smooth(117,150,projected/s)*5.9*s
+   const px=baseX+.21*clamp(capX-ox,-7*s,7*s)+dx*follow
+   const py=baseY+.21*clamp(capY-oy,-8*s,8*s)+dy*follow
+   // Inverse kinematics. The pole is always on the underside of the arm.
+   // The two lengths are measured on the same projected plane at rest.
+   const Y=ty-py,X=tx-px,D=hypot(X,Y)/s
+   const up=smooth(116,144,D)
+   const upper=40.4+3.65*up
+   const base=86.7+2.65*up-5*smooth(86,62,D)
+   const extra=D-upper+2.2-base
+   const lower=base+.5*(extra+hypot(extra,3.2))
+   const along=clamp(.5*(D+(upper*upper-lower*lower)/D),-upper,upper)
+   const beta=Math.acos(along/upper)
+   const axis=atan2(Y,X)-beta
+   // At the top of a stroke keep the outside of the elbow visible.
+   const alpha=turn(axis-PI)
+   const u=alpha>1.18?1.18+.25*Math.tanh((alpha-1.18)/.25):alpha
+   const ex=px-upper*s*cos(u),ey=py-upper*s*sin(u)
+   const lineA=atan2(ey-ty,ex-tx),L=hypot(ey-ty,ex-tx)/s
+   const handSize=.167*s
+   const tip=clamp(.85*(L-52)+6,32,47)*s
+   const pen=lineA-.404-.035*sin(phase)
+   const gx=tx+tip*cos(pen),gy=ty+tip*sin(pen)
+   const fore=atan2(ey-gy,ex-gx)
+   const turnPalm=pen+.679
+   const wristX=gx+handSize*(90*cos(turnPalm)-30*sin(turnPalm))
+   const wristY=gy+handSize*(90*sin(turnPalm)+30*cos(turnPalm))
+   const twist=turn(atan2(ey-py,ex-px)-atan2(12,-35))
+   const roll=clamp(twist,-.45,.96)
+   const impulse=.50*sin(phase+.53)+.35*sin(phase*2-.9)
+   return {f,s,px,py,ex,ey,tx,ty,gx,gy,wx,wy,hx,hy,wristX,wristY,roll,fore,turnPalm,pen,tip,handSize,twist,phase,impulse}
+ }
+ function sleeveLayer(c,k,q,socket){
+   // Continuous lining behind the shoulder: one edge rides on the arm,
+   // the other is attached under the leather strap, meeting the ribs.
+   const {px,py}=k
+   const [rx,ry]=socket(369,134),[cx,cy]=socket(382,111)
+
    c.save()
-   c.translate(359+dx,87+dy);c.rotate(arm);c.translate(-359,-87)
-   c.drawImage(dest,x0-14/z,y0-19/z,dest.width/z,dest.height/z)
+   c.transform((cx-px)/100,(cy-py)/100,(rx-px)/100,(ry-py)/100,px,py)
+   c.beginPath();c.moveTo(1,0);c.bezierCurveTo(1,39,21,74,48,80)
+   c.lineTo(97,51);c.lineTo(88,-17);c.closePath();c.clip()
+   c.drawImage(pic('socket'),53,69,96,71,-2,-18,102,112);c.fillStyle='rgba(19,9,31,.46)';c.fillRect(-3,-20,104,120)
    c.restore()
+   sleeve(c,k.px,k.py,0,0,k.s,k.s,0,0,0,0,0,0,q,k)
+ }
+ // Brush wood, ferrule and bristles are all in the target prop frame. They
+ // keep the recorded nib position, even as the wrist changes its roll.
+ function rod(c,k){
+   const {tx,ty,pen,s,tip}=k
+   c.save();c.translate(tx,ty);c.rotate(pen);c.scale(s,s)
+   const len=tip/s-2.3
+   const wood=c.createLinearGradient(0,-1.22,0,1.22)
+   ;['#231319','#754632','#af7652','#452225','#2c1520'].forEach((v,i)=>wood.addColorStop(i*.25,v))
+   c.fillStyle=wood;c.beginPath();c.roundRect(8,-1.04,len-8,2.08,.95);c.fill()
+   const ink=c.createLinearGradient(0,0,11,0)
+   ;['#140e17','#25151c','#604238','#be9782','#f9dfb9'].forEach((v,i)=>ink.addColorStop(i*.25,v))
+   c.fillStyle=ink;c.beginPath();c.moveTo(0,0);c.bezierCurveTo(4,-.35,5,-2.65,10,-1.77);c.lineTo(10,1.66);c.quadraticCurveTo(6,2.3,0,0);c.fill()
+   const gold=c.createLinearGradient(0,-1.54,0,1.54)
+   ;['#583524','#ffe49e','#c3894e','#4d2821'].forEach((v,i)=>gold.addColorStop(i/3,v))
+   c.fillStyle=gold;c.fillRect(9.55,-1.38,3.4,2.76);c.fillRect(13.2,-1.18,.65,2.36);c.fillRect(len-1.8,-1.03,1,2.06)
+   c.restore()
+ }
+ // A rigid wrist band is clipped inside the lip of the large sleeve. Only
+ // the wrapped forearm between the cuff and that lip changes projected length.
+ function forearm(c,k){
+   const {ex,ey,wristX:wx,wristY:wy,s,fore}=k
+   const theta=atan2(ey-wy,ex-wx),len=hypot(ey-wy,ex-wx)
+   c.save();c.translate(wx,wy);c.rotate(theta)
+   const scale=clamp(len/144,.165*s,.36*s)
+   const bore=.189*s
+   c.scale(scale,bore);c.rotate(-.278)
+   c.beginPath();c.roundRect(-53,-86,205,173,44);c.clip();c.drawImage(brace,-54,-88,229,210)
+   c.restore()
+ }
+ function palm(c,k){
+   const {gx,gy,pen,turnPalm,handSize,tip,s}=k
+   c.save();c.translate(gx,gy);c.rotate(turnPalm);c.scale(handSize,handSize)
+   c.beginPath();c.moveTo(-29,-131);c.lineTo(160,-148);c.lineTo(165,100);c.lineTo(-25,100);c.lineTo(-27,40);c.closePath();c.clip()
+   c.drawImage(hand,-160,-164,356,346);c.restore()
+ }
+ return {solve,sleeve:sleeveLayer,forearm,palm,rod}
+}
+// Studio entrance, stage units. Recovering an elbow from a screen-space wrist
+// flip moved the hand farther than its reach in one frame. Plan the entire
+// arc instead. The original camera and every water cue keep their time.
+function entryPose(raw,f){
+ if(f>=36)return raw
+ const track=[
+  // frame, elbow offsets from eye, elevation of line from nib to elbow, length
+  [0,-48,48,-20,78],[7,-54,52,-13,81],[13,-59,50,-6,83],
+  [18,-66,39,17,83],[22,-64,18,53,82],[25,-54,3,85,82],
+  [27,-49,-3,94,84],[29,-53,-9,88,86],[32,-69,-19,53,86],
+  [34,-70,-19,35,85],[36,-63,-14,52,84]]
+ let i=0
+ while(i<track.length-2&&track[i+1][0]<f)i++
+ const b=track[i],c=track[i+1],a=track[i-1]||b,d=track[i+2]||c
+ const w=c[0]-b[0],u=(f-b[0])/w,v=1-u
+ const evalK=j=>b[j]+(c[j]-b[j])*u*u*(3-2*u)+w*u*v*(v*(c[j]-a[j])/(c[0]-a[0])-u*(d[j]-b[j])/(d[0]-b[0]))
+ let out=raw.slice()
+ const s=raw[4],x=raw[1]+s*evalK(1),y=raw[2]+s*evalK(2)
+ const theta=evalK(3)*Math.PI/180,r=evalK(4)*s
+ const p=Math.min(1,Math.max(0,(f-33)/3)),t=p*p*(3-2*p)
+ const move=(j,val)=>out[j]=val+(out[j]-val)*t
+ move(7,x);move(8,y);move(15,x-r*Math.cos(theta));move(16,y-r*Math.sin(theta))
+ return out
+}
+// Polar curves avoid reversing the elbow pole at the top of the stroke.
+// Distances and bearings are relative to the travelling figure, so that a
+// camera move cannot unintentionally change the forearm length.
+function takeBrushPose(k,f) {
+  const arcs=[
+    [[35,139,41],[38,138,64],[43,138,76],[47,136,85],[50,128,85],[52,127,67],[54,129,34],[56,134,4],[58,137,-8],[60,136,-10],[63,129,-4],[66,126,-2]],
+    [[187,119,14],[190,116,16],[193,111,42],[196,102,87],[199,107,122],[200,109,126],[202,116,104],[204,130,67],[206,143,37],[208,145,30],[211,144,30]],
+    [[280,115,30],[284,124,18],[287,130,0],[289,128,3],[292,113,23],[296,91,46],[298,86,50],[300,103,44],[303,129,19],[306,134,8],[310,134,5]],
+    [[320,136,6],[323,137,6],[325,133,8],[328,120,14],[332,118,15]]
+  ]
+  const track=arcs.find(a=>a[0][0]<f && f<a[a.length-1][0])
+  if(!track)return k
+  let i=0
+  while(i<track.length-2&&track[i+1][0]<f)i++
+  const b=track[i],c=track[i+1],a=track[i-1]||b,d=track[i+2]||c
+  const w=c[0]-b[0],u=(f-b[0])/w,v=1-u
+  const evalK=j=>b[j]+(c[j]-b[j])*u*u*(3-2*u)+w*u*v*(v*(c[j]-a[j])/(c[0]-a[0])-u*(d[j]-b[j])/(d[0]-b[0]))
+  const blend=Math.min(1,(f-track[0][0])/2,(track[track.length-1][0]-f)/2)
+  const r=evalK(1)*k[4],a0=evalK(2)*Math.PI/180,b0=blend*blend*(3-2*blend)
+  const out=k.slice()
+  out[15]+=b0*(k[1]-25*k[4]-r*Math.cos(a0)-k[15])
+  out[16]+=b0*(k[2]+23*k[4]-r*Math.sin(a0)-k[16])
+  return out
+}
+function stagedPose(source,f){
+ const raw=source(f)
+ const k=takeBrushPose(entryPose(raw,f),f)
+ if(f>=90)return k
+ const p=k.slice()
+ const s=p[4]
+ // The reference originally first reveals the head alone. Support its
+ // shoulders from below instead of pulling the jacket across a hidden pelvis.
+ const bearing=(p[5]-p[1])/s
+ if(bearing<11)p[5]=p[1]+s*(11+21*Math.tanh((bearing-11)/21))
+ const height=(p[6]-p[2])/s
+ if(height<87)p[6]=p[2]+s*(87+5*Math.tanh((height-87)/5))
+ if(f>66&&f<70){
+   const a=source(66),b=source(70),u=(f-66)*.25,t=u*u*(3-2*u)
+   for(let i=1;i<27;i++)p[i]=a[i]+(b[i]-a[i])*t
+   p[0]=f
+ }
+ return p
+}
+// The left arm lives on a single UV island. The elbow has a fixed pole on
+// the underside of the arm. The painted wrist, hand and book are rigidly
+// attached to the forearm, with a separate bend only beyond the fingers.
+function bindFarArm(assets,make){
+ const {atan2,sin,cos,hypot,min,max,ceil,sqrt,tanh,PI}=Math
+ const art=assets['cc-far.webp']
+ const w=art.width,h=art.height,input=make(w,h).getContext('2d',{willReadFrequently:true})
+ input.drawImage(art,0,0)
+ const data=input.getImageData(0,0,w,h).data
+ const smooth=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+ // UV landmarks, in the full source painting. The two lengths are measured
+ // from the same elbow. No per-pose scaling of fingers or book is needed.
+ const scale=.222,U=scale*hypot(753-684,511-316),D=scale*hypot(901-753,548-511)
+ const oldA=atan2(511-316,753-684),oldB=atan2(548-511,901-753)
+
+ // The cuff and silk are a single sheet. Tailor only the free material in
+ // source space; leave a full ring of vertices around the hand and scroll.
+ function silk(x,y){
+   const beyond=(v)=>v<=0?0:v<40?v*v/80:v-20
+   const cuff=smooth(37,107,x)*smooth(166,116,x)*smooth(102,203,y)*smooth(407,320,y)
+   const X=x-.50*beyond(x-379)+.20*(187-x)*cuff + .15*beyond(y-505)
+   const end=smooth(315+62*smooth(334,264,y),447,X)
+   const edge=354+.58*(X-353)-10*smooth(447,380,X)
+   const upper=smooth(44,134,x)*smooth(269,214,x)*smooth(135,185,y)*smooth(243,194,y)
+   const Y=y-.63*beyond(y-429)-.53*smooth(250,327,x)*beyond(min(y,430)-381)
+            +.17*(253-y)*upper-.28*beyond(y-250)*smooth(166,98,x)*smooth(452,362,y)
+   return [X,Y+(edge-Y)*(.85*end)+.18*end*beyond(Y-350)]
+ }
+ const [tx,ty]=silk(551,566)
+ const nx=30,ny=31,vert=[],mesh=[]
+ for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+   const u=i/nx,v=j/ny,xx=u*624+644,yy=v*632+264
+   const fold=smooth(-60,57,(xx-753)*.84+(yy-511)*.86)
+   const [X,Y]=silk(xx-644,yy-264)
+   const loose=smooth(379,515,X)
+   vert.push({u:u*(w-1),v:v*(h-1),m:(X-109)*scale,n:(Y-247)*scale,fold,loose,x:0,y:0})
+ }
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+   const k=j*(nx+1)+i,A=vert[k],B=vert[k+1],C=vert[k+nx+1],D=vert[k+nx+2]
+   let any=false
+   for(let y=A.v|0;y<=ceil(D.v)&&!any;y++)for(let x=A.u|0;x<=ceil(D.u);x++){
+     if(data[4*(y*w+x)+3]){any=true;break}
+   }
+   if(any)mesh.push(A,B,C,C,B,D)
+ }
+ const surface=make(2,2),ctx=surface.getContext('2d')
+ let pixels,buffer,stride
+ // Pixels are addressed at centers. Both triangles share the exact same
+ // edge and a single destination, avoiding transparent canvas clip seams.
+ function tri(p,b,c){
+   const ux=b.x-p.x,uy=b.y-p.y,vx=c.x-p.x,vy=c.y-p.y
+   const det=ux*vy-uy*vx
+   if(det<.0001)return
+   const su=((b.u-p.u)*vy-(c.u-p.u)*uy)/det,sv=((b.v-p.v)*vy-(c.v-p.v)*uy)/det
+   const tu=((c.u-p.u)*ux-(b.u-p.u)*vx)/det,tv=((c.v-p.v)*ux-(b.v-p.v)*vx)/det
+   let a=p,m=b,r=c,z
+   if(a.y>m.y){z=a;a=m;m=z}
+   if(m.y>r.y){z=m;m=r;r=z}
+   if(a.y>m.y){z=a;a=m;m=z}
+   const ya=ceil(a.y),ym=ceil(m.y),yr=ceil(r.y)
+   if(ya>=yr)return
+   const across=(r.x-a.x)/(r.y-a.y),upper=(m.x-a.x)/(m.y-a.y||1),lower=(r.x-m.x)/(r.y-m.y||1)
+   for(let y=ya;y<yr;y++){
+     const x1=a.x+(y-a.y)*across,x2=y<ym?a.x+(y-a.y)*upper:m.x+(y-m.y)*lower
+     const l=ceil(min(x1,x2)),end=ceil(max(x1,x2))
+     let u=p.u+su*(l-p.x)+tu*(y-p.y),v=p.v+sv*(l-p.x)+tv*(y-p.y),d=(y*stride+l)*4
+     for(let x=l;x<end;x++,d+=4,u+=su,v+=sv){
+       const i=u|0,j=v|0,k=(i+j*w)*4,k2=k+w*4
+       if(!(data[k+3]|data[k+7]|data[k2+3]|data[k2+7]))continue
+       const a=u-i,b=v-j,A=(1-a)*(1-b),B=a*(1-b),C=(1-a)*b,D=a*b
+       for(let ch=0;ch<4;ch++)buffer[d+ch]=data[k+ch]*A+data[k+ch+4]*B+data[k2+ch]*C+data[k2+ch+4]*D
+     }
+   }
+ }
+
+ // Shoulder-local reach and the two fabric guide channels. Reduced from
+ // the original fist / cloth tracks, with a follow-through instead of the
+ // instantaneous changes of pose at frames 201–204 and 299–301.
+ const neutral=[50,56,66,51]
+ const enter=[
+   [0,41,56,51,42],[9,40,59,39,47],[17,40,65,27,58],[24,41,58,53,49],
+   [32,44,46,63,32],[40,46,43,67,10],[48,43,51,74,12],[53,44,53,74,16],
+   [61,45,59,68,44],[65,48,57,68,49],[70,51,54,77,7],[74,50,54,77,19],
+   [81,50,56,68,61],[90,...neutral]]
+ const hit=[
+   [180,...neutral],[187,49,58,74,-6],[191,50,56,76,0],
+   [198,50,45,79,-8],[200,49,46,81,-9],[206,42,68,86,-2],
+   [209,42,70,87,3],[218,44,67,87,1],[227,44,68,86,5],
+   [238,43,66,84,4],[243,46,63,81,6],[248,50,57,73,30],[251,...neutral]]
+ const cast=[
+   [252,...neutral],[261,50,57,74,-2],[273,53,65,74,0],[281,52,62,81,-4],
+   [290,44,53,83,-21],[297,42,48,84,-17],[304,49,66,83,-4],
+   [314,45,65,87,-19],[322,44,65,87,-8],[331,50,56,74,3],
+   [341,51,59,74,2],[353,50,56,74,-4],[359,...neutral]]
+ function control(f){
+   const k=f<90?enter:f<252?hit:cast
+   let i=0
+   while(i+2<k.length&&k[i+1][0]<f)i++
+   const p=k[i-1],a=k[i],b=k[i+1],q=k[i+2],span=b[0]-a[0],t=(f-a[0])/span
+   const slope=(a,b,j)=>(b[j]-a[j])/(b[0]-a[0])
+   const hermite=(u,v)=>u*v<=0?0:(2*u*v)/(u+v)
+   const curve=j=>{
+     const v=slope(a,b,j),l=p?hermite(slope(p,a,j),v):0,r=q?hermite(v,slope(b,q,j)):0
+     return a[j]+(b[j]-a[j])*t*t*(3-2*t)+t*(1-t)*span*((1-t)*l-t*r)
+   }
+   return [curve(1),curve(2),curve(3),curve(4)]
+ }
+ return function farArm(c,{f,s,pose,socket,quality=1}){
+   const shoulder=socket(420,107)
+   const [x,y]=shoulder
+   // Soft reach limits avoid both elbow inversion and penetration of the
+   // sash when a frame was authored for the old, empty-handed silhouette.
+   const [dx,dy,side,fall]=f>=90&&f<180?
+     [50+12*tanh(((pose[11]-x)/s-50)/15),56+17*tanh(((pose[12]-y)/s-56)/20),
+      (pose[25]-pose[11])/s,(pose[26]-pose[12])/s]:control(f)
+   const d=hypot(dx,dy),L=71+7.35*tanh((d-71)/7.35)
+   const along=(U*U+L*L-D*D)/(2*L),across=sqrt(max(0,U*U-along*along))
+   const hand=[x+s*L*dx/d,y+s*L*dy/d]
+   const ex=x+s*(along*dx-across*dy)/d,ey=y+s*(along*dy+across*dx)/d
+   const elbow=[ex,ey]
+   const a=atan2(ey-y,ex-x)-oldA,b=atan2(hand[1]-ey,hand[0]-ex)-oldB
+   const uc=cos(a),us=sin(a),dc=cos(b),ds=sin(b)
+   const rigid=(m,n)=>[ex+s*scale*(dc*m-ds*n),ey+s*scale*(ds*m+dc*n)]
+   const wrist=rigid(845-753,549-511)
+   // Secondary motion is driven by the original sleeve trajectory, but
+   // long silk settles behind the wrist rather than changing its angle.
+   const phase=2*PI*(f<90?(f-90)/90:f<180?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
+   const drift=sin(phase-.82)+sin(.82)
+   const pull=tanh((side-66)/29)
+   const lift=tanh((fall-51)/46)
+   const tipX=1.8*pull+1.6*drift+8*sin(b)
+   const tipY=13*lift+3.3*drift-31*sin(b)
+   const weight=smooth(379,515,tx),tail=rigid(tx-109,ty-247)
+   tail[0]+=weight*tipX*s;tail[1]+=weight*tipY*s
+   let l=Infinity,t=Infinity,r=-Infinity,bot=-Infinity
+   for(const q of vert){
+     const {m,n,fold,loose}=q,co=uc+(dc-uc)*fold,si=us+(ds-us)*fold
+     const X=ex+s*(co*m-si*n+loose*tipX),Y=ey+s*(si*m+co*n+loose*tipY)
+     q.x=X;q.y=Y
+   }
+   for(const q of mesh){l=min(l,q.x);t=min(t,q.y);r=max(r,q.x);bot=max(bot,q.y)}
+   const z=(quality<.38?1.45:quality<.72?2.3:3.35)/s
+   const W=ceil((r-l)*z)+4,H=ceil((bot-t)*z)+4
+   if(!pixels||stride<W||surface.height<H){
+     surface.width=stride=max(stride||0,ceil(W/64)*64)
+     surface.height=max(surface.height,ceil(H/64)*64)
+     pixels=ctx.createImageData(stride,surface.height)
+     buffer=pixels.data
+   }
+   buffer.fill(0)
+   for(const q of vert){q.x=(q.x-l)*z+1.5;q.y=(q.y-t)*z+1.5}
+   for(let k=0;k<mesh.length;k+=3)tri(mesh[k],mesh[k+1],mesh[k+2])
+   ctx.putImageData(pixels,0,0,0,0,W+2,H+2)
+   c.drawImage(surface,0,0,W,H,l-2/z,t-2/z,W/z,H/z)
+   return {shoulder,elbow,wrist,hand,tail}
  }
 }
 // Screen-space stance calibrated to the shoulders, sash, and scale of the actor.
@@ -285,7 +746,7 @@ function bindLegs(art,make){
  return legs
 }
 function bindWardrobe(bits,make,bind,poses,keys){
- const parts=new WeakMap(),assets={}
+ const assets={}
  const sat=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t
  const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
  const {sin,cos,min,max,floor,hypot}=Math
@@ -369,6 +830,7 @@ function bindWardrobe(bits,make,bind,poses,keys){
       const grain=brush*(4.0+hi*6.3)+seam*(1.2+hi*.9)
       const overlap=kind==='silk1'?7*Math.exp(-(((d+4)/17)**2)):0
       tone=L-.21*edge-.19*ridge-14*hi-2.8*front-occlusion-overlap+grain
+      tone-=19*smooth(351,385,x)*smooth(201,174,y-.004*(x-381)**2)
       tone+=1.2-3*back+smooth(266,336,y)*4.5
       blue=smooth(236,332,y)*5+3*back
       warm=(1-back)*hi*5
@@ -444,32 +906,11 @@ function bindWardrobe(bits,make,bind,poses,keys){
    binding=bind
    const panel=make(...bind.size).getContext("2d",{willReadFrequently:true})
    panel.drawImage(bits["cc-actor.webp"],0,0,...bind.size);pattern=textile(panel);panel.canvas.width=1
-   for(const kind of ['cap','grip','rear'])for(const stamp of poses[kind]){
-     const tex=bits['pose-'+stamp[1]+'.webp']
-     if(!parts.has(tex))parts.set(tex,[])
-     parts.get(tex).push({kind,stamp})
-   }
  }
  assets.finishCloth=canvas=>{
    const ctx=canvas.getContext('2d',{willReadFrequently:true})
 
    for(const kind of ['silk0','silk1','silk2','silk3','silk4','silk5','chest','rear','face','reverse'])grade(ctx,binding[kind],kind)
- }
- // Cache individual pose rectangles on demand. The upstream drawTile handles
- // reduced bitmap dimensions before grading, so UVs always use native units.
- const draw=bits.drawTile||((c,img,...args)=>c.drawImage(img,...args))
- assets.drawTile=(ctx,img,l,t,w,h,X,Y,W,H)=>{
-   const item=parts.get(img)?.find(({stamp:k})=>t===k[3]&&l>=k[2]-.01&&l<k[2]+k[4]-.01)
-   if(!item)return draw(ctx,img,l,t,w,h,X,Y,W,H)
-   const {kind,stamp}=item,[,,x,y,width,height]=stamp
-   if(!item.canvas){
-     const canvas=make(width,height)
-     const c=canvas.getContext('2d',{willReadFrequently:true})
-     draw(c,img,x,y,width,height,0,0,width,height)
-     grade(c,[0,0,width,height,0,0,1],kind,stamp)
-     item.canvas=canvas
-   }
-   ctx.drawImage(item.canvas,l-x,t-y,w,h,X,Y,W,H)
  }
  // Wrap the leather around the torso. The lapel compresses just above
  // the top welt. The hem casts a soft contact shadow onto gathered cloth.
@@ -503,7 +944,7 @@ function bindWardrobe(bits,make,bind,poses,keys){
  // the folds are in the belt's rest frame. The cloth at each height shares
  // the same displacements, including the facing and both rows of piping.
  const bare=bindLegs(bits['cc-legs.webp'],make)
- function drape(c,f,x,y,s,lean,bones,front){
+ function drape(c,f,x,y,s,lean,bones,front,belt){
    const idle=f>=90&&f<180
    const phase=2*Math.PI*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
    const strength=idle?.63:f<90?.96:1.06
@@ -529,8 +970,10 @@ function bindWardrobe(bits,make,bind,poses,keys){
        const vx=(3.7*w(offset+1.6*h)+1.7*(sin(2*a)-sin(-1.7*h-2*offset)))*strength
        const vy=(2.7*w(offset+2*h-1.1)+1.14*w(.7+h))*strength
        const wrap=.58*v*smooth(0,93,j)
-       return [i+wrap+.21*lean*h+u*(vx-gust*(side>0?.5:.9)),
-          j+u*(vy-.54*gust)+.004*i*lean]
+       const roll=belt*(1-smooth(4,94,j)),co=Math.cos(roll),si=Math.sin(roll)
+       const X=i+wrap+.21*lean*h+u*(vx-gust*(side>0?.5:.9))
+       const Y=j+u*(vy-.54*gust)+u*.004*i*lean
+       return [co*X-si*Y,si*X+co*Y]
      }
    }
    const left=panel(-1),right=panel(1)
@@ -566,11 +1009,11 @@ function bindWardrobe(bits,make,bind,poses,keys){
    }
    c.restore()
  }
- function lowerBody(c,f,x,y,s,lean){
+ function lowerBody(c,f,x,y,s,lean,belt){
    const legs=bare.solve(f,x,y,s,lean)
-   drape(c,f,x,y,s,lean,legs,false)
+   drape(c,f,x,y,s,lean,legs,false,belt)
    bare(c,f,x,y,s,lean,legs)
-   drape(c,f,x,y,s,lean,legs,true)
+   drape(c,f,x,y,s,lean,legs,true,belt)
  }
  lowerBody.solve=bare.solve
  assets.legs=lowerBody
@@ -581,7 +1024,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
   const canvas=document.createElement('canvas')
   canvas.width=w;canvas.height=h;return canvas
 }) => {
-  let wardrobe, tile, atlas=assets['cc-actor.webp']
+  let wardrobe,atlas=assets['cc-actor.webp']
   const bind={"silk0":[2,2,442,342,232,165.5,2],"face":[449,2,287,335,365.5,44.25,4],"silk1":[2,349,389,300,253.5,162,2],"hair":[396,349,311,272,393,66,3],"silk3":[712,349,80,218,393.5,167.5,2],"rightBoot":[797,349,142,202,374.5,260,2],"rear":[2,654,231,199,404,106.5,2],"silk2":[238,654,321,197,245,164.5,2],"lining":[564,654,239,193,333,222,2],"grip":[808,654,214,169,267,65,3],"leftBoot":[2,858,133,167,331.5,248.5,2],"silk4":[140,858,344,166,225,164,2],"chest":[489,858,203,164,347,84,2],"satin":[697,858,166,136,0,0,2],"reverse":[868,858,166,136,0,0,2],"mantle":[2,1030,166,136,0,0,2],"fold":[173,1030,213,117,304.5,84,2],"locks":[391,1030,210,100,395.6666666666667,67,3],"silk5":[606,1030,121,76,371.5,150.5,2],"size":[1120,1168]}
   const keys=[[0,452.79,447.08,15.36,0.54,434.5,457,414,447,386.62,442.39,424,500,11.96,33,387,421,387,446,398,451,439,443,0,0,0,0,438.75,443.04,433.53,439.97,428.36,436.83,424.39,432.4,425.88,426.78,422.14,425.82,418.18,430.23,416.54,436.04,415.58,442.01,415.42,448.03,418.98,452.81,423.78,456.5,428.57,459.83,424.15,455.7,419.85,451.46,420.98,446.51,426.8,444.95,432.77,444,424,500,424.1,500.03,424.19,500.06,424.29,500.09,424.39,500.12,424.49,500.15,424.58,500.17,424.58,500.17,424.49,500.15,424.39,500.12,424.29,500.09,424.19,500.06,424.1,500.03],
 [1,452.79,447.08,15.48,0.54,434.5,457,414,447,386.62,442.39,424,500,11.96,33.07,387,421,387,446,398,451,439,443,0,0,0,0,438.75,443.04,433.53,439.97,428.36,436.83,424.39,432.4,425.88,426.78,422.14,425.82,418.18,430.23,416.54,436.04,415.58,442.01,415.42,448.03,418.98,452.81,423.78,456.5,428.57,459.83,424.15,455.7,419.85,451.46,420.98,446.51,426.8,444.95,432.77,444,424,500,424.1,500.03,424.19,500.06,424.29,500.09,424.39,500.12,424.49,500.15,424.58,500.17,424.58,500.17,424.49,500.15,424.39,500.12,424.29,500.09,424.19,500.06,424.1,500.03],
@@ -851,14 +1294,15 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
 [357,384,71.96,0,1,405,162.9,324.4,107,282.59,75,470,163,0,0,242.22,64.49,298.07,79.03,295.41,82.72,358.57,87,349.78,154.51,542,186],
 [358,384,71.99,0,1,405,162.97,324.26,107,282.39,75,470,163,0,0,241.8,64.64,297.89,78.96,295.3,82.8,358.79,87,349.9,153.73,540,204],
 [359,384,72,0,1,405,163,324,107,282,75,470,163,0,0,241,65,297.54,78.79,295,83,359,87,350,153,536,214]]
-  const poses={"rear":[[2,1,592,956,25,17,436,435.5,21.5,14.5],[3,1,555,956,33,34,417.5,421,28.5,29],[4,1,418,899,47,50,394.5,407,40.5,43],[5,1,1619,489,53,65,378,394,46,56],[6,1,371,261,58,73,365.5,382,50,62.5],[7,1,1263,177,55,76,360,371.5,47,65.5],[8,1,446,177,45,77,360,360.5,38.5,66],[9,1,1452,177,50,75,360,352.5,43.5,65],[10,0,728,1934,56,85,364.5,345,48.5,73.5],[11,0,446,693,66,136,364,333,57,117],[12,0,1503,1740,52,92,385,320,45,79],[13,0,214,542,61,146,386,306,52.5,126],[14,0,989,384,64,150,392,291,55.5,129.5],[15,0,234,3,61,191,409.5,257.5,52.5,165],[17,0,3,3,64,210,412.5,241.5,55,181],[18,0,71,3,63,202,418,225.5,54,174],[19,0,138,3,42,200,439,211,36,172.5],[20,0,184,3,46,196,443.5,199.5,40,169],[21,0,558,3,64,180,443,192,55,155],[22,0,389,3,77,183,444.5,187,66.5,158],[23,0,1022,3,94,171,442.5,183.5,81,147],[24,0,1428,217,110,156,440,181.5,94.5,134.5],[25,0,1396,384,125,148,437,182,107.5,128],[26,0,1525,384,135,148,434,183.5,116.5,127.5],[27,0,279,542,149,146,431.5,186.5,128.5,125.5],[29,0,1671,542,173,140,426,193,149.5,121],[30,0,156,693,140,138,407,184.5,120.5,119],[31,0,300,693,142,138,400.5,185,122.5,119],[32,0,1032,542,143,143,397.5,185.5,123.5,123.5],[33,0,1526,693,152,127,390,185,131,109.5],[34,0,682,967,157,117,386.5,183.5,135.5,100.5],[35,0,1417,1207,166,106,384,179.5,143.5,91.5],[36,0,1114,1638,107,96,384,172.5,92,83],[37,0,587,1840,77,89,385,163.5,66,77],[38,0,271,1740,81,95,386,155.5,70,81.5],[39,1,632,177,86,77,387,151,74,66.5],[40,1,356,177,86,78,387,148,74,67.5],[42,0,3,1840,171,90,387.5,145.5,147.5,78],[43,0,126,967,164,119,390.5,135,141.5,103],[45,0,605,837,162,125,392.5,128.5,140,107.5],[46,0,3,837,164,126,393,126.5,141.5,108.5],[47,0,1360,693,162,128,393,126,140,110.5],[48,0,771,837,164,125,392.5,125.5,141.5,108],[50,0,1682,693,165,127,391,128.5,142.5,109.5],[51,0,516,693,165,136,389,132.5,142.5,117.5],[52,0,513,542,168,146,386.5,137.5,145,125.5],[53,0,125,384,161,153,384.5,141.5,138.5,131.5],[54,0,1057,384,156,150,382,145.5,134.5,129.5],[55,0,127,217,166,162,378.5,153,143,140],[57,0,455,217,155,160,375.5,161.5,133.5,138],[59,0,614,217,153,160,373.5,166,131.5,138],[60,0,1607,217,163,155,372,169,140.5,134],[61,0,290,384,166,153,370,172,143.5,131.5],[62,0,690,384,164,151,368.5,174.5,141,130.5],[63,0,3,542,170,147,366,178.5,146.5,126.5],[64,0,1253,217,171,158,365,179.5,147.5,136],[66,0,972,967,132,116,364,180.5,113.5,100],[70,0,1559,1740,140,92,406,117.5,120.5,79],[75,0,1225,1638,139,96,406,117.5,120,83],[77,0,694,1429,139,100,406,117.5,119.5,86],[81,0,530,1090,133,112,405.5,115.5,114.5,96.5],[85,0,546,967,132,118,405,108.5,113.5,101.5],[90,0,143,1090,132,113,405,107.5,113.5,97.5],[181,0,1504,1090,135,110,405,106.5,116,94.5],[182,0,3,1320,135,105,405,106.5,116,90.5],[183,0,3,1535,137,99,404,105.5,118.5,85.5],[184,0,539,1638,138,97,404,106.5,119,84],[186,0,681,1638,138,97,404,107.5,119,83.5],[190,0,144,1535,139,99,404,116.5,120,85.5],[192,0,837,1429,142,100,404,125.5,122.5,86],[194,0,287,1535,143,99,404,130.5,123,85],[197,0,1368,1638,143,96,409.5,126.5,123,82.5],[199,0,971,1740,143,93,413.5,122.5,123.5,80],[201,0,178,1840,143,90,416,122.5,123.5,77.5],[203,0,1694,1638,147,96,408,138.5,127,83],[204,0,950,1320,143,103,403,144.5,123.5,89],[242,0,395,1320,144,104,403,134.5,124,90],[246,0,441,1740,139,95,404,115.5,119.5,82],[248,0,876,1535,137,99,404,106.5,118.5,85.5],[250,0,433,1207,135,108,405,106.5,116,93],[255,0,975,1207,135,107,405,106.5,116,92],[260,0,156,1638,139,98,404,107.5,119.5,84.5],[264,0,1289,1429,139,100,404,108.5,120,86.5],[284,0,1017,1535,143,99,409.5,111.5,123,85.5],[290,0,1358,1740,141,93,409,116.5,121.5,80],[294,0,1703,1740,136,92,407,111.5,117.5,79],[300,0,728,1740,140,95,406,111.5,121,81.5],[303,0,1248,1320,146,103,413.5,116.5,126,89],[319,0,1398,1320,146,103,414,120.5,126,89],[324,0,1548,1320,144,103,412,119.5,124.5,88.5],[326,0,1164,1535,139,99,406,114.5,120,85],[329,0,1577,1429,139,100,404,107.5,120,86.5],[335,0,3,1429,139,102,404.5,108.5,120,87.5],[352,0,1307,1535,139,99,404,107.5,120,85.5],[355,0,972,1638,138,97,404,107.5,119,83.5],[358,0,543,1320,135,104,405,106.5,116,89.5]],"cap":[[2,1,1275,899,41,48,397.5,400,34,39.5],[3,1,1564,833,47,53,386,381,39,44],[4,1,1073,833,48,56,370,368.5,40,46.5],[5,1,1615,833,59,53,343.5,365,48.5,43.5],[6,1,276,899,64,52,328,356.5,52.5,43],[7,1,1320,899,65,48,314.5,349,54,40],[8,1,1389,899,71,48,302,339,59,40],[9,1,344,899,70,51,304,333,57.5,42],[10,1,1678,833,71,53,312.5,327.5,58.5,44],[11,1,1366,833,74,54,316.5,317.5,61.5,45],[12,1,764,833,82,59,321,302.5,67.5,49],[13,1,909,766,88,62,323.5,289,72.5,51.5],[14,1,1001,766,88,62,334.5,274.5,72.5,51],[15,1,1745,339,100,70,346,242.5,82.5,57.5],[17,1,853,339,110,71,349.5,227,90.5,59],[18,1,1437,415,114,68,352,214,94,56.5],[19,1,3,415,115,70,354,201.5,95,57.5],[20,1,1555,415,120,68,356.5,192,99,56.5],[21,1,433,261,123,73,355.5,186,102,60.5],[22,1,1306,261,123,72,354.5,181.5,102,59.5],[23,1,1506,177,122,75,353,178.5,100.5,62],[24,1,230,177,122,79,351.5,177,100.5,65],[25,1,1669,91,121,80,347,178.5,100,66],[26,1,3,3,123,84,343.5,180,101.5,69.5],[27,0,461,1840,122,89,341.5,185,100.5,73.5],[29,0,566,1429,124,100,334.5,191.5,102.5,82.5],[30,0,1664,384,95,148,305.5,168,78.5,122.5],[31,0,460,384,68,152,316.5,165.5,56,126],[32,0,1244,3,98,168,305.5,149,81,139],[33,0,299,3,86,186,304,138,71,153.5],[34,0,470,3,84,182,301,136,69.5,150.5],[35,0,626,3,87,179,298.5,132,71.5,148],[36,0,717,3,91,179,295,123,75.5,148],[37,0,812,3,99,177,294.5,114,81.5,146],[38,0,915,3,103,172,293,106,85,142.5],[39,0,1217,384,99,149,291,99,82,123.5],[40,0,1120,3,120,170,290,97,99.5,140.5],[42,0,3,217,120,163,288.5,96,99.5,135],[43,0,771,217,138,159,290,86,114,131.5],[45,0,1486,3,154,165,291.5,79,127.5,136.5],[46,0,977,217,154,158,292.5,79.5,127.5,130.5],[47,0,532,384,154,151,293,80,127.5,125],[48,0,876,542,152,144,290,82,126,119],[50,0,1517,542,150,141,293.5,87,124,116.5],[51,0,3,693,149,140,292.5,93,123.5,115.5],[52,0,1247,542,152,142,291.5,99,125.5,117.5],[53,0,1103,837,175,123,286,119,145,101.5],[54,0,932,1090,183,111,284,124,151.5,92],[55,0,1618,837,185,120,284,137.5,152.5,99.5],[57,0,939,837,160,125,280,145,132.5,103],[59,0,171,837,167,126,278,149,138,104.5],[60,0,891,693,154,132,277,151.5,127,109],[61,0,342,837,138,126,277,154,114,104.5],[62,0,1205,693,151,129,275,156.5,125,107],[63,0,1587,1207,137,106,274,160,113,88],[64,0,272,1207,157,108,273,162,129.5,89],[66,0,790,1320,156,103,272,162.5,129,85],[70,1,117,261,125,74,303,87.5,103.5,61],[72,1,560,261,125,73,303,87.5,103.5,60.5],[75,1,689,261,125,73,303,88,103.5,60.5],[78,1,1322,177,126,76,303,87,104,63],[81,1,3,177,125,80,304,86,103,66],[84,1,246,261,121,74,304.5,85.5,100,61],[87,1,122,415,125,70,305.5,85,103,57.5],[90,1,3,489,126,68,305.5,85,104.5,56.5],[183,1,1413,698,119,63,306,85,98,52],[186,1,1268,561,116,64,306,85,96,52.5],[187,1,1536,698,115,63,306,85.5,95,52],[188,1,1388,561,114,64,306,86.5,94.5,52.5],[189,1,1506,561,114,64,306,89.5,94,52.5],[190,1,1624,561,111,64,306,93.5,91.5,52.5],[191,1,3,630,114,64,305,98,94,53],[192,1,121,630,109,64,308,102,90,52.5],[193,1,234,630,97,64,313,104,80.5,52.5],[194,1,1727,489,97,65,313,106,80,53.5],[195,1,688,415,91,69,316,103.5,75.5,57],[196,1,623,489,89,67,317,100,73.5,55.5],[197,1,967,339,92,71,319.5,91,76,59],[198,0,814,1840,84,87,330.5,75,69.5,71.5],[199,0,1118,1740,82,93,336.5,71,68,76.5],[200,0,1515,1638,75,96,347,67,62,79.5],[201,0,356,1740,81,95,336,67,67,78.5],[202,0,1594,1638,96,96,323.5,64,79,79.5],[203,0,872,1740,95,94,318,66,78.5,77.5],[204,1,1576,3,94,82,309.5,72,78,68],[205,1,1282,91,97,81,306.5,73,80.5,67],[206,1,1674,3,97,82,307,73,80,67.5],[207,1,3,91,96,82,307,73,79.5,68],[210,1,720,3,94,83,307.5,73,78,68.5],[213,1,818,3,94,83,308,73,77.5,69],[216,1,916,3,94,83,308,73,77.5,69],[219,1,103,91,94,82,307.5,73.5,78,68],[222,1,201,91,94,82,307.5,74,78,67.5],[225,1,299,91,94,82,308,74,77.5,68],[228,1,132,177,94,80,307.5,76,78,66.5],[231,1,873,177,94,77,307.5,78,78,64],[234,1,976,261,95,73,307.5,83,78.5,60.5],[237,1,783,415,95,69,308,88,78.5,57],[239,1,1063,339,97,71,308.5,92,80.5,59],[240,1,882,415,94,69,309,95,77.5,57],[241,1,133,489,101,68,310,96,83.5,56],[242,1,335,630,102,64,311,97,84,52.5],[243,1,303,833,102,61,312,95,84.5,50],[244,1,515,833,105,60,312,91,87,49.5],[245,1,441,630,118,64,306,94,97.5,52.5],[246,1,563,630,117,64,306,90,97,52.5],[247,1,684,630,118,64,306,87,97.5,52.5],[248,1,1655,698,119,63,306,85,98,52],[249,1,806,630,119,64,306,85,98,53],[250,1,980,415,114,69,306,85,94,57],[255,1,1098,415,114,69,306,85,94,57],[258,1,929,630,117,64,306,85,97,52.5],[261,1,1050,630,114,64,306,85.5,94,52.5],[264,1,1168,630,113,64,306,85,93.5,52.5],[267,1,3,561,108,65,309,83,89,53.5],[270,1,716,489,106,67,310,80.5,87.5,55.5],[273,1,409,833,102,61,311.5,78,84,50.5],[276,1,1397,766,101,62,312,77,83.5,51.5],[279,1,1502,766,102,62,311,78.5,84.5,51],[280,1,1608,766,102,62,311,79,84.5,51],[281,1,3,766,103,63,310.5,80,85.5,52],[282,1,1285,630,105,64,310,81,86.5,52.5],[283,1,1394,630,106,64,310,81.5,87.5,52.5],[284,1,1504,630,107,64,310,81.5,88.5,53],[285,1,110,766,108,63,310,82,89.5,52],[286,1,1714,766,114,62,320,83,94.5,51],[287,1,222,766,116,63,320.5,82.5,96,52],[288,1,115,561,120,65,318,82.5,99,53.5],[289,1,1238,489,118,66,317,82.5,97.5,54.5],[290,1,1360,489,108,66,322,83.5,89.5,54.5],[291,1,826,489,111,67,322,83.5,91.5,55.5],[292,1,238,489,113,68,320,84,93,56],[293,1,355,489,111,68,322,85,91.5,56.5],[294,1,1216,415,112,69,322,85,92.5,57],[295,1,251,415,110,70,324.5,85.5,90.5,58],[296,1,1586,261,110,72,327,85.5,90.5,59.5],[297,1,1164,339,113,71,327,86,93,59],[298,1,1075,261,120,73,327,86,99,60],[299,1,1632,177,127,75,329,87,105,62],[300,1,3,698,125,64,308,80,103.5,52.5],[301,1,365,415,106,70,311,67,88,57.5],[302,1,1332,415,101,69,313,66.5,83.5,57],[303,1,1199,261,103,73,317,59,85,60],[304,1,1700,261,102,72,317,59,84.5,59.5],[305,1,3,339,102,72,317,59,84.5,59.5],[306,1,109,339,102,72,317,59,84.5,59.5],[307,1,215,339,102,72,317,59,84.5,59.5],[308,1,321,339,102,72,317,59,84.5,59.5],[309,1,427,339,102,72,317,59,84.5,59.5],[312,1,533,339,102,72,317.5,59.5,84,59.5],[315,1,639,339,103,72,317,60,85,59.5],[318,1,746,339,103,72,317,60,85,59.5],[321,1,1424,339,103,71,317,60.5,85,58.5],[322,1,475,415,103,70,317,61,85,58],[323,1,1531,339,103,71,315,61,85,59],[324,1,1638,339,103,71,311.5,61,85.5,58.5],[325,1,582,415,102,70,305,61,84,58],[326,1,486,766,110,63,318,85.5,90.5,52],[327,1,132,698,113,64,312,85.5,93.5,52.5],[328,1,249,698,114,64,308,85,94,53],[329,1,367,698,114,64,306,85,94,53],[330,1,485,698,114,64,306,85,94,53],[333,1,603,698,113,64,306,85,93,52.5],[336,1,720,698,111,64,307,84,91.5,52.5],[339,1,835,698,110,64,307.5,84,91,52.5],[342,1,949,698,110,64,307.5,84,90.5,52.5],[345,1,1063,698,111,64,307,84.5,91.5,52.5],[348,1,1178,698,113,64,306,85,93.5,53],[351,1,1295,698,114,64,306,85,94,53],[354,1,600,766,115,63,306,85.5,95,52],[357,1,719,766,119,63,306,85,98,52]],"grip":[[2,1,339,956,46,43,379.5,418,30.5,28.5],[3,1,624,833,53,59,364.5,401,35.5,39.5],[4,1,842,766,63,62,353.5,395.5,42,41.5],[5,1,1763,177,44,74,357.5,394.5,29.5,49.5],[6,1,1676,489,47,65,356,385,31.5,43.5],[7,1,850,833,63,58,346.5,373.5,42,38.5],[8,1,1287,833,75,55,336.5,362.5,50,36.5],[9,1,681,833,79,59,340,355,52.5,39],[10,1,469,899,83,50,349.5,350.5,55,33.5],[11,1,1032,899,78,49,358.5,342.5,52,32.5],[12,1,1753,833,88,53,366,328,58.5,35.5],[13,1,252,956,83,44,377,317,55,29.5],[14,1,156,956,92,46,387.5,302,61.5,30.5],[15,1,1444,833,116,54,408.5,266.5,77.5,36],[17,1,3,899,113,53,419,250.5,75.5,35],[18,1,3,261,110,74,425,222,73.5,49.5],[19,0,788,1934,108,85,427.5,196.5,72,56.5],[20,0,428,1638,107,97,433.5,176.5,71.5,64.5],[21,0,682,1320,104,103,435.5,163.5,69.5,68.5],[22,0,1114,1207,103,106,434.5,152.5,68.5,70.5],[23,0,276,1320,115,104,431,146,76.5,69],[24,0,1221,1207,125,106,429,142,83,70.5],[25,0,1119,1090,131,110,424,140,87,73],[26,0,1254,1090,132,110,422,140.5,88,73],[27,0,1626,967,136,113,419,143,90.5,75],[29,0,3,1090,136,113,414,149,90.5,75],[30,0,146,1429,126,101,347,157.5,84,67.5],[31,0,3,967,119,119,339,178.5,79.5,79.5],[32,0,1350,1207,63,106,288,101.5,42,70.5],[33,1,495,177,133,77,238.5,110,88.5,51],[34,0,144,1740,123,95,242,96.5,82,63.5],[35,0,1390,1090,110,110,249,82.5,73,73.5],[36,0,1516,837,98,121,257,66.5,65,80.5],[37,0,799,693,88,133,265.5,50.5,58.5,88.5],[38,0,432,542,77,146,275,36.5,51.5,97.5],[39,0,1320,384,72,149,282.5,27.5,48,99.5],[40,0,1774,217,68,154,289,20.5,45,102.5],[42,0,913,217,60,158,297.5,14,40,105],[43,0,1644,3,55,164,314,0,36.5,109],[45,0,66,384,55,153,314.5,0,36.5,102],[46,0,3,384,59,154,313.5,0,39,102.5],[47,0,1542,217,61,155,313,0,40.5,103],[48,0,1135,217,57,158,312.5,0,38,105],[50,0,1346,3,59,167,309,0,39,111],[51,0,1703,3,56,164,306,6.5,37.5,109.5],[52,0,297,217,63,161,301.5,14.5,42,107.5],[53,0,1196,217,53,158,273.5,42.5,35.5,105.5],[54,0,685,542,78,146,255,63.5,52,97.5],[55,1,1125,833,158,56,201.5,143.5,105.5,37],[57,1,1464,899,156,47,199,162,104,31],[59,1,556,899,163,50,192.5,162,108.5,33.5],[60,1,389,956,162,43,192,165,108,28.5],[61,1,1114,899,157,49,195.5,157.5,104.5,32.5],[62,1,723,899,155,50,194.5,157,103.5,33],[63,1,1624,899,151,47,196.5,160.5,100.5,31.5],[64,1,3,956,149,47,197,162.5,99,31.5],[66,1,882,899,146,50,197.5,162.5,97.5,33.5],[70,1,1093,766,148,62,235,75.5,98.5,41],[72,1,1245,766,148,62,235,75.5,98.5,41],[75,1,1679,415,149,68,235.5,72,99,45],[78,1,1433,261,149,72,236.5,69.5,99,48],[81,1,722,177,147,77,238,67.5,98,51.5],[84,1,1131,91,147,81,239,66,98,54],[87,1,570,3,146,83,240,65.5,97.5,55],[90,1,130,3,145,84,241,64.5,96.5,56],[183,0,900,1934,144,85,242,64,96,56.5],[186,0,1043,1840,143,86,243.5,63.5,95,57],[187,0,1190,1840,142,86,244,63.5,94.5,57],[188,0,1336,1840,142,86,244,64.5,94.5,57],[189,0,1482,1840,141,86,244.5,67.5,94,57],[190,0,1627,1840,140,86,245,71.5,93.5,57],[191,1,279,3,143,84,242.5,77,95,56],[192,0,1496,967,126,115,256,60,84,76.5],[193,0,858,384,86,151,281,36.5,57,100.5],[194,0,364,217,47,161,304.5,30,31.5,107.5],[195,0,415,217,36,161,318.5,22,24,107.5],[196,0,1409,3,73,166,319,17,48.5,110.5],[197,0,1403,542,110,142,328.5,25,73.5,94.5],[198,0,1643,1090,136,110,343.5,29,90.5,73.5],[199,0,1204,1740,150,93,350,35,100,62],[200,1,818,261,154,73,362.5,43,102.5,48.5],[201,0,697,1207,145,107,349.5,24,96.5,71.5],[202,0,1049,693,59,132,336.5,0,39.5,88],[203,0,765,693,30,135,328.5,0,20,90],[204,0,294,967,119,119,261,20,79.5,79],[205,0,823,1638,145,97,243,37,96.5,64.5],[206,0,1450,1535,146,98,242,37,97.5,65],[207,0,1600,1535,148,98,241.5,37,98.5,65],[210,0,3,1638,149,98,241,37,99.5,65.5],[213,0,434,1535,149,99,241,37,99.5,66],[216,0,983,1429,149,100,241,37,99.5,66.5],[219,0,1136,1429,149,100,241,37,99.5,66.5],[222,0,276,1429,149,101,241,37,99.5,67],[225,0,587,1535,149,99,241,38.5,99.5,66],[228,0,1097,1320,147,103,242.5,37,98,68.5],[231,0,3,1207,140,109,247,34,93.5,72.5],[234,0,1108,967,128,116,255.5,34,85,77.5],[237,0,1282,837,125,122,257,36,83.5,81.5],[239,0,417,967,125,119,257,41,83.5,79.5],[240,0,1240,967,125,116,257,45,83.5,77],[241,0,667,1090,125,112,257,49.5,83.5,74.5],[242,0,846,1207,125,107,257,53,83.5,71.5],[243,0,1696,1320,129,102,254.5,55.5,86,68],[244,0,740,1535,132,99,252.5,55,88,66],[245,0,429,1429,133,101,250,62,88.5,67.5],[246,0,3,1740,137,96,247.5,61.5,91,64],[247,0,668,1840,142,89,244,63.5,94.5,59],[248,0,3,1934,143,86,242.5,63.5,95.5,57],[249,0,1048,1934,145,85,241.5,64,96.5,56.5],[250,0,1197,1934,146,85,241,64,97,56.5],[255,0,1347,1934,146,85,241,64,97,56.5],[258,0,1497,1934,143,85,243,64,95.5,56.5],[261,0,150,1934,140,86,245,63.5,93.5,57],[264,1,1383,91,139,81,246,64.5,92.5,54],[267,0,902,1840,137,87,249,57.5,91.5,58],[270,0,325,1840,132,90,252.5,48.5,88,60],[273,0,299,1638,125,98,259,39,83.5,65.5],[276,0,147,1207,121,109,263,31,80.5,72.5],[279,0,279,1090,121,113,263,32,80.5,75],[280,0,404,1090,122,113,262.5,33,81,75.5],[281,0,1369,967,123,116,261,34.5,82,77.5],[282,0,843,967,125,117,259.5,35.5,83.5,78],[283,0,796,1090,132,112,255,40.5,88,74.5],[284,0,1432,1429,141,100,249,49,94,66.5],[285,1,397,91,152,82,241,60.5,101.5,54.5],[286,1,3,833,152,62,244,73.5,101,41.5],[287,1,917,833,152,57,244,76.5,101.5,38],[288,1,120,899,152,53,245,79,101,35.5],[289,1,1615,630,153,64,246,73.5,102,42.5],[290,0,584,1740,140,95,254.5,61,93.5,63.5],[291,0,142,1320,130,105,261.5,54.5,86.5,70],[292,0,572,1207,121,108,267,52.5,80.5,72],[293,0,1411,837,101,122,281,45.5,67.5,81.5],[294,0,1112,693,89,130,288.5,40,59.5,86.5],[295,0,685,693,76,136,298,38,50.5,90.5],[296,0,1179,542,64,143,308,39,42.5,95],[297,0,767,542,46,146,319.5,36,30.5,97.5],[298,0,177,542,33,147,330.5,37,22,98],[299,0,948,384,37,151,328,38,24.5,100.5],[300,0,817,542,55,146,302,20.5,36.5,97.5],[301,0,484,837,117,126,261,14,78,84],[302,1,1014,3,128,83,253,41,85.5,55],[303,1,971,177,138,77,256,38,92,51],[304,1,1281,339,139,71,255,41.5,92.5,47.5],[305,1,239,561,140,65,254,45,93.5,43.5],[306,1,383,561,140,65,254,45,93.5,43.5],[307,1,527,561,140,65,254,45,93.5,43.5],[308,1,671,561,140,65,254,45,93.5,43.5],[309,1,342,766,140,63,254,46.5,93.5,42],[312,1,159,833,140,62,255,47.5,93.5,41],[315,1,941,489,140,67,255,44,93.5,44.5],[318,1,1472,489,143,66,253.5,44.5,95,44],[321,1,815,561,146,65,251.5,45.5,97,43.5],[322,1,965,561,147,65,250.5,46,98,43.5],[323,1,1116,561,148,65,248,46,98.5,43.5],[324,1,1085,489,149,67,244.5,45,99,44.5],[325,1,470,489,149,68,237,44.5,99.5,45],[326,1,1113,177,146,77,253.5,69,97,51.5],[327,1,553,91,143,82,249.5,66,95,54.5],[328,0,294,1934,140,86,247,63.5,93.5,57],[329,1,426,3,140,84,245.5,64,93,56],[330,1,1146,3,140,83,245.5,64,93,55.5],[333,1,1526,91,139,81,246,64.5,92.5,54],[336,1,700,91,139,82,246.5,63.5,92.5,54.5],[339,1,1290,3,139,83,247,62.5,92.5,55.5],[342,1,1433,3,139,83,247,62.5,92.5,55.5],[345,1,843,91,140,82,246,64,93,54.5],[348,1,987,91,140,82,245.5,64.5,93,54.5],[351,0,438,1934,140,86,245,63.5,93.5,57],[354,0,582,1934,142,86,244,63.5,94.5,57],[357,0,1644,1934,144,85,242,64,96,56.5]]}
+
   // Nib-only queries need no bitmap decode or material preparation.
-  let elbow=null
+  let yoke=null,near=null,farArm=null,joints=null
   function prepare(owned=false){
-    if(elbow||!atlas)return
-    wardrobe=bindWardrobe(assets,makeCanvas,bind,poses,keys)
-    tile=wardrobe.drawTile
-    elbow=bindElbow(assets,poses.cap.find(v=>v[0]===90),makeCanvas,tile)
+    if(yoke||!atlas)return
+    yoke=bindYoke(assets["cc-yoke.webp"],makeCanvas,false,{silk:assets["near-silk.webp"],socket:assets["near-socket.webp"]})
+    near=bindWritingArm(assets,makeCanvas)
+    farArm=bindFarArm(assets,makeCanvas)
+    wardrobe=bindWardrobe(assets,makeCanvas,bind,null,keys)
     const source=atlas
     // The belt and seam use the same pixel coordinates for every viewport.
     let material=assets
@@ -875,14 +1319,15 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
       assets['cc-actor.webp']=atlas
     }
   }
-  const sourceKey=Object.fromEntries(keys.map(k=>[k[0],k]))
+
   const {sin,cos,atan2,hypot,PI}=Math, rad=PI/180,tau=2*PI
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
   const slope=(l,r)=>l*r<=0?0:2*l*r/(l+r)
   const rotate=(x,y,a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]
   const mix=(a,b,u)=>a+(b-a)*u
   const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
-  function sample(f){
+  function sample(f){return stagedPose(sourcePose,f)}
+  function sourcePose(f){
     if(f===180||f===252||f>=251&&f<252||f>=359)f=90
     if(f>=90&&f<180){
       const ph=tau*(f-90)/90,k=(1-cos(ph))*.5,d=sin(ph)*k
@@ -953,13 +1398,15 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     if(!atlas)return
     prepare()
     const pose=sample(frame).slice()
-    const [f,x,y,pitch,s,bx,by0,ex,ey,gx,gy,rx,ry,lean,swing,tx,ty,hx,hy,wx,wy,capX,capY,hangX,hangY,tailX,tailY]=pose
-    const idle=f>=90&&f<180,entry=f<70,by=Math.max(by0,y+72*s)
-    const cx=idle?384:x,cy=idle?72:y
+    const [f,x,y,pitch,s,bx,by0,,,,,,,lean,swing]=pose
+    const idle=f>=90&&f<180,by=Math.max(by0,y+72*s)
+    const cx=x,cy=y
     const dx=bx-cx,dy=by-cy,a=atan2(dy,dx)-atan2(91,21)
     const sy=clamp(hypot(dx,dy)/hypot(21,91),.79*s,1.16*s)
     const phase=tau*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
     const wave=(lag=0)=>sin(phase-lag)+sin(lag)
+    const neck=a+.66*clamp(pitch*rad-a,-.32,.32)
+    const belt=idle?0:clamp(.53*lean*rad+.20*a,-.24,.24)
     const wind=idle?.76:f<90?1.06:1.24
     const n=quality<.35?4:quality<.67?6:9
     const projection=c.getTransform()
@@ -967,10 +1414,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     function at(px,py,angle,ox,oy,w=s,h=w){
       c.save();c.translate(px,py);c.rotate(angle);c.scale(w,h);c.translate(-ox,-oy)
     }
-    function sprite(name){
-      const [l,t,w,h,X,Y,z]=bind[name]
-      c.drawImage(atlas,l,t,w,h,X,Y,w/z,h/z)
-    }
+
     // The material coordinate at every join is shared by the adjacent strips.
     // The lower panels trail the belt. Hair is combed along the other axis.
     function silk(name,sideways,strength,lag,steps=n){
@@ -993,8 +1437,13 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
           shift=(wave(-d)*5.7+(sin(2*phase+m)-sin(m))*2.3)*gain+sampleAxis(0)+8*u*sin(phase)+.42*lean*u
           dy=((cos(phase+d)-cos(d))*4.9+(sin(2*phase+m+.6)-sin(m+.6))*2.4)*gain+sampleAxis(1)-6*u
         }
+        if(!sideways){
+          // The first rows stay sewn into the belt. Only the free material can lag.
+          const loose=smooth(174,230,Y+end/z)
+          shift*=loose;dy*=loose
+        }
         const slope=(shift-delta)*z/(end-last),origin=delta-(start+last/z)*slope
-        const span=end-last+(i===steps?0:Math.min(z*blend,.31*(end-last)))
+        const span=end-last+(i===steps?0:Math.min(z*blend*(sideways?.12:1),.31*(end-last)))
         c.save()
         if(sideways){
           c.transform(1,slope,0,1,0,origin)
@@ -1011,198 +1460,31 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
       const [u,v]=rotate((x-384)*s,(y-72)*sy,a)
       return [cx+u,cy+v]
     }
-    const [sx,sty]=socket(359,93),[fx,fy]=socket(411,113)
+    const right=near.solve(pose,socket,a,f,phase)
     c.save();c.scale(2,2)
-    wardrobe.legs(c,f,bx,by,s,lean)
+    wardrobe.legs(c,f,bx,by,s,lean,belt)
     // The front breaker crosses the shins, but stays behind the outer hem.
     if(rear){c.restore();rear();c.save();c.scale(2,2)}
-    at(bx,by,lean*rad*.61,405,163,s,.983*s)
+    at(bx,by,belt,405,163,s,s)
     for(let i=0;i<5;i++)silk('silk'+i,false)
     c.restore()
     // Hair and face have separate pitch. The edge of the collar follows the
     // clavicle, even while the top of the knot and the loose hair trail it.
-    at(x,y,0,384,72)
+    const [hairX,hairY]=socket(392,89)
+    at(hairX,hairY,neck,392,89,.877*s,.91*s)
     c.translate(398,73);c.rotate((swing+wave(.91)*2.9)*rad);c.translate(-398,-73)
     silk('hair',true,wind*11.2,.25)
     silk('locks',true,wind*8.3,.71)
     c.restore()
-    // Poses are stored as isolated garments. A single foreground texture per
-    // limb is selected in joint space; the continuously evaluated rig supplies
-    // its local matrix even between sampled poses. No second hand underneath.
-    const bounds=f<67?[0,66]:f<90?[70,90]:idle?[90,90]:f<252?[180,251]:[252,359]
-    const frontFrame=f>179&&(f<181||f>250&&f<253||f>358)?90:f
-    const choose=(part)=>{
-      const stamps=poses[part]
-      let hit=part==='rear'&&f>=204.5&&f<241?204:frontFrame
-      if(part==='rear'&&f>=304&&f<318)hit=319
-      if(idle)hit=90
-      if(hit===90)return stamps.find(v=>v[0]===90)
-      let best=null,score=1e6
-      for(const k of stamps){
-       const id=k[0]
-       if(id<bounds[0]||id>bounds[1])continue
-       const dist=Math.abs(id-hit)
-       if(dist<score){score=dist;best=k}
-      }
-      return best
-    }
-    function garment(name,start,end,targetA,targetB){
-      const stamp=choose(name)
-      if(!stamp)return
-      const [id,slot,l,t,w,h,X,Y,W,H]=stamp,key=sourceKey[id],tex=assets['pose-'+slot+'.webp']
-      const ax=key[start],ay=key[start+1],vx=key[end]-ax,vy=key[end+1]-ay
-      const [bx,by]=targetA,[u,v]=targetB
-      const angle=atan2(v-by,u-bx)-atan2(vy,vx)
-      const r=clamp(hypot(v-by,u-bx)/(hypot(vx,vy)||1),.72,1.23)
-      c.save();c.translate(bx,by);c.rotate(angle);c.scale(r,r);c.translate(-ax,-ay)
-      if(name!=='rear'||entry){
-        tile(c,tex,l,t,w,h,X,Y,W,H)
-      }else{
-        // The inside seam is registered on the wrist. The silk from there
-        // to the free corner follows its own path, with a quadratic falloff.
-        const k=clamp((ax+11-X)/W,.12,.88)
-        const u0=key[25]-ax,v0=key[26]-ay
-        const x=tailX-bx,y=tailY-by
-        const dx=clamp((x*cos(angle)+y*sin(angle))/r-u0,-21,21)
-        const dy=clamp((y*cos(angle)-x*sin(angle))/r-v0,-34,34)
-        tile(c,tex,l,t,k*w,h,X,Y,k*W,H)
-        for(let j=0;j<n;j++){
-          const a=j/n,b=(j+1)/n,p=k+(1-k)*a,d=(1-k)/n
-          const slope=(a+b)/((1-k)*W),intercept=a*a-(X+p*W)*slope
-          c.save();c.transform(1+dx*slope,dy*slope,0,1,dx*intercept,dy*intercept)
-          const run=d+(j===n-1?0:Math.min(blend/W,d*.32))
-          tile(c,tex,l+p*w,t,run*w,h,X+p*W,Y,run*W,H)
-          c.restore()
-        }
-      }
-      c.restore()
-    }
-    function hemRibbon(path,angle,far){
-      const corners=[]
-      for(let i=0;i<path.length;i+=2)corners.push([path[i],path[i+1]])
-      const closed=corners.concat(corners.slice(0,2))
-      const [vx,vy]=[cos(angle),sin(angle)]
-      let left=1e4,right=-1e4
-      for(const [x,y] of corners){
-        const q=x*vx+y*vy
-        left=Math.min(left,q);right=Math.max(right,q)
-      }
-      if(right-left<3)return
-      c.save()
-      const shade=c.createLinearGradient(vx*left,vy*left,vx*right,vy*right)
-      const colors=far?['#442444','#572b62','#77477d','#986d9e','#866893','#583662','#291637']:['#361b41','#834081','#5b2864','#87488c','#633679','#3e2053']
-      colors.forEach((v,i)=>shade.addColorStop(i/(colors.length-1),v))
-      c.fillStyle=shade
-      c.beginPath();c.moveTo(.5*(path[0]+path[2]),.5*(path[1]+path[3]))
-      for(let i=1;i<=corners.length;i++){
-        const [x,y]=closed[i],[u,v]=closed[i+1]
-        c.quadraticCurveTo(x,y,.5*(x+u),.5*(y+v))
-      }
-      c.closePath();c.fill()
-      if(far){
-         c.lineWidth=.81*s;c.strokeStyle='#bc926bcd';c.stroke()
-         c.save();c.clip()
-         c.globalAlpha*=.33
-         const [l,t,w,h]=bind.reverse
-         const axis=Math.max(25,Math.hypot(path[12]-rx,path[13]-ry))
-         c.save();c.translate(rx,ry);c.rotate(angle-PI*.5)
-         c.drawImage(atlas,l,t,w,h,-23,-18,axis+35,68)
-         c.restore()
-         c.globalAlpha=1
-         if(f<35||f>41)garment("rear",11,5,[rx,ry],[bx,by0])
-         c.restore()
-
-       }
-      c.restore()
-    }
-    if(entry&&f>10){
-       const tail=pose.slice(63)
-       const da=atan2(tail[13]-ry,tail[12]-rx)
-       c.save();c.globalAlpha=smooth(10,15,f)
-       hemRibbon(tail,da+PI*.5,true)
-       const shrink=clamp(hypot(rx-fx,ry-fy)/hypot(59,50),.58*s,1.1*s)
-       c.beginPath();c.moveTo(fx,fy);c.lineTo(rx,ry);c.lineWidth=23*s;c.lineCap='round';c.strokeStyle='#411e4e';c.stroke()
-       c.beginPath();c.moveTo(rx-4,ry+4);c.lineTo(mix(tail[4],tail[20],.5),mix(tail[5],tail[21],.5));c.lineWidth=10*s;c.stroke()
-       at(rx,ry,atan2(ry-fy,rx-fx)-atan2(45,37),470,163,shrink,Math.max(.83*s,shrink))
-       c.beginPath();c.ellipse(446,146,42,51,-.53,0,tau);c.clip();sprite('rear');c.restore()
-       c.restore()
-    }else if(!entry)garment('rear',11,5,[rx,ry],[bx,by0])
-
-    at(cx,cy,a,384,72,s,sy)
-    if(entry&&f<=31){
-      const dip=19-14*smooth(26,32,f)
-      c.beginPath();c.moveTo(342,132+dip);c.quadraticCurveTo(355,89+dip,362,87+dip*.3)
-      c.lineTo(385,78);c.lineTo(455,77);c.lineTo(455,172);c.lineTo(342,172);c.closePath();c.clip()
-    }
-    sprite('chest');c.restore()
-    at(bx,by,lean*rad*.74+a*.36,405,163);wardrobe.seam(c);sprite('silk5');c.restore()
-if(entry){
-       const cut=pose.slice(27,63)
-       // The fitted contour is drawn underneath the stitched pieces to keep
-       // the return edge continuous even when the source was wet.
-       for(let i=0;i<cut.length;i+=2){
-         const t=(f>29.5&&f<31.5?.01:.23)*smooth(4,28,hypot(cut[i]-ex,cut[i+1]-ey))
-         cut[i]=mix(cut[i],ex*.67+sx*.33,t)
-         cut[i+1]=mix(cut[i+1],ey*.67+sty*.33,t)
-       }
-       if(f>=29.5){
-         if(f>=29.5&&f<31.5){
-           cut[12]-=3*s;cut[14]-=2*s;cut[16]-=1*s
-         }
-         if(f>=29.5&&f<31.5){
-           const u=smooth(30,31,f),p=mix(324,323,u),q=mix(230,228,u)
-           c.save();c.beginPath()
-           c.moveTo(p+3,q-10);c.quadraticCurveTo(p-10,q+14,p-6+31*u,q+32)
-           c.lineTo(p+10+14*u,q+28);c.lineTo(p+19,q-12);c.closePath()
-           const inner=c.createLinearGradient(p-1,0,p+18,0)
-           ;['#7c498d','#e3bade','#8d5489','#45204c'].forEach((v,i)=>inner.addColorStop(i/3,v))
-           c.fillStyle=inner;c.fill();c.restore()
-         }
-         hemRibbon(cut,atan2(ey-sty,ex-sx)+PI*.5,false)
-       }
-    }
-    const SA=entry?capX:sx,SB=entry?capY:sty,length=hypot(ex-SA,ey-SB),roll=atan2(ey-SB,ex-SA)
-    c.save();c.translate(SA,SB);c.rotate(roll)
-    const lining=c.createLinearGradient(0,-10*s,0,14*s)
-    ;['#381839','#8a4590','#532a69','#42204f'].forEach((v,j)=>lining.addColorStop(j/3,v))
-    c.fillStyle=lining;c.beginPath();c.moveTo(-6*s,-6*s)
-    c.bezierCurveTo(6*s,-13*s,length*.75,-9*s,length,-8*s)
-    c.quadraticCurveTo(length+9*s,0,length,6*s)
-    c.bezierCurveTo(length*.7,12*s,0,14*s,-6*s,7*s);c.closePath();if(!entry||f>=32)c.fill();c.restore()
-    if(idle)elbow(c,phase,(x-384)*.86,(y-72)*.88)
-    else garment("cap",7,21,[ex,ey],[capX,capY])
-    at(x,y,pitch*rad,384,72);sprite("face");c.restore()
-    if(entry){
-       if(f<4 || (f>=13&&f<=17)){
-         c.save();c.beginPath();c.moveTo(ex,ey);c.lineTo(gx,gy);c.lineCap='round';c.strokeStyle='#46233e';c.lineWidth=13*s;c.stroke();c.strokeStyle='#ac7758';c.lineWidth=8*s;c.stroke();c.strokeStyle='#5e3571';c.lineWidth=6*s;c.stroke();c.restore()
-       }
-       c.save();c.translate(tx,ty);c.rotate(atan2(hy-ty,hx-tx))
-       const L=hypot(hx-tx,hy-ty)
-       const r=clamp(hypot(gx-tx,gy-ty)/L,.2,.83)
-       c.fillStyle='#573223';c.fillRect(4,-.89,Math.max(0,L*r-7),1.78)
-       if(L>26)c.fillRect(L*r+3,-.8,Math.max(0,L*(1-r)-3),1.6)
-       c.fillStyle='#d59d56';c.fillRect(6,-1.25,3,2.5)
-       c.fillStyle='#372031';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(4,-2.6,6,-1.15);c.lineTo(6,1.15);c.quadraticCurveTo(3,2,0,0);c.fill()
-       c.restore()
-    }
-    garment("grip",15,7,[tx,ty],[ex,ey])
-    if(entry && f>23){
-      c.save();c.translate(tx,ty);c.rotate(atan2(hy-ty,hx-tx))
-      const L=hypot(hx-tx,hy-ty),g=clamp(hypot(gx-tx,gy-ty),11,L-5)
-      c.fillStyle='#381821';c.fillRect(8,-1.12,g-11,2.24)
-      if(L>g+5)c.fillRect(g+5,-1.03,L-g-5,2.06)
-      // Keep the tuft above the returning sleeve on the shaft's local axis.
-      const ink=c.createLinearGradient(0,0,7,0)
-      ink.addColorStop(0,'#261824');ink.addColorStop(.42,'#462a33');ink.addColorStop(1,'#be9881')
-      c.fillStyle=ink;c.beginPath();c.moveTo(0,0)
-      c.bezierCurveTo(2,-.25,3,-2.68,7.1,-1.33)
-      c.lineTo(7.1,1.27);c.quadraticCurveTo(4,2.46,0,0);c.fill()
-      c.strokeStyle='#482326';c.lineWidth=.4;c.stroke()
-      c.fillStyle='#76432a';c.fillRect(7,-1.45,3.2,2.9)
-      c.fillStyle='#ffd48a';c.fillRect(7,-1.4,.75,2.8);c.fillRect(9,-1.4,.75,2.8)
-      c.fillStyle='#ffe9b7ab';c.fillRect(10,-.76,g-14,.34);c.restore()
-    }
+    const farPose=farArm(c,{f,s,pose,socket,quality})
+    const {px,py}=right
+    near.sleeve(c,right,quality,socket)
+    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,null,idle)
+    joints={neck:[hairX,hairY],legs:wardrobe.legs.solve(f,bx,by,s,lean),right,far:farPose}
+    near.forearm(c,right)
+    near.rod(c,right)
+    near.palm(c,right)
     c.restore()
   }
-  return {paint,nib,prepare,dispose(){atlas=null;elbow=null;wardrobe=null;tile=null}}
+  return {paint,nib,prepare,sample,sourcePose,joints:()=>joints,dispose(){atlas=null;yoke=null;near=null;farArm=null;joints=null;wardrobe=null}}
 }

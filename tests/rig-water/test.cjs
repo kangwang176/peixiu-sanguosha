@@ -5,10 +5,10 @@ const src=path.resolve(__dirname,'../../peixiu/src')
 const installTileScale=new Function(fs.readFileSync(path.join(src,'limited-rigs.js'),'utf8')+'\nreturn installTileScale')()
 const out=__dirname
 const sample=[0,10,20,30,35,41,48,54,63,66,68,70,78,87,142,200,212,235,274,286,290,294,299,305,310,318,324,331,340,352]
-async function get(folder,name,portrait=false){
+async function get(folder,name,portrait=false,trackNib){
  const dir=path.join(src,folder),assets={},index={}
  for(const file of fs.readdirSync(dir+'/art')){
-  if(!file.endsWith('.webp')||file.startsWith('hem-'))continue
+  if(!file.endsWith('.webp')||/^(hem-|pose-|cc-sleeve\.)/.test(file))continue
   const img=await loadImage(path.join(dir,'art',file))
   index[file]=[0,0,img.width,img.height]
   const k=/^(fx|tide)-/.test(file)?.5:/^water-(tide|mid|late)\.webp$/.test(file)?.6:1
@@ -20,11 +20,11 @@ async function get(folder,name,portrait=false){
  }
  if(portrait)installTileScale(assets,index)
  const factory=new Function(fs.readFileSync(dir+'/rig.js','utf8')+'\nreturn '+name)()
- return factory(assets,createCanvas)
+ return factory(assets,name==='CCWater'?trackNib:createCanvas)
 }
 ;(async()=>{
- const w=await get('rig-water','CCWater')
  const a=process.argv.includes('actor')?await get('rig-cc','CCActor'):null
+ const w=await get('rig-water','CCWater',false,a?.nib)
  const atlas=createCanvas(1800,1224).getContext('2d'),ctx=createCanvas(800,450).getContext('2d')
  const paint=(n,q=.5)=>{
    ctx.resetTransform()
@@ -69,7 +69,7 @@ async function get(folder,name,portrait=false){
  }
  // Portrait wave textures decode at 60% and spray/effect atlases at 50%.
  // Incorrect source rectangles can create hard edges only on the card.
- const reduced=await get('rig-water','CCWater',true)
+ const reduced=await get('rig-water','CCWater',true,a?.nib)
  const layer=createCanvas(400,225).getContext('2d');layer.scale(.25,.25)
  const coverage=(model,n)=>{
    layer.clearRect(0,0,1600,900)

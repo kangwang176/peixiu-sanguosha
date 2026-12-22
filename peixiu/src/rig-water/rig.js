@@ -97,7 +97,7 @@ const Foam = (assets,tile)=>{
  }
 }
 
-const CCWater=assets=>{
+const CCWater=(assets,trackNib)=>{
  const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
  const mistLayer=Foam(assets,tile)
  const {PI,sin,cos,min,max,abs,atan2,hypot,floor,pow}=Math,tau=2*PI
@@ -650,6 +650,7 @@ function contactBank(c,s,rear=false){
    if(strength<.001||!nib)return
    const pts=s.atk?brushTrack[0]:brushTrack[1]
    const at=t=>{
+     if(trackNib){const n=trackNib(t+(s.atk?180:252));return [n[0]/2,n[1]/2]}
      const index=t-(s.atk?5:25),i=floor(index),v=index-i
      const a=pts[i],b=pts[i+1]||a
      return [lerp(a[0],b[0],v),lerp(a[1],b[1],v)]
