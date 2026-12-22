@@ -1,8 +1,20 @@
-# 裴秀行记 · 双限定内测版
+# 裴秀行记 · 双限定内测版构建与验收
 
-[进入内测对局（RawGitHack 预览）](https://raw.githack.com/kangwang176/peixiu-sanguosha/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)
+**[试玩本版](https://raw.githack.com/kangwang176/peixiu-sanguosha/90906a6cd08bec1251b87f5e09a586116f89d0a8/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[实机动图、牌局截图与梁州教学局](README.md#最新实机演示)
 
-首次打开在线预览时，如遇外部内容提示，请核对项目地址后点击 **Open the page**。
+## 最新成品
+
+2026-12-22 发布的 [`90906a6`](https://github.com/kangwang176/peixiu-sanguosha/commit/90906a6cd08bec1251b87f5e09a586116f89d0a8) 包含《笔引苍龙》新版站姿和袍摆。回合结束时选中「绵竹」即观顶三牌。两款限定皮在实战中仅于「采风」结算后播放技能动画，使用【杀】仍播放普攻。
+
+| 本版验收 | 结果 |
+| --- | --- |
+| 离线游戏 | 12,420,725 字节，内嵌四款皮肤 |
+| 规则和存档 | 37 组规则测试、416 次核验、1,000 局参考图存档测试通过 |
+| 浏览器实测 | 6 组双限定布局和动作测试、18 项出框检查、绵竹选牌刷新续局和离线导出通过 |
+
+试玩地址固定到上面这次游戏提交，方便核对版本。首次打开 RawGitHack 如遇外部内容提示，请核对项目地址后点击 **Open the page**。
+
+## 构建
 
 本分支为 `beta/dual-limited`。在仓库根目录使用 Node.js 22 或更高版本执行以下命令。
 
