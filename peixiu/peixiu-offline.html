@@ -4224,10 +4224,11 @@ html.mob-tight{
  --hero-w:calc(var(--hero-h) * var(--hero-r));
  --rail:calc(var(--hero-w) + 14px);
 }
-html.mob-land #mine{
+html:is(.mob-land,.mob-port) #mine{
  --flag-out:5px;
- --flag-h:clamp(17px,calc(var(--hero-h)*.145),21px);
- --flag-font:clamp(10.5px,calc(var(--hero-h)*.092),13.5px);
+ --flag-h:clamp(12px,calc(var(--hero-h)*.125),17px);
+ --flag-font:clamp(9px,calc(var(--flag-h)*.72),12px);
+ --role-w:clamp(14px,calc(var(--hero-h)*.13),18px);
 }
 html.mob-port{
  --info-h:142px;
@@ -4253,35 +4254,34 @@ html.mob-port-short{
  }
 }
 html.mob-port #mine{
- --flag-out:5px;
- --flag-h:clamp(14px,calc(var(--hero-h)*.145),17px);
- --flag-font:clamp(9px,calc(var(--hero-h)*.092),11.5px);
  align-items:flex-end;padding:2px 4px 4px 2px;
 }
+/* 魏、晋字在旗面左端。只截短空白旗面，字按原比例绘制，旗尖停在冠冕左侧。 */
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
  left:calc(-1 * var(--flag-out));top:-1px;
  width:calc(42% + var(--flag-out));height:var(--flag-h);
- background:var(--olWeiFlag) left center/100% 100% no-repeat!important;
+ clip-path:polygon(0 0,90% 0,100% 50%,90% 100%,0 100%)!important;
+ background:var(--olWeiFlag) left center/auto 100% no-repeat!important;
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
- gap:0;padding:0 11% 0 2%;
+ gap:0;padding:0;
 }
 html[data-hero-skin="xingyu"]:not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
- background:var(--olJinFlag) left center/100% 100% no-repeat!important;
+ background:var(--olJinFlag) left center/auto 100% no-repeat!important;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon i{
- width:24%;height:100%;margin:0;opacity:0;pointer-events:none;
+ flex:0 0 var(--flag-h);height:100%;margin:0;opacity:0;pointer-events:none;
  background:none;border:0;box-shadow:none;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon strong{
- flex:1;text-align:center;
+ flex:1;margin-right:10%;text-align:center;
  font:700 var(--flag-font)/1 STKaiti,KaiTi,"Kaiti SC",var(--song);
- letter-spacing:.04em;white-space:nowrap;
+ letter-spacing:0;white-space:nowrap;
  color:#fffaf0;-webkit-text-fill-color:#fffaf0;background:none;
  text-shadow:-1px -1px 0 #071429,1px -1px 0 #071429,-1px 1px 0 #071429,1px 1px 0 #071429,0 1px 2px #000;
 }
 html:is(.mob-port,.mob-land) .side.me .portrait .rolebadge{
  top:3px;right:3px;
- width:clamp(14px,calc(var(--hero-h)*.13),18px);
+ width:var(--role-w);
  height:clamp(19px,calc(var(--hero-h)*.18),25px);
  font-size:clamp(8px,calc(var(--hero-h)*.072),10px);
 }
@@ -4371,6 +4371,16 @@ html:not(.mob-port,.mob-land) #atlas{
  background:linear-gradient(180deg,#4f5b44 0%,#2d3826 54%,#192215 100%);
 }
 #theirs .portrait .badge svg{display:none}
+
+/* 短屏上给圆徽和两行竖排名留足高度，手牌数紧随竖旌下沿。 */
+html:is(.mob-port,.mob-land) #theirs .portrait{
+ --foe-name-end:max(44.6%,calc(var(--hero-panel)*1.08 + 35px));
+}
+html:is(.mob-port,.mob-land) #theirs .portrait .ribbon{
+ height:calc(var(--foe-name-end) + 1.2%);
+}
+html:is(.mob-port,.mob-land) #theirs .portrait .ribbon strong{letter-spacing:.04em}
+html:is(.mob-port,.mob-land) #theirs .portrait .badge{top:var(--foe-name-end)}
 
 /* 实盘同款：右上「敌方」竖排清雅青玉宣纸佩（对标许劭 / 潘淑） */
 #theirs .portrait .rolebadge{
@@ -5596,6 +5606,10 @@ html.mob-port .tabletools{
 }
 html.mob-port .tabletools button{padding:3px 6px;font-size:10.5px;gap:3px}
 html.mob-port .tabletools button i{width:13px;height:13px;font-size:9px}
+@media(max-width:364px){
+ html.mob-port .tabletools button{padding-inline:3px}
+ html.mob-port .tabletools button i{display:none}
+}
 html.mob-port .statuspills{top:86px;bottom:auto;left:6px;max-width:142px;gap:2.5px}
 html.mob-port .sp-pill{font-size:9px;padding:1px 5px}
 html.mob-port #atlas .handhint{bottom:58px;font-size:10.5px;padding:2px 8px}

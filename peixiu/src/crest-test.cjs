@@ -12,9 +12,12 @@ async function run(){
   const errors=[];
   p.on('pageerror',err=>errors.push(err.message));
   await p.goto(pathToFileURL(file).href+'#map=1&seed=2524&demo=1&layout=reference');
-  // 冠冕坐标标定的是经典拼图。新账号首次打开为行舆开秘，先确认动皮，再切到待测拼图。
-  assert.equal(await p.locator('html').getAttribute('data-hero-skin'),'xingyu');
+  // 正式版默认原皮，双限定内测版默认一笔定川。两版均实际切换一次再检查原皮。
+  const skin=()=>p.locator('html').getAttribute('data-hero-skin');
+  assert.equal(await skin(),await p.evaluate(()=>typeof Dingchuan!=='undefined')?'dingchuan':'default');
   await p.locator('#welcome .stamp-gate').click();
+  await p.locator('#sheet [data-hero-skin=xingyu]').click();
+  assert.equal(await skin(),'xingyu');
   await p.locator('#sheet [data-hero-skin=default]').click();
   await p.keyboard.press('Escape');
   await p.reload();
@@ -43,6 +46,19 @@ async function run(){
     if(id.height)check(id.top>flag.bottom&&id.bottom<count.top,'身份与姓名或手牌数重叠');
     else check(count.right>box.left&&layer('.player-crest')>layer('.portrait')&&rect('.rolebadge').left>flag.right,'手机手牌数或身份被遮挡');
     const root=document.documentElement;
+    if(root.matches('.mob-port,.mob-land')){
+     const mark=rect('.ribbon i'),foe=document.querySelector('#theirs .portrait');
+     const badge=foe.querySelector('.ribbon i').getBoundingClientRect();
+     check(getComputedStyle(el('.ribbon')).backgroundSize==='auto 100%'&&Math.abs(mark.width-mark.height)<.1,'势力字缩放失真');
+     check(Math.abs(badge.width-badge.height)<.1,'士兵群徽变形');
+     const ink=document.createRange();
+     ink.selectNodeContents(foe.querySelector('.ribbon strong'));
+     check(ink.getBoundingClientRect().bottom<=foe.querySelector('.badge').getBoundingClientRect().top,'士兵姓名被手牌数遮挡');
+     for(const button of document.querySelectorAll('.tabletools button')){
+      const r=button.getBoundingClientRect();
+      check(r.right<=badge.left||r.left>=badge.right||r.bottom<=badge.top||r.top>=badge.bottom,'牌桌按钮遮挡群徽');
+     }
+    }
     root.classList.add('custom-me');
     try{
      root.style.setProperty('--portrait-me','linear-gradient(red, blue)');
