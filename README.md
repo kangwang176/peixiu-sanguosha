@@ -1,12 +1,14 @@
 # 裴秀行记 · 双限定内测版
 
-**[在线试玩][play]** · [离线下载][download] · [梁州教学局][liang] · [构建与验收](README-beta.md)
+**[直接进入双限定内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html)**
+
+[离线下载][download] · [梁州教学局][liang] · [构建与验收](README-beta.md)
 
 《裴秀行记》是一款可离线游玩的 1v1 走图练习器。你扮演裴秀，与电脑士兵对局。用牌时可以按花色决定行进方向，沿途解锁城池，在回合结束时用「茂著」选取技能。
 
 ## 最新实机演示
 
-**2026-12-22** · [`94e674d`][build] · 单文件 9.95 MiB
+**2026-12-22** · [`83a3c87`][build] · 单文件 9.96 MiB
 
 | 一笔定川 · 青龙 | 笔引苍龙 · 龙吼 |
 | :---: | :---: |
@@ -21,7 +23,7 @@
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
-《笔引苍龙》更新了执笔侧的肩甲和大袖。抬笔时，金边随上臂弯转，袖底从肘部斜收至腋下。落笔时，水纹跟随笔尖。去掉旧姿态图集后，离线游戏缩小了约 1.89 MiB。
+《笔引苍龙》待机时，前襟随呼吸起伏，左肩带动手肘和持卷的手。抬笔时，肩甲随大袖弯转，胸带旁的衣褶受力收紧。落笔后，袖摆稍晚回落。
 
 ### 实战截图
 
@@ -52,9 +54,9 @@
 
 ## 开始游玩
 
-- **在线试玩**　[打开内测版][play]。试玩入口固定到上方标注的游戏版本。首次访问 RawGitHack 若出现外部内容提示，核对项目地址后点击 **Open the page**。
+- **在线试玩**　[打开内测版][play]，或收藏直达地址 <https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html>。
 - **离线游玩**　将[游戏单文件][download]另存为 `peixiu-dingchuan-beta.html`，用浏览器打开。游戏已内嵌牌图、皮肤和音效，无需安装客户端。
-- **继续游戏**　有未完对局时，开始页显示「继续游戏」。正式版与内测版存档分开，在线与本地也各自独立。更新离线文件时保留原路径，使用同一浏览器及用户配置。
+- **继续游戏**　有未完对局时，开始页显示「继续游戏」。正式版与内测版分别存档。旧试玩站和本地文件中的进度不会自动迁移到 GitHub Pages。更新离线文件时保留原路径，使用同一浏览器及用户配置。
 - **手机全屏**　开始页和牌桌均可切换横屏全屏与竖屏全屏。
 
 ## 项目特色
@@ -102,7 +104,7 @@ node peixiu/src/build.cjs
 
 [构建产物与渲染说明](README-beta.md)　·　[验收方法](tests/README.md)
 
-[play]: https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html
-[liang]: https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
+[play]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html
+[liang]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
 [download]: https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html
-[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/94e674d1b2955c1257083a598e3c2a82fdb60178
+[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/83a3c87bbac24091f4e66abebba210c9c319a4be

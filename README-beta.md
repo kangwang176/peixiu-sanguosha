@@ -1,18 +1,18 @@
 # 裴秀行记 · 双限定内测版构建与验收
 
-**[试玩本版](https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[实机动图、牌局截图与梁州教学局](README.md#最新实机演示)
+**[试玩本版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[实机动图、牌局截图与梁州教学局](README.md#最新实机演示)
 
 ## 最新成品
 
-2026-12-22 发布的 [`94e674d`](https://github.com/kangwang176/peixiu-sanguosha/commit/94e674d1b2955c1257083a598e3c2a82fdb60178) 更新《笔引苍龙》的头肩、双臂与大袖，水纹跟随笔尖。回合结束时选中「绵竹」即观顶三牌。两款限定皮在实战中仅于「采风」结算后播放技能动画，使用【杀】仍播放普攻。
+2026-12-22 发布的 [`83a3c87`](https://github.com/kangwang176/peixiu-sanguosha/commit/83a3c87bbac24091f4e66abebba210c9c319a4be) 更新了《笔引苍龙》的呼吸、持卷左臂和执笔侧的肩袖。回合结束时选中「绵竹」即观顶三牌。两款限定皮在实战中仅于「采风」结算后播放技能动画，使用【杀】仍播放普攻。
 
 | 本版验收 | 结果 |
 | --- | --- |
-| 离线游戏 | 10,438,403 字节，内嵌四款皮肤 |
+| 离线游戏 | 10,442,662 字节，内嵌四款皮肤 |
 | 规则和存档 | 37 组规则测试、416 次核验、1,000 局参考图存档测试通过 |
 | 浏览器实测 | 6 组双限定布局和动作测试、18 项出框检查、绵竹选牌刷新续局和离线导出通过 |
 
-试玩地址固定到上面这次游戏提交，方便核对版本。首次打开 RawGitHack 如遇外部内容提示，请核对项目地址后点击 **Open the page**。
+GitHub Pages 直达地址为 <https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html>。更新时，把内测分支根目录的游戏单文件原样发布到 `main` 的 `peixiu/peixiu-dingchuan-beta.html`，保留正式版 `peixiu/peixiu-offline.html`。
 
 ## 构建
 
@@ -26,14 +26,14 @@ node peixiu/src/build.cjs
 
 | 文件 | 用途 |
 | --- | --- |
-| `peixiu-dingchuan-beta.html` | 游戏内测版，约 9.95 MiB，包含牌局、四款皮肤与鉴赏阁 |
-| `peixiu-realtime.html` | 双限定横版鉴赏，约 5.66 MiB，可切换皮肤、单独播放动作、慢放、暂停和逐帧查看 |
+| `peixiu-dingchuan-beta.html` | 游戏内测版，约 9.96 MiB，包含牌局、四款皮肤与鉴赏阁 |
+| `peixiu-realtime.html` | 双限定横版鉴赏，约 5.67 MiB，可切换皮肤、单独播放动作、慢放、暂停和逐帧查看 |
 
 本分支提供可直接下载的游戏单文件、全部必要源码、静态贴图与短音效。独立鉴赏页由上述命令生成。仓库原有的 `peixiu/peixiu-offline.html` 仍为正式版，内测构建不会覆盖它。
 
 ## 使用说明
 
-- 内测存档与正式版分开。更新时保留原文件位置，使用同一浏览器及用户配置。浏览器可能按文件路径隔离本地存储。
+- 内测存档与正式版分开。旧试玩站的进度不会自动迁移到 GitHub Pages。更新时保留原文件位置，使用同一浏览器及用户配置。浏览器可能按文件路径隔离本地存储。
 - 原皮《地载十六州》、传说《行舆开秘》、限定《一笔定川》和《笔引苍龙》依次展示。新用户默认穿戴《一笔定川》。在雅阁或局内衣服按钮进入鉴赏阁。
 - 新局播放登场，续局直接待机。使用【杀】触发普攻，仅在确认并结算【采风】后播放限定皮技能动画。武将框临时扩展前景展示动作，收招后恢复。关闭动效时局内回退到静态立绘。封面及待机静音，出招遵循音效开关。
 - 独立鉴赏页默认打开《笔引苍龙》。数字键 1 至 4 选择四个动作，空格暂停或继续，方向键单帧步进。进度条可拖动，倍速可切换 1、0.5 和 0.25 倍。切换标签页不会在后台继续演出。
