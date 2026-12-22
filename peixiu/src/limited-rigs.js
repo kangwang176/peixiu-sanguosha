@@ -108,7 +108,8 @@ const LimitedRigs=(()=>{
   function play(skin,action,offset=0,speed=1){
    stop();
    if(action==='idle'||typeof Audio==='undefined')return;
-   const blob=new Blob([bin(idOf(skin),action+'.mp3')],{type:'audio/mpeg'});
+   const clip=SkinCatalog.sourceAction(skin,action);
+   const blob=new Blob([bin(idOf(skin),clip+'.mp3')],{type:'audio/mpeg'});
    const url=URL.createObjectURL(blob),player=new Audio(url);
    current={player,url};
    player.volume=.56;player.playbackRate=speed;

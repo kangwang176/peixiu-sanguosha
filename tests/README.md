@@ -13,6 +13,7 @@ node tests/rig-cc/test-tracks.cjs
 node tests/rig-cc/test-both-arms.cjs
 node tests/rig-cc/test-lining.cjs
 node tests/rig-water/test.cjs actor
+node tests/rig-water/test-current.cjs
 node tests/rig-cc/test-browser.cjs
 node peixiu/src/ui-test.cjs peixiu-dingchuan-beta.html
 node peixiu/src/art-test.cjs peixiu-dingchuan-beta.html
@@ -31,4 +32,8 @@ node peixiu/src/recovery-test.cjs peixiu-dingchuan-beta.html
 - `rig-cc/test-both-arms.cjs` 和 `rig-cc/test-lining.cjs` 需要 `@napi-rs/canvas`。前者按半帧检查 719 个姿势的关节、手臂连续性和握笔位置。后者以四倍比例检查 360 帧肩袖区域的封闭透明缺口，排除发丝与领口间的自然留白。另在鉴赏阁慢放普攻，观察抬笔和落笔时肩甲与袖褶的遮挡关系。
 - `rig-water/test.cjs actor` 需 @napi-rs/canvas，可检查全时间线覆盖、接缝、武将框缩图后的浪花完整性与绘制耗时。`rig-dc/render.cjs` 可选参数 full 或 software。对照原工程关节曲线的 `rig-dc/verify.cjs` 和重新导出贴图的脚本需要其各自的外部美术工程。
 
+- `rig-water/test-current.cjs` 单独渲染水龙，检查待机 90 对相邻帧的笔尖水纹变化、下颚覆盖与循环接缝。这个测试只依赖仓库中的图集和 `@napi-rs/canvas`。
+
 常规测试输出写入 tests 下的 results、parallel、breakout 或各模型自己的目录。运行时无须这些文件。
+
+仅重制水龙时，将环境变量 `DRAGON_SOURCE` 设为外部美术工程 `four-actions/dragon` 的绝对路径。安装 `sharp` 和 `@napi-rs/canvas` 后，运行 `node tests/rig-water/sheets.cjs` 可重新分离水纹、打包局部图集并更新渲染索引。静态背景和浪花素材由 `bake.cjs` 单独处理。常规构建和测试均不需要原片。

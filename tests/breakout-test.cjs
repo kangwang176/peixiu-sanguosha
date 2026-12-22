@@ -14,7 +14,7 @@ fs.mkdirSync(dir,{recursive:true})
   await p.goto(url)
   await p.click('#startGame');await p.click('#sheet [data-c=start]')
   await p.waitForFunction(()=>g.phase==='play')
-  for(const [id,frames] of [['canglong',[125,205,306]],['dingchuan',[174,296,423]]]){
+  for(const [id,frames] of [['canglong',[125,205,306]],['dingchuan',[174,423,296]]]){
    await p.evaluate(x=>Court.setHeroSkin(x),id)
    await p.waitForFunction(x=>{const v=document.querySelector('#dcPortrait');return v&&v.dataset.skin===x&&v.dataset.ready==='1'},id)
    for(const [i,action] of ['idle','attack','skill'].entries()){

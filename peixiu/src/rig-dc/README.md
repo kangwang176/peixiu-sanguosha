@@ -6,7 +6,8 @@
 
 `DCModel(assets)` 以文件全名从 `assets` 读取已经解码的 ImageBitmap 或 Image。贴图使用归一化纹理坐标，允许宿主在低内存设备上缩小解码尺寸。ImageBitmap 请使用默认的预乘透明度。
 
-- `paint(ctx, frame, pass, quality)` 在已有镜头变换的 2D 上下文绘制，基准画幅为 1600 × 900。frame 为每秒 30 帧的浮点时间。登场 [0,135)，待机 [135,255)，普攻 [255,345)，技能 [345,495)。
+- `paint(ctx, frame, pass, quality)` 在已有镜头变换的 2D 上下文绘制，基准画幅为 1600 × 900。frame 为每秒 30 帧的浮点时间。登场 [0,135)，待机 [135,255)，技能挥笔 [255,345)，普攻唤龙 [345,495)。
+- 对局与鉴赏共用 `skin-catalog.js` 的映射。原始素材名保持不变，技能使用 `dc-attack.mp3`，普攻使用 `dc-skill.mp3`，出框镜头跟随各自的素材。
 - `pass` 可选 `scene`、`back` 或 `front`。出框效果先在裁剪区域绘制 back，再单独绘制 front。全屏大气层仅在 scene 模式绘制。
 - `quality` 使用 0 至 1 的像素密度。WebGL 2 根据密度动态调整网格和画布。无 WebGL 或上下文丢失时改用同一骨骼网格的软件光栅化，最高 880 × 495，细节边缘有一定锯齿。
 - `pose(frame)` 返回世界坐标中的骨骼锚点。`backend` 标明当前渲染路径。切换皮肤时调用 `dispose()` 并释放外部缓存的 ImageBitmap。

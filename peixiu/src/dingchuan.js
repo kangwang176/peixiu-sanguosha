@@ -117,9 +117,10 @@ const Dingchuan=(()=>{
    const a=pan[i-1],b=pan[i],k=(frame-a[0])/(b[0]-a[0]);
    return {cx:a[1]+(b[1]-a[1])*k,top:a[2]+(b[2]-a[2])*k,height:a[3]+(b[3]-a[3])*k,amount:0};
   }
-  const hit=p.action==='attack',t=frame-p.cuts[p.action][0],len=p.cuts[p.action][1]-p.cuts[p.action][0];
+  const clip=SkinCatalog.sourceAction(p.skin,p.action);
+  const hit=clip==='attack',t=frame-p.cuts[p.action][0],len=p.cuts[p.action][1]-p.cuts[p.action][0];
   let zoom=1,dx=0,amount=0;
-  if(hit||p.action==='skill'){
+  if(hit||clip==='skill'){
    const curve=(a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t);
    const rise=cc?(hit?curve(0,21,37,71):curve(0,32,68,107)):(hit?curve(0,26,48,89):curve(0,43,95,149));
    const punch=cc?(hit?curve(16,26,32,57):curve(34,49,60,90)):(hit?curve(20,40,48,79):curve(40,69,85,124));

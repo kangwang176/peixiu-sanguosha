@@ -1,10 +1,8 @@
 'use strict'
-// Compile the separated parts from the supplied source artwork. No filmed frame
-// or partial animation is exported; all deformation, motion and compositing
-// live in rig.js. Run from any cwd with node tests/rig-water/bake.cjs.
+// Optional static backplates and spray materials. For the animated water surface see sheets.cjs.
 const fs=require('node:fs'), path=require('node:path'), sharp=require('sharp')
 const {createCanvas,loadImage,Path2D,ImageData}=require('@napi-rs/canvas')
-const root=path.resolve(__dirname,'../../../PeiXiu-Jade/four-actions/dragon'),dest=path.resolve(__dirname,'../../peixiu/src/rig-water/art')
+const root=path.resolve(__dirname,process.env.DRAGON_SOURCE||'../../../PeiXiu-Jade/four-actions/dragon'),dest=path.resolve(__dirname,'../../peixiu/src/rig-water/art')
 fs.mkdirSync(dest,{recursive:true})
 process.chdir(root)
 const {min,max,sin,cos,floor,round,PI,abs}=Math
@@ -14,25 +12,6 @@ const sat=x=>min(1,max(0,x)),ease=x=>(x=sat(x),x*x*(3-2*x)),sm=(a,b,x)=>ease((x-
 async function save(name,c,q=94){
  const info=await sharp(c.canvas.toBuffer('image/png')).webp({quality:q,effort:6,alphaQuality:94,smartSubsample:true}).toFile(path.join(dest,'water-'+name+'.webp'))
  console.log(name,info.size)
-}
-async function mask(n,x,y,w,h,d,file){
- const image=await loadImage(source(n))
- const c=ctx(w,h);c.save()
- c.scale(.25,.25);c.clip(new Path2D(d))
- c.drawImage(image,-x*4,-y*4,3200,1800)
- c.restore()
- await save(file,c,98)
-}
-async function heads(){
- // Select profile plates for four separate skeletal attachments.
- const crown='M79 410 Q76 361 103 326 Q119 310 174 327 Q214 305 262 307 Q316 285 383 224 L558 344 Q620 345 689 297 Q637 351 591 367 Q677 350 674 368 Q646 423 507 459 L395 499 L340 434 L296 476 Q276 495 252 474 L223 464 L230 483 L190 449 L142 451 L127 442 Q106 442 137 501 Q86 463 79 410Z'
- const jaw='M169 418 L248 419 L305 417 L394 405 L480 425 Q587 463 693 358 Q621 442 557 450 Q475 497 629 509 Q469 502 500 540 L483 533 Q429 527 424 569 Q452 545 537 556 Q496 584 460 572 Q381 627 401 715 L458 700 L416 728 Q405 793 378 827 L350 800 Q247 808 241 725 L223 581 L249 655 Q268 638 225 555 L182 467Z'
- const mane='M185 350 Q300 310 318 265 Q376 123 502 73 Q546 62 560 94 Q473 79 423 156 Q549 15 579 136 Q607 114 626 102 Q665 195 632 236 L692 214 Q656 234 584 327 Q685 264 665 304 Q594 378 489 395 Q662 364 675 329 Q650 425 516 443 Q413 437 364 385Z'
- const lateral='M72 243 L145 232 Q88 181 120 88 L129 146 Q205 -98 413 206 Q445 235 532 255 L572 252 Q591 274 620 279 Q682 240 698 341 L680 412 Q674 368 651 366 L583 468 L630 425 L645 398 Q676 431 641 478 Q658 508 611 553 L618 526 L498 553 L537 522 L436 489 L354 488 L322 458 L282 458 L271 437 L170 427 Q89 363 72 243 Z'
- await mask(122,470,0,195,215,crown,'fang')
- await mask(122,470,0,195,215,mane,'crest')
- await mask(122,470,0,195,215,jaw,'jaw')
- await mask(76,307,0,189,150,lateral,'profile')
 }
 async function background(){
  // The clean upper sky is a separate moving depth plane. Crop before
@@ -70,27 +49,6 @@ async function background(){
 }
 // Derive static materials from the final shoot, in 800 x 450 coordinates.
 // The upper curve uses the same repaired pixels as the approved composite.
-async function arcMaterial(){
- const c=ctx(800,450)
- c.drawImage(await loadImage(source(109)),0,0)
- const src=require(path.join(root,'src/upper-arc.cjs'))(c.getImageData(0,0,800,450).data,109).clean
- const points=[[227,167,57],[208,148,51],[199,120,56],[206,91,58],[219,74,59],[243,54,58],[268,42,50],[297,34,47],[332,25,45],[365,20,44],[406,15,43],[458,17,42],[503,26,51],[528,42,66]]
- const tex=ctx(512,96),im=tex.createImageData(512,96),o=im.data
- for(let x=0;x<256;x++){
-   const u=x/256*(points.length-1),i=floor(u),k=u-i
-   const [x0,y0,r]=points[i].map((p,j)=>p+(points[i+1][j]-p)*k)
-   const a=points[max(i-1,0)],b=points[min(points.length-1,i+2)],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)
-   for(let y=0;y<96;y++){
-     const h=(y-48)/64,ix=round(x0+h*r*dy/d),iy=round(y0-h*r*dx/d)
-     const j=4*(ix+800*abs(iy)),l=4*(x+512*y)
-     const wet=sm(13,43,src[j+2]-src[j])
-     const m=sm(.68,.26,abs(h))*(.11+.89*wet)
-     o[l]=src[j];o[l+1]=src[j+1];o[l+2]=src[j+2];o[l+3]=255*m
-     for(let k=0;k<4;k++)o[l+1024+k]=o[l+k]
-   }
- }
- tex.putImageData(im,0,0);await save('arch',tex,96)
-}
 async function cast(){
  // A flying glass bead with its own tail and the ragged edge of a jet.
  const plate=await loadImage(source(197)),c=ctx(264,108)
@@ -208,8 +166,7 @@ async function detail(){
  await save('glints',c,96)
 }
 ;(async()=>{
- await arcMaterial();await cast();await background();await heads();await crest()
- await material(0,'stream',[[275,193,20],[296,201,19],[320,210,19],[360,223,21],[380,227,20],[418,230,22],[443,230,25],[479,235,28],[495,238,30],[525,244,31],[562,251,33]])
+ await cast();await background();await crest()
  await material(76,'veil',[[274,336,22],[313,342,20],[346,337,25],[373,334,23],[420,322,28],[464,327,30],[508,327,26],[553,349,31],[563,354,32]])
  await detail()
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1402,14 +1402,14 @@ const LiveSkin=(()=>{
    id:'canglong',name:'笔引苍龙 · 裴秀',shortName:'笔引苍龙',
    badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
    bio:'长风拂袖，江水倒悬。裴秀引笔过山峡，苍龙随笔势破浪而出。',
-   rigNote:'开局时苍龙出水。出【杀】时苍龙怒吼，发动茂著、尽览或采风时，水滴从笔尖飞出。',
+   rigNote:'开局时苍龙出水。出【杀】时苍龙怒吼，确认【采风】换牌后，水滴从笔尖飞出。',
    hasXray:false
   },
   dingchuan:{
    id:'dingchuan',name:'一笔定川 · 裴秀',shortName:'一笔定川',
    badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
    bio:'展卷看山河，落笔定川流。裴秀在群峰间提笔，一道水脉循着笔锋化作青龙。',
-   rigNote:'新局登场，出【杀】时挥笔，发动茂著、尽览或采风时唤起青龙。演出结束后自动回到待机。',
+   rigNote:'开局时登场，出【杀】时唤起青龙，采风换牌成功时挥笔。演出结束后自动回到待机。',
    hasXray:false
   },
   xingyu:{
