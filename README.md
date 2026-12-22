@@ -8,22 +8,22 @@
 
 ## 最新实机演示
 
-**2026-12-22** · [`ecec341`][build] · 单文件 9.97 MiB
+**2026-12-22** · [`128cb0e`][build] · 单文件 14.88 MiB
 
-| 一笔定川 · 青龙 | 笔引苍龙 · 龙吼 |
+| 一笔定川 · 普攻唤龙 | 笔引苍龙 · 普攻龙吼 |
 | :---: | :---: |
-| ![一笔定川，裴秀挥笔，青龙腾起](docs/images/dual-limited/dingchuan-skill.webp) | ![笔引苍龙，水龙随裴秀出杀向前扑出](docs/images/dual-limited/canglong-attack.webp) |
+| ![一笔定川，裴秀挥笔，青龙腾起](docs/images/dual-limited/dingchuan-attack.webp) | ![笔引苍龙，水龙随裴秀出杀向前扑出](docs/images/dual-limited/canglong-attack.webp) |
 
 两段动图展示两款限定皮的横屏演出。想看完整动作，点开始页标题上方的皮肤名进入「鉴赏阁」，选择登场、待机、普攻或技能。局内点武将旁的衣服按钮即可换装。
 
 | 实战操作 | 一笔定川 | 笔引苍龙 |
 | --- | --- | --- |
-| 使用【杀】 | 挥笔 | 龙吼 |
-| 确认并结算【采风】 | 青龙 | 水滴 |
+| 使用【杀】 | 唤龙 | 龙吼 |
+| 确认并结算【采风】 | 挥笔 | 水滴 |
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
-《笔引苍龙》第七版调轻了待机时胸腹衣料的起伏，保留了抬笔和持卷的动作。笔尖附近的水纹沿龙身转向，越过弯道时仍向龙首流动。
+《笔引苍龙》第八版保留了上一版的呼吸和持卷动作，重新制作了笔尖附近的水流转弯、腰前龙身和右下角入水的浪花。《一笔定川》出杀时唤龙，采风时挥笔，音效和出框动作也已同步。
 
 ### 实战截图
 
@@ -107,4 +107,4 @@ node peixiu/src/build.cjs
 [play]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html
 [liang]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
 [download]: https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html
-[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/ecec341ffb62b1018521626a2315cfcd0965dd7b
+[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/128cb0e93296f491b96b46f7a13cdd3c25a89e74
