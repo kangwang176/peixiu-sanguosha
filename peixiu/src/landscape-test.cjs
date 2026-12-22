@@ -66,6 +66,8 @@ async function run(){
    await p.setViewportSize({width:844,height:390})
   };
   await p.goto(pathToFileURL(html).href+'#seed=2524&map=1&demo=1&layout=reference');
+  // 该套用例覆盖传说动皮的横屏骨骼，显式选装，避免依赖新玩家的默认皮肤。
+  await p.evaluate(()=>Court.setHeroSkin('xingyu'));
   await p.waitForFunction(()=>Court.heroSkin==='xingyu'&&LiveSkin.ready().rig);
   await tap('#startGame');await tap('#sheet [data-c=start]');
   await p.waitForFunction(()=>g.phase==='play'&&!CardArt.busy());await p.waitForTimeout(750);

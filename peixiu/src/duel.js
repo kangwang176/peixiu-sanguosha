@@ -237,6 +237,7 @@ const Duel=(()=>{
  function take(g,p,steal){
   let list=g.hand[1-p];if(!list.length)return null;
   let c=list.splice(Math.floor(rng(g)*list.length),1)[0];(steal?g.hand[p]:g.bin).push(c);
+  if(!steal)announce(g,1-p,c,'被弃');
   log(g,who(1-p)+(steal?'被取走了':'被弃掉了')+fmt(c)+'。');
   onLoseCard(g,1-p,c);
   return c
@@ -253,7 +254,7 @@ const Duel=(()=>{
   while(g.hp[1]<=0){
    const c=g.hand[1].find(c=>c.t==='桃'||c.t==='酒');
    if(!c){gameover(g,0);return false}
-   remove(g,1,c);log(g,'士兵使用'+fmt(c)+'自救。');heal(g,1,1);soldierUsed(g)
+   announce(g,1,c,'自救');remove(g,1,c);log(g,'士兵使用'+fmt(c)+'自救。');heal(g,1,1);soldierUsed(g)
   }
   return true
  }
@@ -318,7 +319,7 @@ const Duel=(()=>{
   log(g,'军争 160 张 · '+(demo?'教学选牌':'随机洗牌')+(soldierHp===4?'。双方各发四张，裴秀先行。':'。裴秀起手 4 张，士兵 '+soldierHp+' 点体力、起手 '+soldierHp+' 张。裴秀先行。'));start(g,true);return g
  }
  function clearTable(g){g.bin.push(...g.table.splice(0))}
- function gameover(g,w){clearTable(g);delete g.lossSkill;delete g.zangke;delete g.handanBin;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
+ function gameover(g,w){completed(g);clearTable(g);delete g.lossSkill;delete g.zangke;delete g.handanBin;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
  // 用牌与打出分开。响应中使用的牌有独立的结算点，不能覆盖外层锦囊的走图计划。
  function beginUse(g,c,walk){
   if(g.turn||!c.s)return null;
@@ -371,9 +372,10 @@ const Duel=(()=>{
   }
   clearTable(g);g.pending=null;g.phase=g.turn?'ai':'play';
   if(borrowed)soldierUsed(g);
-  if(g.begin)return advance(g);
+  if(g.begin){completed(g);return advance(g)}
   const m=g.move;g.move=null;
   if(finishUse(g,m))return;
+  completed(g);
   if(g.endStep&&!g.turn&&g.phase==='play')return endTurnFinish(g);
  }
  function unequip(g,p,k,dest=g.bin,silent=false){
@@ -387,11 +389,23 @@ const Duel=(()=>{
  function takeZone(g,p,steal,id){
   const q=1-p,dest=steal?g.hand[p]:g.bin,c=board(g,q).find(x=>x.id===id);
   if(!c)return take(g,p,steal);
+  if(!steal&&!(p&&!q&&has(g,'涪陵')&&c.kind!=='延时'))announce(g,q,c,'被弃');
   if(c.kind==='延时'){const list=g.judge[q];dest.push(...list.splice(list.indexOf(c),1));log(g,'移出判定区 · '+fmt(c)+'。')}
   else{
    if(!steal&&p&&!q&&has(g,'涪陵')){log(g,'涪陵 · 裴秀的装备牌不能被弃置。','good');return}
    unequip(g,q,c.kind,dest)
   }
+ }
+ // 只在执行指令时发送公开牌面。无懈按出牌顺序登记，不依赖处理区逆序弹出和弃牌堆的去向。
+ const displays=new WeakMap();
+ function announce(g,p,c,role='响应',lead=false){
+  displays.get(g)?.actions?.push({lead,card:{...c,p,tag:who(p)+'·'+role}})
+ }
+ function asSkill(g,t,lead=true,p=0){announce(g,p,{t,asSkill:true},'视为',lead)}
+ function completed(g){displays.get(g)?.actions?.push({end:true})}
+ function reveal(g,p,t,card,result,good){
+  const presentation=displays.get(g);
+  presentation?.events?.push({p,t,card:{...card},result,good,at:presentation.actions?.length})
  }
  function flip(g,t){
   const c=top(g);if(!c)return;
@@ -403,6 +417,7 @@ const Duel=(()=>{
  function advance(g){
   const p=g.turn,b=g.begin,c=b.left>0?g.judge[p].pop():null;
   if(c){
+   announce(g,p,c,'待判',true);
    b.left--;
    g.table.push(c);
    return trick(g,{p:1-p,t:c.t,judging:true})
@@ -426,15 +441,27 @@ const Duel=(()=>{
  function judge(g,x,voided){
   const p=g.turn,t=x.t,c=voided?null:flip(g,t);
   if(t==='闪电'){
-   if(c&&c.s==='R'&&c.r>=2&&c.r<=9)return hurt(g,p,3,nature(t),false,false,null);
+   if(c&&c.s==='R'&&c.r>=2&&c.r<=9){
+    reveal(g,p,t,c,'闪电命中',false);
+    return hurt(g,p,3,nature(t),false,false,null)
+   }
    const dest=(g.judge[1-p].some(c=>c.t==='闪电')||(p===1&&has(g,'益州')))?p:1-p;
    // 传给对方的新牌后放先判。若双闪电或益州不能转移，留在本方但排到待判牌之后。
    const bolt=g.table.pop();
+   if(c)reveal(g,p,t,c,dest===p?'未命中 · 留置':'未命中 · 移至'+who(dest),true);
    if(dest===p)g.judge[p].unshift(bolt);else g.judge[dest].push(bolt);
    log(g,dest===p?'闪电本次留置。':'闪电移至'+who(dest)+'的判定区。')
   }
-  if(c&&t==='乐不思蜀'&&c.s!=='L')g.begin.skipPlay=true;
-  if(c&&t==='兵粮寸断'&&c.s!=='D')g.begin.skipDraw=true;
+  if(c&&t==='乐不思蜀'){
+   const pass=c.s==='L';
+   if(!pass)g.begin.skipPlay=true;
+   reveal(g,p,t,c,pass?'正常出牌':'跳过出牌阶段',pass)
+  }
+  if(c&&t==='兵粮寸断'){
+   const pass=c.s==='D';
+   if(!pass)g.begin.skipDraw=true;
+   reveal(g,p,t,c,pass?'正常摸牌':'跳过摸牌阶段',pass)
+  }
   finishAction(g)
  }
  function hurt(g,p,n,element='',ignore=false,spread=false,src=null){
@@ -552,6 +579,7 @@ const Duel=(()=>{
   return ''
  }
  function skillSlash(g){
+  asSkill(g,'杀');
   const power=g.drunk?2:1;g.drunk=false;
   return strike(g,0,'杀',{virtual:true,t:'杀'},power)
  }
@@ -597,15 +625,20 @@ const Duel=(()=>{
   const need=t==='南蛮入侵'?'杀':'闪',element=nature(t);
   const x={p,t,need,n:power,element,ignore,loss:(!p&&sha&&has(g,'宁州'))};
   if(noCancel)return hit(g,x);
-  if(need==='闪'&&a==='八卦阵'&&['L','U'].includes(flip(g,'八卦阵')?.s)){
-   if(!p&&sha)soldierUsed(g);
-   return missed(g,x)
+  if(need==='闪'&&a==='八卦阵'){
+   const card=flip(g,'八卦阵'),red=['L','U'].includes(card?.s);
+   if(card)reveal(g,q,a,card,red?'视为打出闪':'仍需出闪',red);
+   if(red){
+    asSkill(g,'闪',false,q);
+    if(!p&&sha)soldierUsed(g);
+    return missed(g,x)
+   }
   }
   if(p){g.pending=x;g.phase='answer';return}
   if(need==='杀')return soldierSha(g,t)?missed(g,x):hit(g,x);
   const dodge=g.hand[1].find(y=>match(y,need));
   if(!dodge)return hit(g,x);
-  remove(g,1,dodge);log(g,'士兵'+(sha?'使用':'打出')+' '+fmt(dodge)+'。','foe');
+  announce(g,1,dodge);remove(g,1,dodge);log(g,'士兵'+(sha?'使用':'打出')+' '+fmt(dodge)+'。','foe');
   if(sha)soldierUsed(g);
   missed(g,x)
  }
@@ -623,6 +656,7 @@ const Duel=(()=>{
       const eq=Object.values(g.equip[1]).find(c=>c!==g.equip[1].武器);
       if(!eq)break;unequip(g,1,eq.kind);dropped.push(eq)
      }
+     for(const c of dropped)announce(g,1,c,'弃置');
      log(g,'士兵弃置 '+dropped.map(fmt).join('、')+'，贯石斧强制命中！','foe');
      return hit(g,x)
     }
@@ -653,6 +687,7 @@ const Duel=(()=>{
  }
  // 无懈链中的牌先留在处理区，不能被中途洗回或选作五谷明牌。
  function counter(g,x,p,c,walk=false){
+  announce(g,p,c,'无懈');
   remove(g,p,c,g.table);
   (x.counters??=[]).push({p,move:p?null:beginUse(g,c,walk)});
   const what=x.negated?'无懈可击':x.t;
@@ -738,7 +773,7 @@ const Duel=(()=>{
    if(!g.hand[tgt].length){log(g,'目标已无手牌，火攻结束。');return finishAction(g)}
    if(tgt===0){g.phase='show';g.pending={...x,target:0};return}
    const card=g.hand[1][Math.floor(rng(g)*g.hand[1].length)];
-   log(g,'士兵展示 '+fmt(card)+'。');
+   announce(g,1,card,'展示');log(g,'士兵展示 '+fmt(card)+'。');
    if(g.hand[0].some(c=>c.s===card.s)){g.phase='fire';g.pending={...x,target:1,s:card.s,shown:fmt(card)};return}
    log(g,'没有同花色手牌，火攻结束。')
   }
@@ -769,6 +804,7 @@ const Duel=(()=>{
    g.aiPlays++
   }
   g.top={...c,p,t};
+  announce(g,p,g.top,gear(t)?'装备':'出牌',true);
   if(!c.virtual){
    if(g.equip[p][c.kind]===c)unequip(g,p,c.kind,g.table);
    else remove(g,p,c,g.table);
@@ -1001,7 +1037,9 @@ const Duel=(()=>{
    }else if(k==='鄄城'){
     for(let step=0;step<16;step++){
      const c=top(g);if(!c)break;
-     if('DR'.includes(c.s)){g.hand[0].push(c);log(g,'鄄城 · 判定 '+fmt(c)+'（黑色），收入手牌！','good')}
+     const black='DR'.includes(c.s);
+     reveal(g,0,k,c,black?'收入手牌':'判定结束',black);
+     if(black){g.hand[0].push(c);log(g,'鄄城 · 判定 '+fmt(c)+'（黑色），收入手牌！','good')}
      else{g.bin.push(c);log(g,'鄄城 · 判定 '+fmt(c)+'（红色），判定结束。');break}
     }
    }
@@ -1199,7 +1237,7 @@ const Duel=(()=>{
      g.slash++;
      return skillSlash(g)
     }
-    return trick(g,{p:0,t:'过河拆桥'})
+    asSkill(g,'过河拆桥');return trick(g,{p:0,t:'过河拆桥'})
    }
    return
   }
@@ -1281,6 +1319,7 @@ const Duel=(()=>{
     return play(g,0,cards[0],opts.walk==='ask'?'ask':opts.walk!==false,true)
    }
    if(k==='广陵'){
+    asSkill(g,'五谷丰登');
     for(const c of cards)dropOwnCard(g,c,g.table);
     log(g,'广陵 · 回合结束将 '+cards.map(fmt).join('、')+' 当【五谷丰登】使用！','gold');
     for(let i=0;i<2;i++){const card=top(g);if(card)g.table.push(card)}
@@ -1329,7 +1368,7 @@ const Duel=(()=>{
   if(x.mode==='confirm'&&cmd==='confirm'){
    g.buff.used=true;g.pending=null;g.phase='play';g.follow=false;
    log(g,'回合结束 · 发动「'+k+'」。','gold');
-   if(k==='并州')return trick(g,{p:0,t:'决斗'});
+   if(k==='并州'){asSkill(g,'决斗');return trick(g,{p:0,t:'决斗'})}
    if(k==='范阳')return hurt(g,1,1,'',false,false,0);
    if(k==='司州'){take(g,0,true);return endTurnFinish(g)}
    if(k==='冯翊'){heal(g,0,1);return endTurnFinish(g)}
@@ -1398,7 +1437,11 @@ const Duel=(()=>{
  }
  function soldierSha(g,t){
   const c=g.hand[1].find(x=>isSha(x.t));
-  if(!c)return canCombine(g,1)?combine(g,1,soldierPair(g)):null;
+  if(!c){
+   if(!canCombine(g,1))return null;
+   const pair=combine(g,1,soldierPair(g));announce(g,1,pair);return pair
+  }
+  announce(g,1,c);
   remove(g,1,c,t==='借刀杀人'?g.table:g.bin);
   log(g,t+' · 士兵'+(t==='借刀杀人'?'使用':'打出')+fmt(c)+'。','foe');
   return c
@@ -1406,11 +1449,17 @@ const Duel=(()=>{
  function paired(g,cards){
   const from=g.pairFrom;delete g.pairFrom;
   const c=combine(g,0,cards);
+  if(from==='answer'||from==='borrow')announce(g,0,c);
   if(from==='answer')return g.pending.t==='决斗'?duel(g):missed(g,g.pending);
   if(from==='borrow')return strike(g,0,'杀',c);
   g.played++;return play(g,0,c)
  }
- function act(g,cmd,ids=[],opts={}){
+ function act(g,cmd,ids=[],opts={},events,actions){
+  if(!events&&!actions)return dispatch(g,cmd,ids,opts);
+  displays.set(g,{events,actions});
+  try{return dispatch(g,cmd,ids,opts)}finally{displays.delete(g)}
+ }
+ function dispatch(g,cmd,ids,opts){
   if(g.phase==='end'||!Array.isArray(ids)||!opts)return;
   // 采风、贯石斧、牂牁与允许选装备的地图技能可把己方装备作为成本，判定区和对手区域始终不可选。
   const allowEq=g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&!!g.pending.allowEquip);
@@ -1481,6 +1530,7 @@ const Duel=(()=>{
      return afterDamage(g)
     }
     if(x.resume?.kind==='missed')return missed(g,x.resume.x);
+    completed(g);
     if(g.endStep&&!g.turn&&g.phase==='play')return endTurnFinish(g);
    }return
   }
@@ -1538,7 +1588,7 @@ const Duel=(()=>{
    if(cmd==='choose'){
     const eq=Object.values(g.equip[1]).find(e=>e.id===opts.index);
     if(opts.index===-1&&g.hand[1].length)take(g,0,false);
-    else if(eq)unequip(g,1,eq.kind);
+    else if(eq){announce(g,1,eq,'被弃');unequip(g,1,eq.kind)}
     else return;
     x.left--;x.picked++;
     if(x.left>0&&(g.hand[1].length||Object.keys(g.equip[1]).length))return;
@@ -1563,7 +1613,7 @@ const Duel=(()=>{
     const k=opts.index===0?'防御马':opts.index===1?'进攻马':'';
     if(!k||!g.equip[1][k])return;
     log(g,'麒麟弓 · 弃置士兵坐骑 '+fmt(g.equip[1][k])+'！','good');
-    unequip(g,1,k);return hit(g,x,true)
+    announce(g,1,g.equip[1][k],'被弃');unequip(g,1,k);return hit(g,x,true)
    }return
   }
   if(g.phase==='zangke'){
@@ -1571,6 +1621,7 @@ const Duel=(()=>{
    if(x.step==='own'){
     if(cmd==='pass'){log(g,'牂牁 · 选择不发动。');return afterDamage(g)}
     if(cmd==='confirm'&&cards.length===1){
+     announce(g,0,cards[0],'弃置');
      dropOwnCard(g,cards[0]);log(g,'牂牁 · 裴秀弃置 '+fmt(cards[0])+'。');
      if(Object.keys(g.equip[1]).length){g.pending={t:'牂牁',step:'foe'};return}
      if(g.hand[1].length)take(g,0,false);
@@ -1580,7 +1631,7 @@ const Duel=(()=>{
    if(x.step==='foe'&&cmd==='choose'){
     const eq=Object.values(g.equip[1]).find(e=>e.id===opts.index);
     if(opts.index===-1&&g.hand[1].length)take(g,0,false);
-    else if(eq)unequip(g,1,eq.kind);
+    else if(eq){announce(g,1,eq,'被弃');unequip(g,1,eq.kind)}
     else return;
     return afterDamage(g)
    }return
@@ -1610,6 +1661,7 @@ const Duel=(()=>{
     const hadLion=cards.some(x=>x===g.equip[0].防具&&x.t==='白银狮子');
     const lostSpade29=cards.some(x=>x.s==='R'&&x.r>=2&&x.r<=9);
     for(const x of cards)dropOwnCard(g,x,g.bin,true);
+    for(const c of cards)announce(g,0,c,'弃置');
     log(g,'贯石斧 · 裴秀弃置 '+cards.map(fmt).join('、')+'，强制命中！','gold');
     if(hadLion)heal(g,0,1);
     if(hadHand&&g.hand[0].length===0&&has(g,'平原')&&!g.usedTurn?.平原){
@@ -1634,17 +1686,18 @@ const Duel=(()=>{
    }
    if(cmd!=='confirm'||cards.length!==1||reason(g,c))return;
    if(g.phase==='show'){
-    log(g,'裴秀展示 '+fmt(c)+'。');
+    announce(g,0,c,'展示');log(g,'裴秀展示 '+fmt(c)+'。');
     if(x.p===0){
      g.phase='fire';g.pending={...x,target:0,s:c.s,shown:fmt(c)};return
     }
     const cost=g.hand[1].find(y=>y.s===c.s);
     if(!cost)return finishAction(g);
-    remove(g,1,cost);log(g,'士兵弃掉 '+fmt(cost)+'。');return hurt(g,0,1,nature(x.t),false,false,1)
+    announce(g,1,cost,'弃置');remove(g,1,cost);log(g,'士兵弃掉 '+fmt(cost)+'。');return hurt(g,0,1,nature(x.t),false,false,1)
    }
    if(g.phase==='counter'){
     counter(g,x,0,c,opts.walk===true);return trick(g,x)
    }
+   announce(g,0,c,g.phase==='borrow'?'响应':'弃置');
    remove(g,0,c,g.phase==='borrow'?g.table:g.bin);
    log(g,'裴秀'+(g.phase==='fire'?'弃置':'使用')+' '+fmt(c)+'。','good');
    if(g.phase==='fire')return hurt(g,x.target??1,1,nature(x.t),false,false,0);
@@ -1653,6 +1706,7 @@ const Duel=(()=>{
   if(g.phase==='answer'||g.phase==='rescue'){
    if(cmd==='pass')return g.phase==='rescue'?gameover(g,1):hit(g,g.pending);
    if(cmd!=='confirm'||cards.length!==1||reason(g,c))return;
+   announce(g,0,c,g.phase==='rescue'?'自救':'响应');
    const use=g.phase==='rescue'||c.t==='闪'&&isSha(g.pending?.t);
    const move=use?beginUse(g,c,opts.walk==='ask'?'ask':opts.walk===true):null;
    remove(g,0,c);log(g,'裴秀'+(use?'使用':'打出')+' '+fmt(c)+'。','good');

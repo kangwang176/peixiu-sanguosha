@@ -100,8 +100,18 @@ async function run(browser){
   console.log('PASS 双击一次出牌、桌面与图鉴只读预览、丈八虚拟牌不重字');
 
   await deal(2524,true);
-  await page.evaluate(()=>{g.buff={name:'广陵',key:'广陵',used:false};render()});
-  await cmd('buff').click();await cmd('active').click();await phase('harvest');
+  // 广陵改为获得时发动。仅指定候选城技，弃牌、选技与两张转化牌均走真实界面。
+  await page.evaluate(()=>{g.pool=[{name:'广陵',key:'广陵'}];render()});
+  await cmd('end').click();await phase('discard');
+  await cmd('auto').click();await cmd('confirm').click();await phase('choice');
+  await page.locator('#sheet [data-c=choose]').filter({hasText:'广陵'}).click();
+  await phase('skillpick');
+  const costs=await page.evaluate(()=>g.hand[0].filter(c=>c.t!=='无懈可击').slice(0,2).map(c=>c.id));
+  assert.equal(costs.length,2);
+  for(const id of costs)await card(id).click();
+  await cmd('confirm').click();await phase('harvest');
+  assert.equal(await page.evaluate(()=>D.harvestBase(g)),2);
+  assert.deepEqual(await page.evaluate(()=>g.table.slice(0,2).map(c=>c.id)),costs);
   const reveal=await page.evaluate(()=>g.table.slice(2).map(c=>D.fmt(c)));
   assert.equal(reveal.length,2);
   assert.deepEqual(await page.locator('#sheet [data-c=choose] b').allTextContents(),reveal);

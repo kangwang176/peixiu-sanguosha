@@ -14,7 +14,7 @@ async function run(){
   await p.goto(pathToFileURL(file).href+'#map=1&seed=2524&demo=1&layout=reference');
   // 正式版默认原皮，双限定内测版默认一笔定川。两版均实际切换一次再检查原皮。
   const skin=()=>p.locator('html').getAttribute('data-hero-skin');
-  assert.equal(await skin(),await p.evaluate(()=>typeof Dingchuan!=='undefined')?'dingchuan':'default');
+  assert.equal(await skin(),await p.evaluate(()=>document.documentElement.dataset.channel==='beta')?'dingchuan':'default');
   await p.locator('#welcome .stamp-gate').click();
   await p.locator('#sheet [data-hero-skin=xingyu]').click();
   assert.equal(await skin(),'xingyu');

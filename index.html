@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>裴秀 · 十六州舆图 1v1 对局与《行舆开秘》动态皮肤</title>
+<title>裴秀行记 · 十六州 1v1 军争对局</title>
 <style>
 :root{
   --bg:#0b1116;--panel:#111a22;--panel-hi:#16222c;
@@ -63,6 +63,8 @@ h1{
   box-shadow:0 6px 18px rgba(215,168,78,.28);transition:filter .16s ease,transform .16s ease;
 }
 .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.practice{margin-top:14px;color:var(--muted);font-size:13px;line-height:1.7}
+.practice a{color:var(--gold);text-underline-offset:3px}
 .btn.alt{
   color:#e8f6ef;background:linear-gradient(180deg,#2c6e5b 0%,#1b473b 100%);
   border:1px solid rgba(118,214,178,.42);box-shadow:0 6px 18px rgba(27,71,59,.35);
@@ -91,20 +93,21 @@ footer a:hover{text-decoration:underline}
 <div class="wrap">
   <header>
     <div class="crest">三国杀 OL 风格 · 单文件离线可玩</div>
-    <h1>裴秀行记 · 十六州舆图与传说动态皮肤</h1>
-    <p class="sub">集成 1v1 军争模拟对局、十六州走图推演、《行舆开秘》传说动态皮肤（西晋十二州汉隶古印 + 镂空城楼 + 曲水干支），以及主视角士兵 OL 实战 UI。</p>
+    <h1>裴秀行记 · 十六州军争对局</h1>
+    <p class="sub">执笔走过十六州，与士兵演练军争对局。四款皮肤可在鉴赏阁切换，单文件离线可玩。</p>
   </header>
 
   <section class="grid">
     <article class="card">
       <div class="thumb">
         <span class="tag">在线试玩 · 单文件离线版</span>
-        <img src="docs/images/soldier-ol-ui.png" alt="裴秀行记 1v1 对局与士兵 OL UI">
+        <img src="docs/images/dual-limited/cycle-counter.png" alt="对局中的无懈连锁与走图预览">
       </div>
       <div class="body">
         <h2>裴秀行记 · 1v1 军争对局</h2>
-        <p>内置 160 张军争牌与两件山河图宝物，支持十六州走图、路线推演、电脑/手机横竖屏全屏适配、自由切换经典/传说皮肤及 OL 风格士兵 UI。</p>
-        <a class="btn" href="peixiu/peixiu-offline.html">进入对局（peixiu-offline.html）</a>
+        <p>临时结算区依次展示双方出牌与响应。判定可以暂停查看，切到「逐张看」可手动控制士兵的行动节奏。</p>
+        <a class="btn" href="peixiu/peixiu-offline.html">进入对局</a>
+        <div class="practice"><a id="practice" href="peixiu/peixiu-offline.html#map=4&amp;demo=0&amp;seed=1351&amp;layout=reference&amp;hp=4">豫州演练 · 无懈连锁与杀闪</a><br>保留默认设置，先出 ♠4 顺手，选「无懈·不走」，再出 ♠10 杀。询问尽览时选「不移动」。确认新局会替换当前进度。</div>
       </div>
     </article>
 
@@ -140,7 +143,7 @@ footer a:hover{text-decoration:underline}
   <footer>
     <a href="https://github.com/kangwang176/peixiu-sanguosha" target="_blank" rel="noopener">GitHub 仓库</a>
     ·
-    <a href="peixiu/peixiu-offline.html">离线对局主文件</a>
+    <a href="peixiu/peixiu-offline.html">离线对局主文件</a> · <a href="peixiu/peixiu-dingchuan-beta.html">独立内测版</a> · <a href="peixiu/peixiu-lite.html">旧版备份</a>
     ·
     <a href="peixiu/peixiu-xingyu-wide-live.html">动态皮肤预览页</a>
   </footer>

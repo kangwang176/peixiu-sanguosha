@@ -43,6 +43,7 @@ html.mob-land{--skills-w:112px}
 html.mob-land.mob-tight{--skills-w:clamp(88px,calc(var(--usable-w) - 480px),98px)}
 html.mob-land.mob-tight .desk .leftdock{width:clamp(88px,calc(var(--usable-w) - 488px),100px)}
 html.mob-land.mob-tight .desk{gap:3px;padding-inline:3px}
+html.mob-land.mob-tight #tray{--hand-min-step:26px}
 html.mob-land .desk #skills{width:var(--skills-w);justify-content:flex-start;gap:3px}
 html.mob-land #skills #handinfo{width:calc(100% - 30px);height:23px;padding:1px 4px;border-radius:3px}
 html.mob-land #skills .skillset{flex:1;grid-template-rows:1fr 1fr;min-height:0}
@@ -50,7 +51,7 @@ html.mob-land #mine .judge-side.me{right:auto;left:1px;top:auto;bottom:22px;gap:
 html.mob-land #theirs .judge-side.foe{gap:2px;top:calc(100% + 3px);flex-wrap:nowrap}
 html.mob-land .side .judge-side .jtok{padding:1px;gap:0}
 html.mob-land .side .judge-side :is(b,em){position:absolute;clip-path:inset(50%)}
-html.mob-land #theirs:has(.foestatus) .judge-side.foe{top:auto;bottom:19%;left:0}
+html.mob-land #theirs:has(.foestatus) .judge-side.foe{top:calc(100% + 20px)}
 html.mob-land #theirs .foestatus{bottom:-18px;font-size:10px}
 html.mob-land #skills .skillset button{height:100%;min-height:0;font-size:13px}
 html.mob-land #skills .skillset{gap:4px}
@@ -80,9 +81,8 @@ html.mob-land #supply .stack{gap:4px;padding:2px 6px}
  html.mob-land #supply .stack span{display:flex;flex-direction:row;align-items:center;gap:6px}
  html.mob-land #supply .stack b{font-size:11px;letter-spacing:0}
  html.mob-land #supply .stack{min-height:23px;padding-block:1px}
- html.mob-land #theirs .judge-side.foe{top:auto;bottom:16%;left:0}
- html.mob-land #theirs:has(.feq.filled) .judge-side.foe{bottom:21%;left:1px}
- html.mob-land #theirs .foestatus{bottom:1px}
+ html.mob-land #theirs .judge-side.foe .jtok{width:16px;height:16px}
+ html.mob-land #theirs:has(.foestatus)~.phaseribbon{display:none}
  html.mob-land #atlas .mapfooter{padding-top:28px}
  html.mob-land #atlas .maphead .study-button{font-size:10.5px}
  html.mob-land #atlas .maphead b{font-size:10px}

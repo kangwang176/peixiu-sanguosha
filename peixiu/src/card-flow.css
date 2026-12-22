@@ -51,3 +51,34 @@ html #mine.targeted .portrait,html #theirs.targeted .portrait{
 @media (prefers-reduced-motion:reduce){.flow-stage{display:none}}
 html.quiet-fx .flow-stage{display:none}
 
+
+/* 单一结算框，按阅读顺序排列，卡片比例与手牌一致。 */
+#cycleTray{
+ --ch:var(--height);--cw:calc(var(--ch)*var(--face-r));
+ position:absolute;translate:-50% -50%;z-index:34;
+ display:grid;grid-template-columns:repeat(var(--cols),var(--cw));gap:calc(var(--ch)*.048);
+ padding:calc(var(--ch)*.057 + 2px);width:max-content;box-sizing:border-box;pointer-events:none;
+ border:1px solid #cfad70;border-radius:6px;
+ background:linear-gradient(140deg,#213637ec,#102024ec 48%,#211910e8);
+ box-shadow:inset 0 0 0 2px #081114,inset 0 0 0 3px #b894565e,0 5px 14px #100c087d
+}
+#cycleTray::before{
+ content:attr(data-state);position:absolute;top:0;left:50%;translate:-50% -84%;
+ color:#ffe3a4;text-align:center;white-space:nowrap;font:700 clamp(11px,calc(var(--ch)*.11),15px)/1.5 var(--song);
+ letter-spacing:.12em;padding:0 .85em;background:#182221;border:1px solid #c79f5d;border-radius:12px;z-index:5
+}
+#cycleTray .flow-play{
+ inset:auto;
+ position:relative;translate:none;--ch:var(--height);--cw:calc(var(--ch)*var(--face-r));
+ width:var(--cw);height:var(--ch)
+}
+#cycleTray .flow-play .card{
+ width:100%;height:100%;--ch:var(--height);--cw:calc(var(--ch)*var(--face-r));margin:0;animation:none
+}
+#cycleTray .flow-tag{background:linear-gradient(90deg,#1c3b50bf,#162f46fa 45%,#1c3b50bf);color:#d1efff}
+#cycleTray [data-player="1"] .flow-tag{background:linear-gradient(90deg,#7b3029bf,#5a2119fa 45%,#7b3029bf);color:#ffebc7}
+#cycleTray[data-small="1"] .flow-tag{font-size:0}
+#cycleTray[data-small="1"] .flow-tag::before{content:attr(data-short);font-size:clamp(8px,calc(var(--ch)*.155),11px)}
+#sheet #cycleTray,#judgment #cycleTray{position:relative;inset:auto;translate:none;z-index:1;margin:0 auto 8px}
+#sheet #cycleTray::before,#judgment #cycleTray::before{display:none}
+#judgment #cycleTray{margin:0 auto 5px}

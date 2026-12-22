@@ -7,7 +7,7 @@
 .soldier-config output.invalid{color:#ffab91}
 .soldier-config [aria-invalid=true]{border-color:#fe744b}
 .side .portrait .hp.many:not(.counted) .life{flex:1 1 0;max-width:92%;width:auto;min-height:0;max-height:20%;aspect-ratio:1}
-/* 数字体力与装备共用下沿位置，思考条出现时一起上移。 */
+/* 数字体力为右侧留出固定宽度。 */
 :is(#mine,#theirs) .portrait{
  --life-chip:clamp(16px,calc(var(--hero-h)*.13),27px);
  --life-inset:1px;
@@ -34,7 +34,7 @@
  font-size:.9em;line-height:.8;transform:skewX(-20deg) scaleX(1.2);
 }
 #theirs .portrait:has(.hp.counted) .foe-equips{
- right:calc(var(--life-chip) + 3px);bottom:calc(var(--life-inset) + 1px);
+ right:calc(var(--life-chip) + 3px);
 }
 html:is(.mob-port,.mob-land) #mine .portrait .hp.counted{bottom:clamp(20px,calc(var(--hero-h)*.18),28px)}
 @media(max-width:540px),(max-height:510px){

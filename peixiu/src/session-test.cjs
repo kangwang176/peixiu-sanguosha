@@ -8,7 +8,7 @@ const options=args.filter(x=>x!=='compact'&&x!=='reference');
 assert.ok(options.length<=1&&args.length===options.length+Number(compact),'参数应为 [局数] [compact|reference]');
 const maps=['terrain.js','compact.js'];
 if(reference||fs.existsSync(path.join(__dirname,'reference.js')))maps.push('reference.js');
-const files=[...maps,'junzheng.js','duel.js','card-art.js','session.js','ui.js','screen.js','controls.js'];
+const files=[...maps,'skin-catalog.js','junzheng.js','duel.js','card-art.js','session.js','ui.js','screen.js','controls.js'];
 const store=new Map(),noop=()=>{};
 const node=()=>({dataset:{},style:{setProperty:noop},classList:{toggle:noop},
  addEventListener:noop,setAttribute:noop,querySelector:()=>null,showModal:noop,close:noop});
@@ -116,7 +116,7 @@ for(const cmd of ['pass','confirm']){
  assert.equal(u.table.length,0);assert.ok(validSave(u));
  assert.equal(u.steps,cmd==='pass'?0:1)
 }
-const storageKey='peixiu-table-fk160-v4';
+const storageKey='dc-beta-peixiu-table-fk160-v4';
 store.set(storageKey+'-previous',raw118);
 assert.deepEqual(clone(load('{broken',true).g),old118);
 assert.equal(store.get(storageKey+'-unreadable'),'{broken');

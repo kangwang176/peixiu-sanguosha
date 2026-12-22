@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-channel="beta">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>裴秀行记</title>
+<title>裴秀行记 · 双限定内测版</title>
 <link rel="icon" type="image/png" href="/*ICON*/"><link rel="apple-touch-icon" href="/*ICON*/">
 <style id="game-style">/*STYLE*/</style></head>
 <body>
@@ -29,7 +29,7 @@
  </div>
  <div class="welcome-art" role="img" aria-label="裴秀立绘"></div>
  <div class="welcome-copy">
-  <div class="welcome-kicker"><i></i>十六州 · 山河图<i></i></div>
+  <div class="welcome-kicker"><i></i><button type="button" class="dc-preview" data-c="heroskin" aria-haspopup="dialog" title="进入鉴赏阁观看四段动作">一笔定川 · 内测  〉</button><i></i></div>
   <h1 id="welcomeTitle">裴秀行记<small>演武</small></h1>
   <blockquote>绘湖海于一苇，览山河于一叶<br>堪舆之经纬，国家之方圆</blockquote>
   <div class="welcome-bio"><h2>裴秀小传</h2><p>裴秀，字季彦，河东闻喜人。历仕曹魏、西晋，官至司空。他考订古今地名，编成《禹贡地域图》十八篇，提出“制图六体”，以比例、方位和道里等为绘图准则。</p></div>
@@ -69,7 +69,7 @@
  <div class="tabletools">
   <button data-c="maps" class="album oltool" title="查看十六州图录与路线"><i>图</i><span>十六州</span></button>
   <button data-c="fold" id="fold" class="oltool" title="收起或展开地图">收起地图</button>
-  <button data-c="aispeed" id="speedbtn" class="oltool" aria-pressed="false" title="切换士兵出牌速度（常规 / 疾速）">常规速</button>
+  <button data-c="aispeed" id="speedbtn" class="oltool" title="切换士兵出牌速度（常规 / 疾速 / 逐张看）">常规速</button>
   <button data-c="undo" id="undobtn" class="oltool" disabled title="撤回上一步操作（快捷键 Z）">撤回</button>
  </div>
  <div id="journey" aria-hidden="true"></div>
@@ -102,5 +102,5 @@
 <dialog id="sheet" aria-labelledby="popupTitle"></dialog><div id="toast" role="status"></div><div id="citytip" aria-hidden="true"></div><div id="cardtip" aria-hidden="true"></div>
 <div id="live" aria-live="polite" class="sr"></div>
 <noscript>请用支持 JavaScript 的浏览器打开本地文件。</noscript>
-<script id="builtin-art" type="application/json">{}</script><script>/*CORE*/</script>
+<script id="builtin-art" type="application/json">{}</script>/*SKIN_MEDIA*/<script>/*CORE*/</script>
 </body></html>

@@ -602,10 +602,10 @@ html:not(.mob-port,.mob-land) #mine .portrait .ribbon{
  gap:0;padding:0 11% 0 1%;
  filter:drop-shadow(0 2px 5px rgba(0,0,0,.72));
 }
-html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
-html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon strong{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon strong{
  text-shadow:
   -1px -1px 0 #1b0633,1px -1px 0 #1b0633,
   -1px 1px 0 #1b0633,1px 1px 0 #1b0633,
@@ -734,7 +734,7 @@ html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
  gap:0;padding:0;
 }
-html[data-hero-skin="xingyu"]:not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
+html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/auto 100% no-repeat!important;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon i{
@@ -885,18 +885,18 @@ html:is(.mob-port,.mob-land) #theirs .portrait .badge{top:var(--foe-name-end)}
  width:88%;height:auto;aspect-ratio:1;max-height:23%;
 }
 
-/* 实盘同款：底部横向白金装备条（对标潘淑 [⚔ 四 方天画戟 Q♦]，仅显示已装项，贴底向上紧致叠放） */
+/* 固定四行。武器、防具、+1 马、−1 马，宝物与 −1 马共享末行。 */
 #theirs .foe-equips{
  left:3px;
  right:calc(clamp(16px,calc(var(--hero-h)*.126),26px) + 4px);
- bottom:3px;height:auto;max-height:54%;z-index:6;
- display:flex;flex-direction:column;justify-content:flex-end;gap:2.5px;
+ bottom:8px;height:min(39%,92px);z-index:6;
+ display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:2px;
+ container-type:inline-size;
 }
-#theirs .feq:not(.filled){display:none}
+#theirs .feq:not(.filled){visibility:hidden}
 #theirs .feq.filled{
  display:flex;align-items:center;gap:3px;
- min-height:clamp(14px,calc(var(--hero-h)*.095),21px);
- padding:1px 4px 1px 2px;
+ min-width:0;padding:0 4px 0 2px;
  border-radius:2.5px;
  background:linear-gradient(180deg,rgba(255,252,240,.96) 0%,rgba(240,231,206,.94) 56%,rgba(214,196,156,.94) 100%);
  border:1.2px solid #24190e;
@@ -906,8 +906,7 @@ html:is(.mob-port,.mob-land) #theirs .portrait .badge{top:var(--foe-name-end)}
 }
 #theirs .feq.filled i{
  flex:none;display:grid;place-items:center;
- width:clamp(12px,calc(var(--hero-h)*.078),17px);
- height:clamp(12px,calc(var(--hero-h)*.078),17px);
+ height:90%;aspect-ratio:1;width:auto;
  border-radius:2px;border:0;
  background:linear-gradient(180deg,#2c2319,#15100b);
  color:#f7e8be;
@@ -928,8 +927,8 @@ html:is(.mob-port,.mob-land) #theirs .portrait .badge{top:var(--foe-name-end)}
  color:#1a1510;letter-spacing:-.02em;
 }
 #theirs .feq.filled em .red{color:#cc1a12}
-#theirs .feqpair{display:flex;gap:2px;width:100%}
-#theirs .feqpair .feq.filled{flex:1;min-width:0;padding:1px 3px;gap:2px}
+#theirs .feqpair{grid-template-columns:10fr 11fr}
+#theirs .feqpair .feq.filled{padding:0 1px;gap:1px}
 #theirs .feqpair .feq.filled i{display:none}
 
 /* 实盘同款：外侧左上发光圆形判定徽章（乐 / 兵 / 电 / 连，对标许劭左上角） */
@@ -997,8 +996,7 @@ html:not(.mob-port,.mob-land) .judge-side.foe{
  to{transform:scale(1.04);filter:brightness(1.12)}
 }
 
-/* 实盘同款：底部「正在思考 出牌」黑底金字条 + 绯红动态进度条（紧贴底框下沿，思考时自动轻抬装备条避免遮挡） */
-#theirs:has(.foestatus) .foe-equips{bottom:10px}
+/* 思考条与装备栏独立，思考时装备不跳位。 */
 #theirs .foestatus{
  position:absolute;left:-3px;right:-3px;bottom:-16px;z-index:9;
  display:flex;flex-direction:column;align-items:center;gap:2px;
@@ -1038,15 +1036,55 @@ html:not(.mob-port,.mob-land) .judge-side.foe{
  pointer-events:none;
 }
 html:is(.mob-port,.mob-land) #theirs .foe-seat-no{display:none}
-html:is(.mob-port,.mob-land) #theirs:has(.foestatus) .foe-equips{bottom:8px}
-html:is(.mob-port,.mob-land) #theirs .foestatus{bottom:-11px;padding:1px 3px 1.5px}
+html:is(.mob-port,.mob-land) #theirs .foestatus{bottom:-18px;padding:1px 3px 1.5px}
 html:is(.mob-port,.mob-land) #theirs .foestatus .foe-prog{height:3.5px}
+html.mob-port #theirs .foestatus{bottom:-13px;padding:0 2px;gap:1px}
+html.mob-port #theirs .foestatus span{line-height:1}
+#theirs[data-pace="step"] .foestatus .foe-prog{visibility:hidden}
+#theirs[data-pace="fast"] .foestatus .foe-prog b{animation-duration:1.2s}
 html:is(.mob-port,.mob-land) #theirs .portrait .hp:not(.counted){width:14px;padding:3px 1.5px 3px;gap:1.5px}
-html:is(.mob-port,.mob-land) #theirs .foe-equips{left:2px;right:16px;bottom:2px;gap:1.5px}
-html:is(.mob-port,.mob-land) #theirs .feq.filled{min-height:13px;padding:0.5px 2.5px 0.5px 1.5px;gap:1.5px;font-size:8.2px}
-html:is(.mob-port,.mob-land) #theirs .feq.filled i{width:10px;height:10px}
-html:is(.mob-port,.mob-land) #theirs .feq-rng{font-size:7.8px;padding:0}
+html:is(.mob-port,.mob-land) #theirs .portrait{--equip-h:max(43px,39%);container:foe / inline-size}
+html:is(.mob-port,.mob-land) #theirs .foe-equips{left:2px;right:16px;bottom:2px;height:var(--equip-h);gap:1px}
+html:is(.mob-port,.mob-land) #theirs .feq.filled{padding:0 1.5px;gap:1px}
+html:is(.mob-port,.mob-land) #theirs .feq.filled b{font-size:8.2px}
+html:is(.mob-port,.mob-land) #theirs .feq-rng{font-size:7.8px;padding:0 1px 0 0}
 html:is(.mob-port,.mob-land) #theirs .feq.filled em{font-size:7.8px;padding-left:1px}
+/* 紧凑屏优先保留名称、花色和点数。 */
+@container (max-width:76px){
+ #theirs .feq.filled i{display:none}
+}
+@container (max-width:116px){
+ #theirs .feqpair{grid-template-columns:2fr 3fr}
+ #theirs .feqpair .feq-rng{display:none}
+}
+@container (max-width:84px){
+ #theirs .feqpair{grid-template-columns:36fr 64fr;gap:1px}
+ #theirs .feqpair .feq.filled{padding:0}
+ #theirs .feqpair .feq.filled em{display:none}
+ html:is(.mob-port,.mob-land) #theirs .feqpair .feq.filled b{font-size:min(8px,13cqw);text-align:center}
+}
+@container (max-width:62px){
+ #theirs .feq-rng{display:none}
+ html:is(.mob-port,.mob-land) #theirs .feq.filled b{font-size:min(8px,15.5cqw);letter-spacing:-.05em}
+ html:is(.mob-port,.mob-land) #theirs .feq.filled em{padding:0}
+}
+@container foe (max-width:90px){
+ #theirs .portrait:has(.feq.filled) .badge{
+  left:calc(var(--hero-panel) + 2px);top:auto;bottom:calc(var(--equip-h) + 4px);
+  min-width:0;padding:1px 6px 1px 2px;font-size:9px;
+ }
+ #theirs .portrait:has(.feq.filled) .ribbon{
+  max-height:calc(100% - var(--equip-h) - 4px);gap:1px;padding-bottom:1px;
+ }
+ #theirs .portrait:has(.feq.filled) .ribbon strong{font-size:clamp(8px,calc(var(--hero-h)*.1),11px)}
+}
+@container foe (max-width:69px){
+ #theirs .portrait:has(.feq.filled) .badge{left:var(--hero-panel);font-size:8px;padding-inline:1px 4px}
+ #theirs .portrait:has(.feq.filled) .ribbon i{width:14px;height:14px}
+ #theirs .portrait:has(.feq.filled) .ribbon strong{font-size:8px}
+}
+/* 宝物的四个字比进攻马多两个字，给它更长的栏位。 */
+.desk #handstat .slotpair{grid-template-columns:minmax(0,43fr) minmax(0,57fr)}
 html:is(.mob-port,.mob-land) .jtok.foe-orb{padding:0;width:22px;height:22px}
 html:is(.mob-port,.mob-land) .jtok.foe-orb i{width:100%;height:100%;font-size:10.5px;border-width:1.4px}
 html:is(.mob-port,.mob-land) .jtok.foe-orb em{right:-3px;bottom:-3px;font-size:8px;padding:0.5px 3px}

@@ -69,7 +69,7 @@ const CardArt=(()=>{
   // 一次事务写入一整个版本。空记录特意保留，使重置优先于导出版自带的图片。
   function cache(save=false){
     return new Promise((resolve,reject)=>{
-      const open=indexedDB.open('river-atlas-card-art-v1',1);
+      const open=indexedDB.open('dc-beta-river-atlas-card-art-v1',1);
       let blocked=false;
       open.onupgradeneeded=()=>open.result.createObjectStore('editions');
       open.onerror=()=>reject(open.error);

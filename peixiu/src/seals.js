@@ -1,7 +1,7 @@
 // 只记录十六州参考图在实战走完一步后新领取的城市。每州一个十六进制数，四位对应 reference.cities。
 // 旧练习图的城市、顺序和数量可能不同。足迹不通过旧档、地名或战报推算。
 const SealBook=(()=>{
- const key='peixiu-atlas-seals-v1';
+ const key='dc-beta-peixiu-atlas-seals-v1';
  const maps=Terrain.reference,order=Terrain.provinceOrder;
  const titles=[[0,'初涉山河'],[4,'执笔问津'],[16,'登临四方'],[32,'纵览九州'],[48,'经纬山河'],[64,'制图宗师']];
  const count=n=>(n&1)+(n>>1&1)+(n>>2&1)+(n>>3&1);
