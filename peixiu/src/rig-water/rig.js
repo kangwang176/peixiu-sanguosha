@@ -3,7 +3,7 @@
 // The visible spine runs continuously from the bottom curl to the jaw joint.
 // Its last bone carries the skull, crest, hanging lower jaw and eye reflections.
 // The bend behind the hand separates the front water from the far coil.
-// Advect two islands with the supporting waves and keep the near wake below
+// Advect the near wake with the supporting waves and keep it below
 // the arm. Phase always advances; phases meet exactly at the four handoffs.
 const Foam = (assets,tile)=>{
  const frames=[assets['tide-0.webp'],assets['tide-1.webp']]
@@ -31,11 +31,8 @@ const Foam = (assets,tile)=>{
      sample(base,a*(1-u)/(1-a*u))
      sample(base+1,a*u)
    }
-   if(pass===0){
-     const appear=fade(69,82,f)*shown
-     strip(380,0,132,154,126+7*sin(phase-3.64)-22*gust+18*power,12+6*cos(phase-3.64)-gust*12,130,164,.93*appear)
-   }else if(pass===2){
-     // The entry camera pulls the bank down, then back up at the flash.
+   if(pass===2){
+      // The entry camera pulls the bank down, then back up at the flash.
      const track=[[0,256],[14,108],[24,46],[29,71],[38,95],[45,18],[53,44],[66,80],[69,62]]
      let rise=0
      if(early){
@@ -58,7 +55,7 @@ const Foam = (assets,tile)=>{
          c.fillStyle='#d0e9f4';c.fillRect(x-.5*r,y-.5*r,r,r)
        }
      }
-   }else if(f>=70&&shown>.005){
+   }else if(pass===1&&f>=70&&shown>.005){
      // Follow the same rib samples as the real-time body, including the
      // forward lunge. Each island is projected relative to the local tangent.
      const wake=fade(70,82,f)*shown
@@ -265,37 +262,189 @@ const CCWater=(assets,trackNib)=>{
  }
  // Texture coordinates are arc length, not time offsets of old plates.
  // The covered segment overlap scales with curvature at each join.
+ // Rasterize the curl into a single transparent surface. Its ribs share
+ // both edges, so the inside of a turn never has stacked translucent tiles.
+ let turnSurface
+ function createTurn(c){
+   function make(w,h){
+     if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h)
+     if(typeof document==='undefined')return new c.canvas.constructor(w,h)
+     const el=document.createElement('canvas');el.width=w;el.height=h;return el
+   }
+   const source=make(512,96).getContext('2d',{willReadFrequently:true})
+   const read=img=>{
+     source.clearRect(0,0,512,96);source.drawImage(img,0,0,512,96)
+     return source.getImageData(0,0,512,96).data
+   }
+   const bed=read(stream),skin=read(veil),ripples=read(arch)
+   const surface=make(1,1),ctx=surface.getContext('2d')
+   let pixels,buf,stride=0
+   // v tracks a water streamline, u follows distance along the spine.
+   // Sample premixed layers in a single pass; no per-frame texture readback.
+   function tri(a,b,d){
+     const x=b.x-a.x,y=b.y-a.y,z=d.x-a.x,w=d.y-a.y,det=x*w-y*z
+     if(abs(det)<.00001)return
+     const du=((b.u-a.u)*w-(d.u-a.u)*y)/det,dv=((b.v-a.v)*w-(d.v-a.v)*y)/det
+     const eu=((d.u-a.u)*x-(b.u-a.u)*z)/det,ev=((d.v-a.v)*x-(b.v-a.v)*z)/det
+     const df=((b.k-a.k)*w-(d.k-a.k)*y)/det,ef=((d.k-a.k)*x-(b.k-a.k)*z)/det
+     let p=a,q=b,r=d,m
+     if(p.y>q.y){m=p;p=q;q=m}
+     if(q.y>r.y){m=q;q=r;r=m}
+     if(p.y>q.y){m=p;p=q;q=m}
+     const y0=Math.ceil(p.y),y1=Math.ceil(q.y),y2=Math.ceil(r.y)
+     if(y0>=y2)return
+     const ab=(q.x-p.x)/(q.y-p.y||1),ac=(r.x-p.x)/(r.y-p.y),bc=(r.x-q.x)/(r.y-q.y||1)
+     for(let iy=y0;iy<y2;iy++){
+       const e=p.x+(iy-p.y)*ac,g=iy<y1?p.x+(iy-p.y)*ab:q.x+(iy-q.y)*bc
+       const start=Math.ceil(min(e,g)),end=Math.ceil(max(e,g))
+       let u=a.u+du*(start-a.x)+eu*(iy-a.y),v=a.v+dv*(start-a.x)+ev*(iy-a.y)
+       let k=a.k+df*(start-a.x)+ef*(iy-a.y),o=(iy*stride+start)*4
+       for(let ix=start;ix<end;ix++,o+=4,u+=du,v+=dv,k+=df){
+         const vv=min(94.99,max(.01,v)),row=vv|0,fv=vv-row
+         const uv=u+4096,fu=uv-(uv|0)
+         const t=4*(((((uv|0)+128)&255)+128)+row*512)
+         const j=4*((((227-(uv|0))&255)+128)+row*512)
+         const cover=ease(5.48,6.27,k)*ease(10.76,9.86,k)
+         const wave=ease(5.7,7.75,k),curl=ease(6.02,7.34,k)*ease(9.85,8.15,k)
+         const f0=(1-fu)*(1-fv),f1=fu*(1-fv),f2=(1-fu)*fv,f3=fu*fv
+         const primary=wave<.5?bed:skin,op=wave<.5?1-wave:wave
+         const other=wave<.5?skin:bed
+         const A=op*sample(primary,t+3,f0,f1,f2,f3)
+         const B=(1-op)*sample(other,t+3,f0,f1,f2,f3)
+         const C=(.42*wave+.22*curl)*sample(ripples,j+3,f1,f0,f3,f2)
+         const sum=A+B+C
+         if(sum<1)continue
+         const shine=1+curl*.044
+         for(let n=0;n<3;n++){
+           const color=A*sample(primary,t+n,f0,f1,f2,f3)+B*sample(other,t+n,f0,f1,f2,f3)+C*sample(ripples,j+n,f1,f0,f3,f2)
+           buf[o+n]=(color*shine/sum-155)*1.15+155+(n===0?curl*6:n===1?-4*curl:0)
+         }
+         buf[o+3]=min(229,sum*(1.01-.17*wave))*cover
+       }
+     }
+   }
+   function sample(arr,i,a,b,d,e){
+     return arr[i]*a+arr[i+4]*b+arr[i+2048]*d+arr[i+2052]*e
+   }
+   return function turn(c,s){
+     const j=s.joints,scale=s.q<.26?.85:s.q<.56?1.2:1.82,rows=[]
+     let l=1e4,t=1e4,r=-1e4,b=-1e4
+     for(let i=1;i<j.length-1;i++){
+       const p=j[i]
+       if(p.u<5.2||p.u>11.02)continue
+       const prev=j[i-1],dx=p.dx/p.len,dy=p.dy/p.len,px=prev.dx/prev.len,py=prev.dy/prev.len
+       const h=hypot(dx+px,dy+py),nx=-(dy+py)/h,ny=(dx+px)/h
+       const angle=px*dy-py*dx
+       const radius=.66*p.r*(1+.17*ease(5.95,7.23,p.u)*ease(9.76,8.05,p.u))
+       const u=256*(s.flow-p.s/285-.16)+54
+       const row=[]
+       for(let n=-2;n<=2;n++){
+         let d=radius*n*.5
+         if(d*angle>0)d=Math.sign(d)*min(abs(d),abs(n)*.385*min(prev.len,p.len)/abs(angle))
+         const x=(p.x+nx*d)*scale,y=(p.y+ny*d)*scale
+         row.push({x,y,u:u+n*1.5*sin(u*(3*tau/256)+n+s.phase),v:47.5-23.75*n,k:p.u})
+         l=min(l,x);r=max(r,x);t=min(t,y);b=max(b,y)
+       }
+       rows.push(row)
+     }
+     l=floor(l)-2;t=floor(t)-2
+     const W=Math.ceil(r)-l+2,H=Math.ceil(b)-t+2
+     if(!(W>0&&H>0))return
+     if(!pixels||W>stride||H>surface.height){
+       surface.width=stride=max(stride,Math.ceil(W/64)*64)
+       surface.height=max(surface.height,Math.ceil(H/64)*64)
+       pixels=ctx.createImageData(stride,surface.height);buf=pixels.data
+     }
+     buf.fill(0,0,H*stride*4)
+     for(let i=0;i<rows.length;i++){
+       const row=rows[i],prev=rows[i-1]
+       for(let n=0;n<row.length;n++){
+         const p=row[n];p.x-=l;p.y-=t
+         if(i&&n){tri(prev[n-1],row[n-1],prev[n]);tri(prev[n],row[n-1],p)}
+       }
+     }
+     ctx.putImageData(pixels,0,0,0,0,W,H)
+     c.drawImage(surface,0,0,W,H,l/scale,t/scale,W/scale,H/scale)
+   }
+ }
+ // Narrow ribbons shed from the outside of the curl. Their centres
+ // advance with the texture, not with the position of the brush.
+ function froth(c,s){
+   const j=s.joints,tiles=j.length-1
+   const loc=(u,d)=>{
+     let lo=0,hi=tiles
+     while(hi-lo>1){
+       const m=(lo+hi)>>1
+       if(j[m].s<u)lo=m;else hi=m
+     }
+     const a=j[lo],b=j[hi],t=sat((u-a.s)/a.len)
+     const prev=j[lo-1]||a,next=b.len?b:a
+     const x=a.dx/a.len+(1-t)*prev.dx/prev.len+t*next.dx/next.len
+     const y=a.dy/a.len+(1-t)*prev.dy/prev.len+t*next.dy/next.len
+     const offset=d*lerp(a.r,b.r,t)/hypot(x,y)
+     return [a.x+t*a.dx-y*offset,a.y+t*a.dy+x*offset,a.u+(b.u-a.u)*t]
+   }
+   c.save();c.lineCap='round'
+   for(let i=0;i<47;i++){
+     const [seed,depth,tint,speed,width]=grains[20+i]
+     // Detach gently from the convex bank, with one crest every 285 units.
+     const offset=seed*285+s.flow*285
+     const d=(i%4===0?1:-1)*(.25+.325*depth)
+     for(let lap=-2;lap<=4;lap++){
+       const u=offset+lap*285
+       if(u<490||u>1150)continue
+       const centre=loc(u,d),k=centre[2]
+       const fade=ease(5.8,7,k)*ease(10.25,8.45,k)
+       if(fade<.01)continue
+       const size=1.55+speed*speed*13
+       const p=loc(u-size,d+.045*(tint-.5)),q=loc(u+size*.68,d-.05*(tint-.5))
+       c.globalAlpha=s.show*fade*(.14+.36*width)
+       c.lineWidth=.2+.75*width*width
+       c.strokeStyle=i%6===0?'#3779a0':i%2?'#aceeff':'#f4f8ff'
+       c.beginPath();c.moveTo(p[0],p[1]);c.quadraticCurveTo(2*centre[0]-.5*(p[0]+q[0]),2*centre[1]-.5*(p[1]+q[1]),q[0],q[1]);c.stroke()
+       if(width>.47)glow(c,q[0],q[1],1+width*2,1+width,fade*.96)
+     }
+   }
+   c.restore()
+ }
  function coil(c,s,front){
    if(s.show<.001)return
    const {joints:j,phase,flow}=s
    c.save();c.globalAlpha*=s.show
 
+   if(!s.early&&!front){
+     if(!turnSurface)turnSurface=createTurn(c)
+     turnSurface(c,s);froth(c,s)
+   }
    for(let i=0;i<j.length-1;i++){
      const b=j[i]
+     const midU=(b.u+j[i+1].u)*.5
+     const edge=s.early?1:1-ease(5.63,6.26,midU)*ease(10.53,9.88,midU)
+     if(edge<.001)continue
      if((b.u<6.6)!==front||b.len<.02)continue
      let angle=atan2(b.dy,b.dx)
      const bend=i&&i+1<j.length-1?abs(sin(atan2(j[i+1].dy,j[i+1].dx)-angle)):0
      const radius=.5*(b.r+j[i+1].r),pad=max(.92,min(.65*b.len,.6*radius*bend))
-     const w=b.len+pad*2,uv=256*fract(flow-b.s/285-.16)
+     const w=b.len+pad*2,uv=256*fract(flow-(b.s+b.len+pad)/285-.16)
      c.save()
      c.translate(b.x,b.y);c.rotate(angle)
      c.scale(-1,-1)
-     c.globalAlpha*=ease(0,.85,b.u)
+     c.globalAlpha*=edge*ease(0,.85,b.u)
      const peel=ease(5.8,7.4,b.u)
-     if(peel<1){const opacity=c.globalAlpha;c.globalAlpha*=1-peel;c.drawImage(stream,uv+54-w*.89,0,w*.89,96,-b.len-pad,-.66*radius,w,1.32*radius);c.globalAlpha=opacity}
+     if(peel<1){const opacity=c.globalAlpha;c.globalAlpha*=1-peel;c.drawImage(stream,uv+54,0,w*(256/285),96,-b.len-pad,-.66*radius,w,1.32*radius);c.globalAlpha=opacity}
      if(peel>0){
        c.globalAlpha*=peel*(.98-.21*ease(6.2,7.15,b.u))
-       c.drawImage(veil,uv+54-w*.89,0,w*.89,96,-b.len-pad,-.66*radius,w,1.32*radius)
+       c.drawImage(veil,uv+54,0,w*(256/285),96,-b.len-pad,-.66*radius,w,1.32*radius)
      }
-     // Tangent-aligned upper material from the repaired reach behind the
-     // brush. Blend a second, finer strand over the first at the bend.
-     if(!front){
-       const a=ease(6.6,7.25,b.u)*ease(13,12.15,b.u)
+     // Upper reflections move in the same direction and at the same
+     // speed as the base water. Both sample the same continuous length.
+     const a=ease(5.9,7.4,b.u)*ease(13,12.15,b.u)
+     if(a>0){
        c.scale(-1,1)
-       c.globalAlpha=s.show*a*.63
-       const span=256*(j[i+1].u-b.u)/6.4
-       const au=256*fract((b.u-6.6)/6.4+.042*sin(phase-1.5))-span*pad/b.len
-       c.drawImage(arch,au<0?au+256:au,0,span*w/b.len,96,-pad,-.66*radius,w,1.32*radius)
+       c.globalAlpha=s.show*a*.52*edge
+       const du=256/285
+       const au=256*fract((b.s-pad)/285-flow+.18)
+       c.drawImage(arch,au,0,du*w,96,-pad,-.66*radius,w,1.32*radius)
      }
      c.restore()
    }
@@ -445,9 +594,9 @@ function contactBank(c,s,rear=false){
      const [a,b,d,m,k]=grains[i],u=fract(a+s.flow*.5)
      const p=(front?.5:6.6)+u*(front?6.1:6.25)
      if(p>s.head.u)continue
-     const j=min(n-1,floor(p*n/s.head.u)),g=bones[j],v=atan2(g.dy,g.dx)
+     const j=min(n-1,floor(p*n/s.head.u)),g=bones[j],v=atan2(g.dy,g.dx),f=sat((p-g.u)/(bones[j+1].u-g.u))
      const z=(b>.5?1:-1)*(.4+d*.56)*g.r
-     const x=g.x-z*sin(v),y=g.y+z*cos(v)
+     const x=g.x+g.dx*f-z*sin(v),y=g.y+g.dy*f+z*cos(v)
      const width=(front?3:2)+m*(front?26:16)
      glow(c,x,y,width,.8+2*k,s.show*sin(u*PI)*(.4+.46*m),v-.14+.35*b)
      if(!front||k<.46)continue
@@ -716,5 +865,5 @@ function contactBank(c,s,rear=false){
    }
    c.restore()
  }
- return {paint,dispose(){last=null}}
+ return {paint,dispose(){last=null;turnSurface=null}}
 }

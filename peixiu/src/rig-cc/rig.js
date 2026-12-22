@@ -217,7 +217,7 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    // the humerus, easing into its stop as the elbow goes overhead.
    const angle=.59*Math.tanh((arm-a)*1.24),ac=cos(angle)-1,as=sin(angle)
    const pullForce=sleeve?0:Math.tanh((arm-a-.09)*1.5)-.25*hand.drag
-   const moving=[0,0]
+
    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
    if(sleeve){
      // Use a single orthonormal frame from the actual elbow and socket.
@@ -275,7 +275,7 @@ function bindYoke(src,make,sleeve=false,cloth=null){
        X+=reach*(edgeX*.84+ac*m-as*n)
        Y+=reach*(edgeY*.84+as*m+ac*n)
      }
-     if(waist>0){
+     if(waist>0&&!steady){
        const m=(xx-405)*s,n=(yy-163)*s
        X+=(bx+bc*m-bs*n-X)*waist
        Y+=(by+bs*m+bc*n-Y)*waist
@@ -283,15 +283,24 @@ function bindYoke(src,make,sleeve=false,cloth=null){
      if(q.bias){
        // Transfer the pull across the side of the chest into the folds
        // under the satchel strap. Nothing reaches the lower belt.
-       const pull=q.bias*pullForce
+       const pull=q.bias*pullForce*(steady?.18:1)
        X-=s*pull*2.9;Y-=s*pull*3.8
      }
      if(steady){
-       // Pin only the belt. Preserve fixed raster sampling during breathing.
-       const lift=smooth(157,136,yy)
-       moving[0]=xx+(X-xx)*lift;moving[1]=yy+(Y-yy)*lift
-       const p=hand.ribs(xx,yy,moving)
-       X=p[0];Y=p[1]
+       // Shoulder-to-sash motion is already present in the spine.
+       // Share its length change over the coat, then ease out the
+       // projected roll before the leather belt. No additive rib stretch.
+       const top=smooth(123,82,yy),base=smooth(162,141,yy)
+       const rise=.71+.29*top
+       const gain=rise*(.58+.42*base)*smooth(162,149,yy)
+       const side=(xx-393)*.006
+       X=xx+(X-xx)*(.89+.11*top)*smooth(161,120,yy)
+       Y=yy+(Y-yy)*gain
+       if(yy>82){
+         const fold=smooth(82,113,yy)*smooth(155,121,yy)
+         X+=fold*(side*hand.breath+.15*hand.trail)
+         Y+=fold*.12*hand.trail-.27*hand.breath*smooth(87,114,yy)*smooth(161,135,yy)
+       }
      }
      q.x=X;q.y=Y;l=min(l,X);t=min(t,Y);r=max(r,X);b=max(b,Y)
    }
@@ -1481,8 +1490,8 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     const {cx,cy,by,a,sy,socket}=bodyAxes(pose)
     const phase=tau*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
     const wave=(lag=0)=>sin(phase-lag)+sin(lag)
-    // Shared rib cage: expansion begins at the sternum, the side folds
-    // follow slightly later. Both components have zero speed at the handoff.
+    // The scroll arm still rolls forward over the coat. Its extra
+    // lift belongs to the shoulder, not a second scale on the chest.
     const breath=idle?.5*(1-cos(phase)):0,trail=breath*sin(phase)
     function ribs(xx,yy,pt){
       const lift=smooth(82,107,yy)*smooth(156,122,yy)
@@ -1562,7 +1571,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     const farPose=farArm(c,{f,s,pose,socket,quality,ribs,breath,trail})
     const {px,py}=right
     near.sleeve(c,{...right,drag},quality,socket)
-    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{ribs,drag},idle)
+    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{drag,breath,trail},idle)
     joints={neck:[hairX,hairY],legs:wardrobe.legs.solve(f,bx,by,s,lean),right,far:farPose}
     near.forearm(c,right)
     near.rod(c,right)

@@ -163,8 +163,8 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     const {cx,cy,by,a,sy,socket}=bodyAxes(pose)
     const phase=tau*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
     const wave=(lag=0)=>sin(phase-lag)+sin(lag)
-    // Shared rib cage: expansion begins at the sternum, the side folds
-    // follow slightly later. Both components have zero speed at the handoff.
+    // The scroll arm still rolls forward over the coat. Its extra
+    // lift belongs to the shoulder, not a second scale on the chest.
     const breath=idle?.5*(1-cos(phase)):0,trail=breath*sin(phase)
     function ribs(xx,yy,pt){
       const lift=smooth(82,107,yy)*smooth(156,122,yy)
@@ -244,7 +244,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     const farPose=farArm(c,{f,s,pose,socket,quality,ribs,breath,trail})
     const {px,py}=right
     near.sleeve(c,{...right,drag},quality,socket)
-    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{ribs,drag},idle)
+    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{drag,breath,trail},idle)
     joints={neck:[hairX,hairY],legs:wardrobe.legs.solve(f,bx,by,s,lean),right,far:farPose}
     near.forearm(c,right)
     near.rod(c,right)
