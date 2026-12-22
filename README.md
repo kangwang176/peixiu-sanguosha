@@ -8,7 +8,7 @@
 
 ## 最新实机演示
 
-**2026-12-22** · [`128cb0e`][build] · 单文件 14.88 MiB
+**2026-12-22** · [`07d0962`][build] · 单文件 14.78 MiB
 
 | 一笔定川 · 普攻唤龙 | 笔引苍龙 · 普攻龙吼 |
 | :---: | :---: |
@@ -23,7 +23,7 @@
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
-《笔引苍龙》第八版保留了上一版的呼吸和持卷动作，重新制作了笔尖附近的水流转弯、腰前龙身和右下角入水的浪花。《一笔定川》出杀时唤龙，采风时挥笔，音效和出框动作也已同步。
+《笔引苍龙》8.2 保留了 8.1 的头身比例，补回了水龙下颚和獠牙，修复了登场时的龙首重影。举笔时水弧从笔后穿过，普攻时龙首从发丝和持卷手前掠过。手机横竖屏上，魏、晋两字按原比例显示，短屏上的手牌数也为「士兵」留出了位置。
 
 ### 实战截图
 
@@ -107,4 +107,4 @@ node peixiu/src/build.cjs
 [play]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html
 [liang]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
 [download]: https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html
-[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/128cb0e93296f491b96b46f7a13cdd3c25a89e74
+[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/07d09624c71adeb1634be629f2c1fda373c4fa04

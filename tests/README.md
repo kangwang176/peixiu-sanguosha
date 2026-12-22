@@ -14,6 +14,8 @@ node tests/rig-cc/test-both-arms.cjs
 node tests/rig-cc/test-lining.cjs
 node tests/rig-water/test.cjs actor
 node tests/rig-water/test-current.cjs
+node tests/rig-water/test-depth.cjs
+node peixiu/src/crest-test.cjs peixiu-dingchuan-beta.html
 node tests/rig-cc/test-browser.cjs
 node peixiu/src/ui-test.cjs peixiu-dingchuan-beta.html
 node peixiu/src/art-test.cjs peixiu-dingchuan-beta.html
@@ -33,6 +35,8 @@ node peixiu/src/recovery-test.cjs peixiu-dingchuan-beta.html
 - `rig-water/test.cjs actor` 需 @napi-rs/canvas，可检查全时间线覆盖、接缝、武将框缩图后的浪花完整性与绘制耗时。`rig-dc/render.cjs` 可选参数 full 或 software。对照原工程关节曲线的 `rig-dc/verify.cjs` 和重新导出贴图的脚本需要其各自的外部美术工程。
 
 - `rig-water/test-current.cjs` 单独渲染水龙，检查待机 90 对相邻帧的笔尖水纹变化、下颚覆盖与循环接缝。这个测试只依赖仓库中的图集和 `@napi-rs/canvas`。
+- `rig-water/test-depth.cjs` 在横版和武将框两种贴图尺寸下分别采样 451 个时间点，检查水龙拆层后的透明度、执笔手的前后关系和下颚越过持卷手的顺序。
+- `crest-test.cjs` 检查原皮冠冕留白、手机魏字和群徽比例、士兵姓名与手牌数的位置，以及手牌点数。
 
 常规测试输出写入 tests 下的 results、parallel、breakout 或各模型自己的目录。运行时无须这些文件。
 
