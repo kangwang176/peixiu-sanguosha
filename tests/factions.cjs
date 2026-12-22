@@ -43,6 +43,13 @@ assert.equal(evidence.assets.length,6);
      const img=new Image();img.src=data;await img.decode();
      return {matches:style.backgroundImage.includes(data),size:[img.naturalWidth,img.naturalHeight],visible:style.opacity!=='0'&&style.visibility==='visible'&&rect.width>0&&rect.height>0&&rect.x>=0&&rect.y>=0&&rect.right<=innerWidth+1&&rect.bottom<=innerHeight+1};
     };
+    if(document.documentElement.matches('.mob-port,.mob-land')){
+     const flag=document.querySelector('#mine .portrait .ribbon');
+     const mark=flag.querySelector('i').getBoundingClientRect();
+     const qun=document.querySelector('#theirs .portrait .ribbon i').getBoundingClientRect();
+     if(getComputedStyle(flag).backgroundSize!=='auto 100%'||Math.abs(mark.width-mark.height)>.1||Math.abs(qun.width-qun.height)>.1)
+      throw Error(key+' 手机势力标记比例异常');
+    }
     return {me:await test('#mine .portrait .ribbon',key),foe:await test('#theirs .portrait .ribbon i','olQunBadge'),text:[...document.querySelectorAll('#mine .ribbon i,#theirs .ribbon i')].map(e=>e.innerText||e.textContent).sort(),hp:g.hp[1]};
    },key);
    console.log(mode,id,info.text,info.me.matches,info.foe.matches,info.me.visible,info.foe.visible);

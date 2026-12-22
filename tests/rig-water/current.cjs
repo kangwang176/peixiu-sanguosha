@@ -3,6 +3,8 @@
 // Coordinates in the 800 x 450 stage, before compositing over the new actor.
 const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp')
 const {createCanvas,loadImage,ImageData}=require('@napi-rs/canvas')
+const jaw=require('./jaw.cjs')
+const entry=require('./entry.cjs')
 const root=path.resolve(__dirname,process.env.DRAGON_SOURCE||'../../../PeiXiu-Jade/four-actions/dragon')
 const ref=name=>require(path.join(root,'src',name+'.cjs'))
 const bend=ref('upper-arc'),river=ref('stream'),oldActor=ref('actor'),{track,fade:s}=ref('lake')
@@ -107,10 +109,10 @@ async function separate(n){
      const boundary=s(87,137,x)*s(564,482,x)*s(th+38,th-7,y)
      v=max(v,boundary*topMask*max(keep*texture,turn*s(.14,.47,local)))
      // Rising filaments outside the left bank, including the lavender lip.
-     if(x<285&&y<213){
+     if(x<307&&y<213){
        const z=s(315,221,x)*s(188,135,y)*s(80,136,x)*s(turnY+92,turnY+31,y)
        v=max(v,z*max(white,edge[i]*s(.035,.28,fine),s(.05,.35,local)*s(.19,.54,wide))*s(-11,7,d))
-       if(x>133&&y<169)v=max(v,s(.23,.50,local)*s(.16,.46,wide)*s(.12,.31,fine)*s(-15,7,d))
+       if(x>133&&y<181)v=max(v,s(133,144,x)*s(307,276,x)*s(181,154,y)*s(.23,.50,local)*s(.16,.46,wide)*s(.12,.31,fine)*s(-15,7,d))
      }
      // Sky colour can be as blue as the water. Exclude the captured cap
      // and the dry strip below the upper arc, even during the high cast.
@@ -189,7 +191,15 @@ async function separate(n){
      const along=.25*(dn(x-5,y-2,3)+dn(x+5,y+2,3))+.5*local
      const opacity=s(.04,.40,along)
      const support=max(s(.14,.54,wide),s(.18,.56,fine))
-     v=max(v*(.34+.66*max(opacity,edge[i]*support)),opacity*support*max(wet,s(-1,17,d)*s(4,15,k)))
+     const channel=216+.225*(x-355)+(wind?27:hit?11:0)
+     const strand=s(channel+65,channel+33,y)*s(249,271,x)*s(558,534,x)*s(298,281,y)
+     v=max(v*(.34+.66*max(opacity,edge[i]*support)),strand*opacity*support*max(wet,s(-1,17,d)*s(4,15,k)))
+   }
+   // The second wave belongs in the shin pass. Discard the strip of
+   // original white robe and spray below the near coil, not the coil.
+   if(!early&&x>178&&x<470&&y>204){
+     const floor=216+.225*(x-355)+(wind?27:hit?11:0)
+     v*=1-s(178,247,x)*s(470,391,x)*s(floor+43,floor+68,y)
    }
    if(n===86&&x>=441&&x<501&&y>234&&y<299){
      const band=s(440,456,x)*s(501,485,x)*s(234,254,y)*s(299,286,y)
@@ -251,9 +261,10 @@ async function separate(n){
    }
    // The original hairpin pokes through the skyline above the cap.
    // Suppress only the dark, isolated tip under the moving upper bank.
-   if(n>=90&&n<=177&&y<58&&abs(x-395)<18){
-     const pin=s(18,10,abs(x-395))*s(23,31,y)*s(58,48,y)
-     v*=1-pin*max(s(177,127,g),s(39,24,d))
+   if(n>=90&&n<=177&&y<58&&abs(x-395)<14){
+     const start=37+4*s(109,90,n)
+     const pin=s(14,6,abs(x-395))*s(start-4,start+1,y)*s(58,48,y)
+     v*=1-pin*max(s(177,127,g),s(39,24,d))*(1-s(.46,.74,local))
    }
    if(hit&&x>359&&x<455&&y<93){
      const sky=s(359,378,x)*s(455,428,x)*s(muzzleTop,muzzleTop-4,y)*s(16,34,y)
@@ -289,13 +300,12 @@ async function separate(n){
    clean[p+3]=max(clean[p+3],round(alpha*235))
  }
  for(let y=6;y<375;y++)for(let x=109;x<722;x++){
-   const repair=n<=62&&y>187&&y<283&&x>308&&x<420
-   const grip=n>=65&&n<=81&&y<124&&x>214&&x<364
    if(n===86&&x>=442&&x<506&&y>228&&y<301)bridge(x,y,29,true)
-   else if(grip||repair)bridge(x,y,repair?101:48,false)
    else if(y<167&&x<258&&dn(x,y,6)>.26)bridge(x,y,10,false)
    else if(y>140&&x<682&&dn(x,y,6)>.35)bridge(x,y,8,true)
  }
+ if(n<86)entry(n,rgb,clean,n===57?await scan(56):n>=66&&n<=72?await scan(73):null)
+ else jaw(n,tex,clean,track,s)
  // Smooth at subpixel coverage only. Keep the RGB of the exposed water
  // intact. This cuts the square fringes inherited from 4:2:0 video.
  const out=Buffer.from(clean)

@@ -57,6 +57,15 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
    return sum/255
  }
  assert(area(65,false,410,170,28,42)<10,'two snouts on the entrance cut')
+ // The small warm crescent at the chin used to be completely transparent
+ // even though the total area of the blue mouth was above the threshold.
+ for(const [f,x,y] of [
+   [90,556,184],[191,572,182],[197,576,154],[205,501,225],
+   [228,454,212],[230,456,211],[233,470,214],[235,462,218],[244,557,186]
+ ]){
+   assert(area(f,true,x-3,y-3,7,7)>26,'lower fang missing at '+f)
+   assert(area(f,false,x-3,y-3,7,7)<1,'lower fang behind actor at '+f)
+ }
  for(const [f,x,y,width,height,minimum] of [
    [66,395,148,45,64,1500],[137,480,87,31,51,350],[191,485,83,47,52,900],
    [205,392,74,41,45,750],[226,440,133,35,31,760],[228,440,133,35,31,670]
