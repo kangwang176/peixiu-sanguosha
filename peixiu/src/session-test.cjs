@@ -184,11 +184,16 @@ for(const key of ['广陵','邯郸']){
 }
 console.log('PASS 火攻自救、藤甲连续救援、南涪和句町续接、邯郸和广陵五谷选牌可复原');
 {
- let u=fixture(['桃'],'绵竹');D.act(u,'end');u=checkpoint(u,'mianzhu');
+ let u=fixture(['桃'],null);u.pool=[{name:'绵竹',key:'绵竹'}];
+ D.act(u,'end');u=checkpoint(u,'choice');D.act(u,'choose',[],{index:0});
+ u=checkpoint(u,'mianzhu');assert.ok(u.endStep&&u.buff.used);
  assert.equal(u.pending.cardIds.length,3);
  D.act(u,'mianzhu-toggle',[],{id:u.pending.cardIds[1]});
  const chosen=Array.from(u.pending.pickIds);
- u=checkpoint(u,'mianzhu');D.act(u,'confirm');assert.equal(u.phase,'choice');
+ u=checkpoint(u,'mianzhu');
+ const legacy=clone(u);legacy.endStep=false;legacy.buff.used=false;
+ const oldPick=checkpoint(legacy,'mianzhu');D.act(oldPick,'pass');assert.equal(oldPick.phase,'choice');
+ D.act(u,'confirm');assert.equal(u.phase,'ai');assert.equal(u.turn,1);
  assert.deepEqual(Array.from(u.hand[0].slice(1),c=>c.id).sort(),chosen.sort());restored(u)
 }
 {

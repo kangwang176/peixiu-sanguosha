@@ -72,6 +72,30 @@ async function test(){
   assert.equal(nested.table[0].t,'借刀杀人');assert.equal(nested.table.length,2);
   await finish();assert.deepEqual(errors,[]);
   console.log('PASS 新版种子 60 完整点击、响应闪、内外两层尽览刷新与继续出牌，无远程请求')
+  // 梁州起点向西一步是绵竹。用红桃无中生有走到该城，再从茂著选技。
+  await page.goto('about:blank');
+  await page.goto(url+'#map=梁州&seed=2524&demo=1&layout=reference');
+  await enterGame(page);
+  const card=(await now()).hand[0].find(c=>c.t==='无中生有'&&c.s==='L');
+  await pick(card.id);await click('confirm');
+  if((await now()).phase==='counter')await click('pass');
+  assert.equal((await now()).phase,'jinlan');await click('confirm');
+  assert.ok((await now()).pool.some(b=>b.key==='绵竹'));
+  await click('end');assert.equal((await now()).phase,'discard');
+  await click('auto');await click('confirm');assert.equal((await now()).phase,'choice');
+  await page.locator('#sheet [data-c=choose]').filter({hasText:'绵竹'}).click();
+  assert.equal((await now()).phase,'mianzhu');
+  assert.equal(await page.locator('#sheet .mianzhu-card').count(),3);
+  await page.locator('#sheet .mianzhu-card').first().click();
+  await reload();
+  const cards=await now();
+  assert.equal(await page.locator('#sheet .mianzhu-card.on').count(),cards.pending.pickIds.length);
+  await click('confirm');
+  const after=await now();
+  assert.equal(after.turn,1);assert.equal(after.phase,'ai');
+  assert.equal(after.hand[0].length,cards.hand[0].length+cards.pending.pickIds.length);
+  assert.deepEqual(errors,[]);
+  console.log('PASS 梁州走到绵竹，弃牌后选技立即观顶，刷新保留选牌，确认后进入士兵回合');
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

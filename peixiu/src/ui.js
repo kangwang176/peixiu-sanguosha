@@ -37,7 +37,7 @@ const peixiuOfficial={
 };
 const fmtSkill=s=>esc(s).replace(/♠\/♥\/♣\/♦/g,`${sts('R')}/${sts('L')}/${sts('D')}/${sts('U')}`);
 const shiftWord={U:'向上',D:'向下',L:'向左',R:'向右'};
-const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',stargaze:'琅琊 · 观星',mianzhu:'绵竹 · 观顶',skillpick:'技能发动',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑',icepick:'寒冰剑 · 弃牌',fan:'朱雀羽扇',qilin:'麒麟弓',zangke:'牂牁',handan:'邯郸'};
+const phaseName={pair:'丈八蛇矛',play:'出牌阶段',jinlan:'尽览询问',exchange:'采风换牌',discard:'弃牌阶段',choice:'回合结束',stargaze:'琅琊 · 观星',mianzhu:'绵竹 · 回合结束',skillpick:'技能发动',ai:'士兵行动',answer:'等待响应',rescue:'濒死求救',end:'对局结束',target:'选择区域牌',harvest:'五谷丰登',fire:'火攻弃牌',show:'展示手牌',counter:'无懈响应',borrow:'借刀杀人',axe:'贯石斧',ice:'寒冰剑',icepick:'寒冰剑 · 弃牌',fan:'朱雀羽扇',qilin:'麒麟弓',zangke:'牂牁',handan:'邯郸'};
 const ownCards=()=>(g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))?[...g.hand[0],...Object.values(g.equip[0])]:g.hand[0];
 const selectedCards=()=>ownCards().filter(c=>selected.includes(c.id));
 const first=()=>selectedCards()[0];

@@ -139,14 +139,18 @@ async function exercise(browser,device,width,height,skin){
    if(animations)await animations.continueGame();
    await click(confirm);await phase('play');
    assert.deepEqual(await page.evaluate(()=>[g.steps,g.cities,SealBook.summary().count]),[1,1,1]);
-   assert.deepEqual(await calls(),[['skill','尽览']]);
-   if(animations)await animations.battle('skill','尽览');
+   assert.deepEqual(await calls(),[],'尽览走图不触发限定皮技能动画');
+   if(animations)await animations.notBurst();
+   await click('#skills [data-c=exchange]');await phase('exchange');
+   await click(card(129));await click('#command [data-c=cancel]');await phase('play');
+   assert.deepEqual(await calls(),[],'取消采风不播放技能动画');
+   assert.equal(await page.evaluate(()=>!!g.swapped),false);
    await click('#skills [data-c=exchange]');await phase('exchange');
    await click(card(129));await click(confirm);await phase('play');
    assert(await page.evaluate(()=>g.swapped));
-   assert.deepEqual((await calls()).at(-1),['skill','采风']);
+   assert.deepEqual(await calls(),[['skill','采风']],'确认采风只触发一次技能动画');
    if(animations)await animations.battle('skill','采风');
-   mark('尽览、雁门落印、采风换牌');
+   mark('尽览、雁门落印、取消采风、确认采风换牌');
    const before=await state();
    if(animations){
     const other=limited.find(id=>id!==skin);
@@ -171,13 +175,14 @@ async function exercise(browser,device,width,height,skin){
      assert.equal(await state(),before);
      await animations.continueGame();
     }
+    await page.evaluate(()=>{window.__calls=[]});
     await click('#command [data-c=end]');await phase('discard');
     await click('#command [data-c=auto]');await click(confirm);await phase('choice');
     await click('#sheet [data-c=choose]');
     await phase('skillpick');
-    assert.deepEqual((await calls()).at(-1),['skill','茂著']);
-    if(animations)await animations.battle('skill','茂著');
-    mark('回合末弃牌、茂著实战触发');
+    assert.deepEqual(await calls(),[],'回合末茂著选技不触发限定皮技能动画');
+    if(animations)await animations.notBurst();
+    mark('回合末弃牌、茂著选技保持待机');
    }
    await safety();assert.deepEqual(errors,[]);assert.deepEqual(net,[]);
    mark('本地文件断网运行、无运行错误、存储检查');

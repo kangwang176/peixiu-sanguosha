@@ -337,7 +337,7 @@ test('广陵回合结束自选两牌当五谷，两张子牌保留到五谷及�
  assert.deepEqual(g.hand[1].map(c=>c.id),[peach,...drawIds]);
  assert.deepEqual(names(g.bin),[wx,wx,'杀','雷杀']);
 });
-test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装备重铸视为杀或拆桥，绵竹结束阶段自选类别',()=>{
+test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装备重铸视为杀或拆桥',()=>{
  let g=setup([],['闪'],['桃','杀','无中生有','酒','闪']);g.pool=[{name:'琅琊',key:'琅琊'}];
  act(g,'end');pick(g,0);phase(g,'stargaze');
  const initTop=g.pending.topIds.slice();
@@ -355,16 +355,35 @@ test('琅琊回合结束观星五牌自由摆置顶底，祁县出牌自选装�
  act(q,'skill-dismantle',[lion.id]);phase(q,'target');
  pick(q,q.equip[1].防具.id);phase(q,'play');
  assert.ok(!q.equip[0].防具&&!q.equip[1].防具&&q.usedTurn.祁县);
- // 绵竹：结束阶段观顶三牌自选同类别牌
- let m=grant(setup([],[],['桃','杀','八卦阵']),'绵竹');
- act(m,'end');phase(m,'mianzhu');
+});
+test('绵竹在回合结束选中后立即观顶，断点恢复后直接进入士兵回合',()=>{
+ assert.equal(D.skillTiming('绵竹'),'acquire');
+ let m=setup([],[],['桃','杀','八卦阵','酒']);
+ m.pool=[{name:'绵竹',key:'绵竹'}];
+ act(m,'end');phase(m,'choice');pick(m,0);phase(m,'mianzhu');
+ assert.ok(m.endStep&&m.buff.used);
+ assert.equal(m.turn,0);
  assert.equal(m.pending.cardIds.length,3);
  act(m,'mianzhu-toggle',[],{id:m.pending.cardIds[1]});
  assert.deepEqual(names(m.pending.pickIds.map(id=>m.pile.find(c=>c.id===id))),['八卦阵','杀']);
- m=reload(m);act(m,'confirm');phase(m,'choice');
+ m=reload(m);act(m,'confirm');phase(m,'ai');
  // 选牌面板按点击顺序记录，实际入手按原牌堆顺序结算。
  assert.equal(m.pending,null);
  assert.deepEqual(names(m.hand[0]),['杀','八卦阵']);
+ assert.deepEqual(names(m.hand[1]),['桃','酒']);
+ assert.ok(m.buff.used&&!m.endStep);
+});
+test('绵竹先弃牌再选技，不取牌保留顺序，旧技能到期不再观顶',()=>{
+ const m=grant(setup(['桃','闪','闪','杀','杀'],[],['酒','决斗','藤甲']),'绵竹');
+ m.pool=[{name:'绵竹',key:'绵竹'}];
+ act(m,'end');phase(m,'discard');
+ act(m,'confirm',[m.hand[0][0].id]);phase(m,'choice');
+ pick(m,0);phase(m,'mianzhu');
+ assert.equal(m.pending.pickIds.length,3);
+ pass(m);phase(m,'ai');
+ assert.equal(m.hand[0].length,4);
+ assert.deepEqual(names(m.hand[1]),['酒','决斗']);
+ assert.equal(m.pile.at(-1).t,'藤甲');
 });
 test('防具使杀无效时不触发贯石斧、青龙或敦煌，八卦阵红判仍视为闪',()=>{
  for(const armor of ['藤甲','仁王盾']){

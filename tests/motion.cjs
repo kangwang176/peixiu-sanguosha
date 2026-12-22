@@ -92,8 +92,8 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
  }
  async function battle(name,label){
    await observe(portrait,name);
-   if(label!=='采风')await shot(name);
-   if(name==='attack'||label==='尽览')await observe(portrait,'idle');
+   await shot(name);
+   await observe(portrait,'idle');
    mark('牌局 '+label+' 触发 '+name);
  }
  async function notBurst(){await observe(portrait,'idle',false)}

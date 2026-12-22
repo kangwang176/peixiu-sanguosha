@@ -1391,7 +1391,8 @@ const LiveSkin=(()=>{
   tickCheck();
  }
 
- function burst(kind){
+ function burst(kind,label){
+  if(kind==='skill'&&label!=='采风')return;
   if(Dingchuan.supports(activeSkin()))Dingchuan.burst(kind);
  }
 
