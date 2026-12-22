@@ -1,16 +1,12 @@
-# 裴秀行记 · 十六州舆图 1v1 练习器 & 《行舆开秘》动态皮肤
+# 裴秀行记 · 双限定内测版
 
-> **[内测分支 `beta/dual-limited`]**：本分支在 `main` 基础上新增两款限定动态皮肤——**《一笔定川》** 与 **《笔引苍龙》**（含登场 / 待机 / 普攻 / 技能四式动作、武将框近景与静音封面循环，与原皮《地载十六州》、传说《行舆开秘》共四款皮肤）。
->
-> [下载双限定内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/beta/dual-limited/peixiu-dingchuan-beta.html)，保存到本地后用浏览器打开。两套限定使用实时骨骼与分层贴图。仓库内已包含打包资源，在根目录运行 `node peixiu/src/build.cjs` 即可生成内测游戏 `peixiu-dingchuan-beta.html` 与独立鉴赏页 `peixiu-realtime.html`。无需另备影片。详见 [内测构建和验收方法](README-beta.md)。
+**[进入 1v1 内测对局](https://raw.githack.com/kangwang176/peixiu-sanguosha/beta/dual-limited/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[构建与验收](README-beta.md)
 
-> 《三国杀 OL》风格单文件离线 1v1 军争练习器与宽屏动态皮肤鉴赏项目。所有资源均已内联，直接双击 HTML 或通过 GitHub Pages 即可即开即玩。
+本分支 `beta/dual-limited` 包含原皮《地载十六州》、传说《行舆开秘》和两款限定《一笔定川》《笔引苍龙》。在首页点击「雅阁」即可换装和鉴赏登场、待机、普攻、技能四式。
 
-## 在线体验（GitHub Pages）
+在线试玩由第三方 RawGitHack 提供预览。首次访问如遇外部内容提示，请核对项目地址后点击 **Open the page**。更新后可能短暂显示缓存版本。在线与本地存档各自独立。离线游玩时，请将下载页另存为 `peixiu-dingchuan-beta.html`，再用浏览器打开。续玩请保持浏览器和文件路径不变。
 
-- **项目门户页**：https://kangwang176.github.io/peixiu-sanguosha/
-- **直接进入 1v1 对局**：https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html
-- **直接打开动态皮肤赏析**：https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-xingyu-wide-live.html
+[单独欣赏传说皮肤《行舆开秘》](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-xingyu-wide-live.html)
 
 ---
 
@@ -42,9 +38,11 @@
 
 ```text
 .
-├── index.html                                     # GitHub Pages 门户入口
+├── peixiu-dingchuan-beta.html                     # 双限定内测游戏入口
+├── README-beta.md                                 # 内测构建和验收方法
+├── index.html                                     # 正式版门户
 ├── peixiu/
-│   ├── peixiu-offline.html                        # 单文件离线 1v1 完整游戏（含经典/传说皮肤与 OL 士兵 UI）
+│   ├── peixiu-offline.html                        # 正式版游戏（与内测版分开）
 │   ├── peixiu-xingyu-wide-live.html               # 传说动态皮肤《行舆开秘》宽屏赏析页（支持动/静切换）
 │   ├── peixiu-xingyu-wide-legendary-backup.html   # 传说动态皮肤独立备份版
 │   ├── Junzheng-160.csv                           # 160 张军争牌表
@@ -59,9 +57,10 @@
 
 ## 本地构建与测试
 
-- **直接游玩**：双击打开 [peixiu/peixiu-offline.html](peixiu/peixiu-offline.html) 或 [peixiu/peixiu-xingyu-wide-live.html](peixiu/peixiu-xingyu-wide-live.html)。
-- **重新打包单文件离线版（Windows PowerShell）**：
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File .\peixiu\build.ps1
-  ```
-- **详细操作与规则说明**：请参阅 [peixiu/使用说明.md](peixiu/使用说明.md)。
+本地打开 [双限定内测游戏](peixiu-dingchuan-beta.html)。如需重新打包，请在仓库根目录使用 Node.js 22 或更高版本运行以下命令。
+
+```sh
+node peixiu/src/build.cjs
+```
+
+构建将生成游戏和双限定独立鉴赏页 `peixiu-realtime.html`。参阅[验收方法](tests/README.md)及[规则与操作说明](peixiu/使用说明.md)。

@@ -1,5 +1,9 @@
 # 裴秀行记 · 双限定内测版
 
+[进入内测对局（RawGitHack 预览）](https://raw.githack.com/kangwang176/peixiu-sanguosha/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)
+
+首次打开在线预览时，如遇外部内容提示，请核对项目地址后点击 **Open the page**。
+
 本分支为 `beta/dual-limited`。在仓库根目录使用 Node.js 22 或更高版本执行以下命令。
 
 ```sh
