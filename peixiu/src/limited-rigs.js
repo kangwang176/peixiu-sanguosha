@@ -1,4 +1,21 @@
 'use strict';
+function installTileScale(assets,index){
+  // All pose, ankle and spray rectangles are recorded at native resolution.
+  // Derive the two UV scales from the actual bitmap (also covers decode()
+  // falling back to a full-size Image or odd source dimensions).
+  const units=new WeakMap();
+  for(const [name,img] of Object.entries(assets)){
+   const [,,w,h]=index[name];
+   if(img.width!==w||img.height!==h)units.set(img,[img.width/w,img.height/h]);
+  }
+  if(Object.values(assets).some(img=>units.has(img))){
+   assets.drawTile=(ctx,img,x,y,w,h,X,Y,W,H)=>{
+    const scale=units.get(img);
+    if(scale){x*=scale[0];w*=scale[0];y*=scale[1];h*=scale[1]}
+    ctx.drawImage(img,x,y,w,h,X,Y,W,H);
+   };
+  }
+}
 // Only the selected skeleton is decoded. Textures are separate from the JS
 // source so that a second copy of the base64 is not kept alive in V8.
 const LimitedRigs=(()=>{
@@ -26,7 +43,9 @@ const LimitedRigs=(()=>{
   }finally{URL.revokeObjectURL(url)}
  }
  function waterModel(assets){
+  installTileScale(assets,index.cc);
   const actor=CCActor(assets),water=CCWater(assets);
+  actor.prepare(true);
   return {
    backend:'canvas2d',
    paint(ctx,frame,pass,q){
@@ -58,6 +77,7 @@ const LimitedRigs=(()=>{
     let factor=1;
     if(reduced){
      if(name==='cc-actor.webp')factor=.75;
+     else if(id==='cc'&&/^(pose|hem|fx|tide)-/.test(name))factor=.5;
      else if((id==='dc'&&Math.max(w,h)>400)||/^water-(mid|late|tide)\.webp$/.test(name))factor=.60;
     }
     const img=await decode(bin(id,name),Math.ceil(factor*w),Math.ceil(factor*h));

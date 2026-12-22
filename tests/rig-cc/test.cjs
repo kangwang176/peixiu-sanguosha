@@ -3,7 +3,11 @@ const root=path.resolve(__dirname,'../../peixiu/src/rig-cc/')
 const def=new Function(fs.readFileSync(path.join(root,'rig.js'),'utf8')+';return CCActor')()
 const frames=process.argv.length>2?process.argv.slice(2).map(Number):[15,22,29,31,32,34,41,48,54,63,70,90,125,155,191,195,198,200,205,215,249,286,300,318]
 async function run(){
-const rig=def({'cc-actor.webp':await loadImage(path.join(root,'art/cc-actor.webp'))})
+const assets={}
+for(const file of fs.readdirSync(path.join(root,'art'))){
+ if(file.endsWith('.webp'))assets[file]=await loadImage(path.join(root,'art',file))
+}
+const rig=def(assets,createCanvas)
 let big=frames.length<8,z=big?1.65:.73,width=Math.round(400*z),height=Math.round(405*z),cols=big?Math.min(2,frames.length):5
 const test=createCanvas(1600,900),c=test.getContext('2d')
 const sheet=createCanvas(width*cols,height*Math.ceil(frames.length/cols)),m=sheet.getContext('2d')
@@ -20,6 +24,7 @@ for(const f of frames){
  m.fillStyle='#000';m.font='bold 18px Arial';m.fillText(String(f),x0+6,y0+23)
  i++
 }
+rig.dispose()
 fs.writeFileSync(path.join(__dirname,big?'detail.png':'contact.jpg'),big?sheet.toBuffer('image/png'):sheet.toBuffer('image/jpeg',93))
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

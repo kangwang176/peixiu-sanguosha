@@ -5,19 +5,33 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright')
 const root=path.resolve(__dirname,'../../peixiu/src/rig-cc')
 const code=fs.readFileSync(path.join(root,'rig.js'),'utf8')
-const art=fs.readFileSync(path.join(root,'art/cc-actor.webp'))
+const loader=fs.readFileSync(path.join(root,'../limited-rigs.js'),'utf8')
+const art={},dir=path.join(root,'art')
+let bytesPacked=0
+for(const file of fs.readdirSync(dir)){
+ if(!file.endsWith('.webp'))continue
+ const data=fs.readFileSync(path.join(dir,file))
+ art[file]=data.toString('base64')
+ bytesPacked+=data.length
+}
 async function run(){
  const b=await chromium.launch({headless:true,...(process.platform==='win32'?{channel:'msedge'}:{})})
  try{
    const p=await b.newPage({offline:true,viewport:{width:1600,height:900}})
-   await p.addScriptTag({content:code+'\nwindow.factory=CCActor'})
-   const report=await p.evaluate(async bytes=>{
-     const decoded=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))
-     const bitmap=await createImageBitmap(new Blob([decoded],{type:'image/webp'}))
+   await p.addScriptTag({content:loader+'\n'+code+'\nwindow.factory=CCActor'})
+   const report=await p.evaluate(async files=>{
+     const assets={},index={}
+     const bytesOf=images=>Object.values(images).reduce((sum,img)=>sum+img.width*img.height*4,0)
+     for(const [file,bytes] of Object.entries(files)){
+       const decoded=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))
+       const bitmap=await createImageBitmap(new Blob([decoded],{type:'image/webp'}))
+       assets[file]=bitmap
+       index[file]=[0,bytes.length,bitmap.width,bitmap.height]
+     }
      const c=document.createElement('canvas');document.body.style.margin=0
      document.body.style.backgroundColor='#e8e3db';document.body.appendChild(c)
      const ctx=c.getContext('2d',{willReadFrequently:true})
-     const actor=window.factory({'cc-actor.webp':bitmap})
+     const actor=window.factory(assets)
      const reset=q=>{c.width=1600*q;c.height=900*q;ctx.scale(q,q)}
      const draw=(t,q=1)=>{ctx.clearRect(0,0,1600,900);actor.paint(ctx,t,q)}
      const pixels=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data
@@ -61,10 +75,18 @@ async function run(){
      const densities=[]
      reset(.35)
      for(const density of [.6,.75]){
-       const small=await createImageBitmap(bitmap,{
-         resizeWidth:Math.ceil(density*bitmap.width),resizeHeight:Math.ceil(density*bitmap.height),resizeQuality:'high'
-       })
-       const model=window.factory({'cc-actor.webp':small})
+       // The body has normalized UVs. The sleeve and hem use pixel rectangles
+       // in two separate pairs of atlases, decoded at half size in portraits.
+       const small={}
+       for(const [file,bitmap] of Object.entries(assets)){
+         const k=file==='cc-actor.webp'?density:.5
+         small[file]=await createImageBitmap(bitmap,{
+           resizeWidth:Math.ceil(k*bitmap.width),resizeHeight:Math.ceil(k*bitmap.height),resizeQuality:'high'
+         })
+       }
+       const bytes=bytesOf(small)
+       installTileScale(small,index)
+       const model=window.factory(small)
        let overlap=1,nibDiff=0
        for(const t of [23,46,82,90,110,159,200,225,286,312]){
          draw(t,.35);const high=pixels(0,0,c.width,c.height)
@@ -78,16 +100,17 @@ async function run(){
          const [x,y]=actor.nib(t),[u,v]=model.nib(t)
          nibDiff=Math.max(nibDiff,Math.hypot(x-u,y-v))
        }
-       densities.push({density,overlap,nibDiff,bytes:small.width*small.height*4})
-       model.dispose();small.close()
+       densities.push({density,overlap,nibDiff,bytes})
+       model.dispose()
+       for(const file of Object.keys(assets))small[file].close()
      }
      actor.dispose();draw(0)
      const blank=pixels(0,0,c.width,c.height).every(v=>v===0)
-     const bytesDecoded=bitmap.width*bitmap.height*4
-     bitmap.close()
+     const bytesDecoded=bytesOf(assets)
+     for(const bitmap of Object.values(assets))bitmap.close()
      return {loops,mirrors,maxTorsoDelta,drift,tipPeak,blank,timing,bytesDecoded,densities}
-   },art.toString('base64'))
-   const details={...report,bytesPacked:art.length,bytesJS:Buffer.byteLength(code)}
+   },art)
+   const details={...report,bytesPacked,bytesJS:Buffer.byteLength(code)}
    console.log(JSON.stringify(details,null,2))
    fs.writeFileSync(path.join(__dirname,'metrics.json'),JSON.stringify(details,null,2))
    assert.ok(report.loops.every(Boolean),'mismatched neutral poses')

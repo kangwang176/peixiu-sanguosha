@@ -1,11 +1,47 @@
 // 800×450 pose coordinates. The launch through the white crest has its own
 // shoulder cuts, turning wrist, crossed sleeve silhouettes and hair track.
-// Each pose stores only bone coordinates. All actions share a single atlas.
-const CCActor = assets => {
+// Body, sleeves, and ankle contact use the same clock and brush coordinates.
+/*MATERIAL*/
+/*ELBOW*/
+// Lining and ankle share one silhouette. Keep the current contact fixed
+// through a fractional frame, without cross-fading two outlines.
+const drawUnderRobe=(assets,keys,tile)=>(c,f)=>{
+  const n=Math.round(f),k=keys[n]
+  if(!k)return
+  const [id,x,y,w,h,px,py,anchor]=k
+  const next=keys[f<n?n-1:n+1]
+  const shift=next&&(n!==66&&n!==70)?(next[7]-anchor)*Math.abs(f-n):0
+  c.save()
+  if(f<17)c.globalAlpha*=Math.min(1,Math.max(0,(f-13)/4))
+  tile(c,assets['hem-'+id+'.webp'],x,y,w,h,px,py+anchor+shift,w,h)
+  c.restore()
+}
+
+const CCActor = (assets,makeCanvas=(w,h)=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h;return canvas
+}) => {
+  const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
+  const underRobe=drawUnderRobe(assets,/*HEM*/null,tile)
   let atlas=assets['cc-actor.webp']
   const bind=/*BIND*/null
   const mapX=atlas.width/bind.size[0],mapY=atlas.height/bind.size[1]
   const keys=/*KEYS*/null
+  const poses=/*SLOTS*/null
+  // Nib-only queries need no bitmap decode or material preparation.
+  let elbow=null
+  function prepare(owned=false){
+    if(elbow||!atlas)return
+    elbow=bindElbow(assets,poses.cap.find(v=>v[0]===90),makeCanvas,tile)
+    const source=atlas
+    atlas=clothCache(assets,makeCanvas,bind)
+    if(owned){
+      // The in-game loader owns these bitmaps, unlike stand-alone rig tests.
+      source.close?.()
+      assets['cc-actor.webp']=atlas
+    }
+  }
+  const sourceKey=Object.fromEntries(keys.map(k=>[k[0],k]))
   const {sin,cos,atan2,hypot,PI}=Math, rad=PI/180,tau=2*PI
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
   const slope=(l,r)=>l*r<=0?0:2*l*r/(l+r)
@@ -81,9 +117,8 @@ const CCActor = assets => {
   })
   function paint(c,frame,quality=1){
     if(!atlas)return
+    prepare()
     const pose=sample(frame).slice()
-    const offset=frame<70?0:frame<=90?smooth(70,90,frame):frame<=180?1:frame<252?1-smooth(0,10,Math.min(frame-180,251-frame)):1-smooth(0,10,Math.min(frame-252,359-frame))
-    pose[7]-=offset*2;pose[8]+=offset*3.1
     const [f,x,y,pitch,s,bx,by0,ex,ey,gx,gy,rx,ry,lean,swing,tx,ty,hx,hy,wx,wy,capX,capY,hangX,hangY,tailX,tailY]=pose
     const idle=f>=90&&f<180,entry=f<70,by=Math.max(by0,y+72*s)
     const cx=idle?384:x,cy=idle?72:y
@@ -144,18 +179,7 @@ const CCActor = assets => {
     }
     const [sx,sty]=socket(359,93),[fx,fy]=socket(411,113)
     c.save();c.scale(2,2)
-    const spread=.5-.5*cos(phase),pull=idle?0:lean*.33,rise=-.57*(by-163)
-    const settle=smooth(70,89,f)
-    at(bx,by,lean*rad*.14,405,163)
-    sprite('lining')
-    function leg(name,kx,ky,px,py,X,Y){
-      const a=atan2(Y-ky,X-kx)-atan2(py-ky,px-kx)
-      const len=clamp(hypot(X-kx,Y-ky)/hypot(px-kx,py-ky),.77,1.2)
-      at(kx,ky,a,kx,ky,1,len);sprite(name);c.restore()
-    }
-    leg('leftBoot',380,258,361,320,361-2.8*sin(phase)-3.4*spread+pull+7*(1-settle),320-2.1*spread+rise+1.25*sin(phase)+8*(1-settle))
-    leg('rightBoot',425,270,407,344,407-1.5*sin(phase)+1.6*spread-pull,344+rise-2*spread-1.55*sin(phase)+4*(1-settle))
-    c.restore()
+    underRobe(c,f)
     at(bx,by,lean*rad*.61,405,163,s,.983*s)
     for(let i=0;i<5;i++)silk('silk'+i,false)
     c.restore()
@@ -166,67 +190,108 @@ const CCActor = assets => {
     silk('hair',true,wind*11.2,.25)
     silk('locks',true,wind*8.3,.71)
     c.restore()
-    // Render a curved panel in UV coordinates aligned to its outer hem.
-    function panel(points,material,angle,opacity,rim=true){
-      const [l,t,w,h]=bind[material]
-      const co=cos(angle),si=sin(angle)
-      let lo=1e4,hi=-1e4,top=1e4,base=-1e4
-      c.save();c.globalAlpha*=opacity;c.beginPath()
-      const end=points.length
-      for(let i=0;i<end;i+=2){
-        const x=points[i],y=points[i+1]
-        const u=x*co+y*si,v=y*co-x*si
-        lo=Math.min(lo,u);hi=Math.max(hi,u);top=Math.min(top,v);base=Math.max(base,v)
-        const mx=.5*(x+points[(i+2)%end]),my=.5*(y+points[(i+3)%end])
-        if(!i)c.moveTo(mx,my)
-        else c.quadraticCurveTo(x,y,mx,my)
+    // Poses are stored as isolated garments. A single foreground texture per
+    // limb is selected in joint space; the continuously evaluated rig supplies
+    // its local matrix even between sampled poses. No second hand underneath.
+    const bounds=f<67?[0,66]:f<90?[70,90]:idle?[90,90]:f<252?[180,251]:[252,359]
+    const frontFrame=f>179&&(f<181||f>250&&f<253||f>358)?90:f
+    const choose=(part)=>{
+      const stamps=poses[part]
+      let hit=part==='rear'&&f>=204.5&&f<241?204:frontFrame
+      if(part==='rear'&&f>=304&&f<318)hit=319
+      if(idle)hit=90
+      if(hit===90)return stamps.find(v=>v[0]===90)
+      let best=null,score=1e6
+      for(const k of stamps){
+       const id=k[0]
+       if(id<bounds[0]||id>bounds[1])continue
+       const dist=Math.abs(id-hit)
+       if(dist<score){score=dist;best=k}
       }
-      c.quadraticCurveTo(points[0],points[1],.5*(points[0]+points[2]),.5*(points[1]+points[3]));c.closePath()
-      c.fillStyle='#4b265e';c.fill();c.clip()
-      c.save();c.rotate(angle)
-      c.drawImage(atlas,(l+3)*mapX,(t+3)*mapY,(w-6)*mapX,(h-6)*mapY,lo-1,top-1,hi-lo+2,base-top+2)
+      return best
+    }
+    function garment(name,start,end,targetA,targetB){
+      const stamp=choose(name)
+      if(!stamp)return
+      const [id,slot,l,t,w,h,X,Y,W,H]=stamp,key=sourceKey[id],tex=assets['pose-'+slot+'.webp']
+      const ax=key[start],ay=key[start+1],vx=key[end]-ax,vy=key[end+1]-ay
+      const [bx,by]=targetA,[u,v]=targetB
+      const angle=atan2(v-by,u-bx)-atan2(vy,vx)
+      const r=clamp(hypot(v-by,u-bx)/(hypot(vx,vy)||1),.72,1.23)
+      c.save();c.translate(bx,by);c.rotate(angle);c.scale(r,r);c.translate(-ax,-ay)
+      if(name!=='rear'||entry){
+        tile(c,tex,l,t,w,h,X,Y,W,H)
+      }else{
+        // The inside seam is registered on the wrist. The silk from there
+        // to the free corner follows its own path, with a quadratic falloff.
+        const k=clamp((ax+11-X)/W,.12,.88)
+        const u0=key[25]-ax,v0=key[26]-ay
+        const x=tailX-bx,y=tailY-by
+        const dx=clamp((x*cos(angle)+y*sin(angle))/r-u0,-21,21)
+        const dy=clamp((y*cos(angle)-x*sin(angle))/r-v0,-34,34)
+        tile(c,tex,l,t,k*w,h,X,Y,k*W,H)
+        for(let j=0;j<n;j++){
+          const a=j/n,b=(j+1)/n,p=k+(1-k)*a,d=(1-k)/n
+          const slope=(a+b)/((1-k)*W),intercept=a*a-(X+p*W)*slope
+          c.save();c.transform(1+dx*slope,dy*slope,0,1,dx*intercept,dy*intercept)
+          const run=d+(j===n-1?0:Math.min(blend/W,d*.32))
+          tile(c,tex,l+p*w,t,run*w,h,X+p*W,Y,run*W,H)
+          c.restore()
+        }
+      }
       c.restore()
-      if(material!=='mantle'){
-        c.fillStyle=material==='reverse'?'#4b175f85':'#46145199';c.fillRect(130,0,600,540)
+    }
+    function hemRibbon(path,angle,far){
+      const corners=[]
+      for(let i=0;i<path.length;i+=2)corners.push([path[i],path[i+1]])
+      const closed=corners.concat(corners.slice(0,2))
+      const [vx,vy]=[cos(angle),sin(angle)]
+      let left=1e4,right=-1e4
+      for(const [x,y] of corners){
+        const q=x*vx+y*vy
+        left=Math.min(left,q);right=Math.max(right,q)
       }
-      if(rim){c.lineWidth=1.12*s;c.strokeStyle='#ce936fbc';c.stroke()}
+      if(right-left<3)return
+      c.save()
+      const shade=c.createLinearGradient(vx*left,vy*left,vx*right,vy*right)
+      const colors=far?['#442444','#572b62','#77477d','#986d9e','#866893','#583662','#291637']:['#361b41','#834081','#5b2864','#87488c','#633679','#3e2053']
+      colors.forEach((v,i)=>shade.addColorStop(i/(colors.length-1),v))
+      c.fillStyle=shade
+      c.beginPath();c.moveTo(.5*(path[0]+path[2]),.5*(path[1]+path[3]))
+      for(let i=1;i<=corners.length;i++){
+        const [x,y]=closed[i],[u,v]=closed[i+1]
+        c.quadraticCurveTo(x,y,.5*(x+u),.5*(y+v))
+      }
+      c.closePath();c.fill()
+      if(far){
+         c.lineWidth=.81*s;c.strokeStyle='#bc926bcd';c.stroke()
+         c.save();c.clip()
+         c.globalAlpha*=.33
+         const [l,t,w,h]=bind.reverse
+         const axis=Math.max(25,Math.hypot(path[12]-rx,path[13]-ry))
+         c.save();c.translate(rx,ry);c.rotate(angle-PI*.5)
+         c.drawImage(atlas,l*mapX,t*mapY,w*mapX,h*mapY,-23,-18,axis+35,68)
+         c.restore()
+         c.globalAlpha=1
+         if(f<35||f>41)garment("rear",11,5,[rx,ry],[bx,by0])
+         c.restore()
+
+       }
       c.restore()
     }
-    if(entry){
-      const back=pose.slice(63)
-      const vx=back[12]-rx,vy=back[13]-ry,d=vx*vx+vy*vy||1
-      for(let i=0;i<back.length;i+=2){
-        const u=((back[i]-rx)*vx+(back[i+1]-ry)*vy)/d
-        const w=.21+.19*smooth(0,.7,u)
-        back[i]=mix(back[i],rx+u*vx,w);back[i+1]=mix(back[i+1],ry+u*vy,w)
-      }
-      panel(back,'reverse',.18+wave(.3)*.25,smooth(9,16,f)*.91)
-    }
-    // The back sleeve and fist rotate about the palm. Keep the hand at its
-    // measured position even when the arm pivots or recedes behind the torso.
-    const fa=atan2(ry-fy,rx-fx)-atan2(50,59)
-    const len=clamp(hypot(rx-fx,ry-fy)/hypot(59,50),.52*s,1.18*s)
-    at(rx,ry,fa,470,163,len,Math.max(.84*s,len))
-    if(entry){
-      c.beginPath();c.rect(393,75,91,108);c.clip();sprite('rear')
-    }else{
-      const [l,t,w,h,X,Y,z]=bind.rear
-      const u=tailX-rx,v=tailY-ry
-      const bendX=clamp((u*cos(fa)+v*sin(fa))/len-66,-20,23)
-      const bendY=clamp((v*cos(fa)-u*sin(fa))/Math.max(.84*s,len)-51,-72,32)
-      const edge=482,last=X+w/z
-      c.drawImage(atlas,l*mapX,t*mapY,(edge-X)*z*mapX,h*mapY,X,Y,edge-X,h/z)
-      for(let i=0;i<n;i++){
-        const width=(last-edge)/n,from=edge+width*i
-        const a=i/n,b=(i+1)/n,factor=(b*b-a*a)/width
-        c.save()
-        c.transform(1+bendX*factor,bendY*factor,0,1,(a*a-from*factor)*bendX,(a*a-from*factor)*bendY)
-        const seam=i<n-1?blend:0
-        c.drawImage(atlas,(l+(from-X)*z)*mapX,t*mapY,(width+seam)*z*mapX,h*mapY,from,Y,width+seam,h/z)
-        c.restore()
-      }
-    }
-    c.restore()
+    if(entry&&f>10){
+       const tail=pose.slice(63)
+       const da=atan2(tail[13]-ry,tail[12]-rx)
+       c.save();c.globalAlpha=smooth(10,15,f)
+       hemRibbon(tail,da+PI*.5,true)
+       const shrink=clamp(hypot(rx-fx,ry-fy)/hypot(59,50),.58*s,1.1*s)
+       c.beginPath();c.moveTo(fx,fy);c.lineTo(rx,ry);c.lineWidth=23*s;c.lineCap='round';c.strokeStyle='#411e4e';c.stroke()
+       c.beginPath();c.moveTo(rx-4,ry+4);c.lineTo(mix(tail[4],tail[20],.5),mix(tail[5],tail[21],.5));c.lineWidth=10*s;c.stroke()
+       at(rx,ry,atan2(ry-fy,rx-fx)-atan2(45,37),470,163,shrink,Math.max(.83*s,shrink))
+       c.beginPath();c.ellipse(446,146,42,51,-.53,0,tau);c.clip();sprite('rear');c.restore()
+       c.restore()
+    }else if(!entry)garment('rear',11,5,[rx,ry],[bx,by0])
+
     at(cx,cy,a,384,72,s,sy)
     if(entry&&f<=31){
       const dip=19-14*smooth(26,32,f)
@@ -235,53 +300,73 @@ const CCActor = assets => {
     }
     sprite('chest');c.restore()
     at(bx,by,lean*rad*.74+a*.36,405,163);sprite('silk5');c.restore()
-    // Split the crossing sleeve's silhouette at the recorded change of
-    // facing. The elbow, independent of this seam, always carries the radius.
-    const ax=sx-ex,ay=sty-ey,upper=hypot(ax,ay)
-    const turn=atan2(ay,ax),stretch=clamp(upper/37.7,.64*s,1.44*s)
+if(entry){
+       const cut=pose.slice(27,63)
+       // The fitted contour is drawn underneath the stitched pieces to keep
+       // the return edge continuous even when the source was wet.
+       for(let i=0;i<cut.length;i+=2){
+         const t=(f>29.5&&f<31.5?.01:.23)*smooth(4,28,hypot(cut[i]-ex,cut[i+1]-ey))
+         cut[i]=mix(cut[i],ex*.67+sx*.33,t)
+         cut[i+1]=mix(cut[i+1],ey*.67+sty*.33,t)
+       }
+       if(f>=29.5){
+         if(f>=29.5&&f<31.5){
+           cut[12]-=3*s;cut[14]-=2*s;cut[16]-=1*s
+         }
+         if(f>=29.5&&f<31.5){
+           const u=smooth(30,31,f),p=mix(324,323,u),q=mix(230,228,u)
+           c.save();c.beginPath()
+           c.moveTo(p+3,q-10);c.quadraticCurveTo(p-10,q+14,p-6+31*u,q+32)
+           c.lineTo(p+10+14*u,q+28);c.lineTo(p+19,q-12);c.closePath()
+           const inner=c.createLinearGradient(p-1,0,p+18,0)
+           ;['#7c498d','#e3bade','#8d5489','#45204c'].forEach((v,i)=>inner.addColorStop(i/3,v))
+           c.fillStyle=inner;c.fill();c.restore()
+         }
+         hemRibbon(cut,atan2(ey-sty,ex-sx)+PI*.5,false)
+       }
+    }
+    const SA=entry?capX:sx,SB=entry?capY:sty,length=hypot(ex-SA,ey-SB),roll=atan2(ey-SB,ex-SA)
+    c.save();c.translate(SA,SB);c.rotate(roll)
+    const lining=c.createLinearGradient(0,-10*s,0,14*s)
+    ;['#381839','#8a4590','#532a69','#42204f'].forEach((v,j)=>lining.addColorStop(j/3,v))
+    c.fillStyle=lining;c.beginPath();c.moveTo(-6*s,-6*s)
+    c.bezierCurveTo(6*s,-13*s,length*.75,-9*s,length,-8*s)
+    c.quadraticCurveTo(length+9*s,0,length,6*s)
+    c.bezierCurveTo(length*.7,12*s,0,14*s,-6*s,7*s);c.closePath();if(!entry||f>=32)c.fill();c.restore()
+    if(idle)elbow(c,phase,(x-384)*.86,(y-72)*.88)
+    else garment("cap",7,21,[ex,ey],[capX,capY])
+    at(x,y,pitch*rad,384,72);sprite("face");c.restore()
     if(entry){
-      const cut=pose.slice(27,63)
-      panel(cut,'satin',f<30?-.32:.12+wave(.36)*.19,.96)
+       if(f<4 || (f>=13&&f<=17)){
+         c.save();c.beginPath();c.moveTo(ex,ey);c.lineTo(gx,gy);c.lineCap='round';c.strokeStyle='#46233e';c.lineWidth=13*s;c.stroke();c.strokeStyle='#ac7758';c.lineWidth=8*s;c.stroke();c.strokeStyle='#5e3571';c.lineWidth=6*s;c.stroke();c.restore()
+       }
+       c.save();c.translate(tx,ty);c.rotate(atan2(hy-ty,hx-tx))
+       const L=hypot(hx-tx,hy-ty)
+       const r=clamp(hypot(gx-tx,gy-ty)/L,.2,.83)
+       c.fillStyle='#573223';c.fillRect(4,-.89,Math.max(0,L*r-7),1.78)
+       if(L>26)c.fillRect(L*r+3,-.8,Math.max(0,L*(1-r)-3),1.6)
+       c.fillStyle='#d59d56';c.fillRect(6,-1.25,3,2.5)
+       c.fillStyle='#372031';c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(4,-2.6,6,-1.15);c.lineTo(6,1.15);c.quadraticCurveTo(3,2,0,0);c.fill()
+       c.restore()
     }
-    if(!entry||f>=32){
-      const depth=entry?27:clamp(29+(hangY-ey-46)*.41+4.2*wave(.35),23,44)
-      at(ex,ey,turn,0,0,s,s)
-      const d=upper/s
-      c.beginPath();c.moveTo(-10,-5);c.bezierCurveTo(-4,-14,d*.38,-10,d-3,-11)
-      c.quadraticCurveTo(d+9,-12,d+10,1)
-      c.bezierCurveTo(d+11,11,d+8,depth*.72,d-1,depth*.81)
-      c.bezierCurveTo(d*.37,depth-3,-6,depth-1,-10,6)
-      c.quadraticCurveTo(-13,0,-10,-5);c.closePath()
-      const g=c.createLinearGradient(0,-14,0,depth)
-      ;['#472742','#77438d','#562b6e','#46205b','#311938'].forEach((col,i)=>g.addColorStop(i/4,col))
-      c.fillStyle=g;c.fill();c.clip()
-      at(0,0,atan2(14,35),324,107,stretch/s,depth/25)
-      c.globalAlpha*=.92;sprite('fold');c.restore()
-      c.restore()
+    garment("grip",15,7,[tx,ty],[ex,ey])
+    if(entry && f>23){
+      c.save();c.translate(tx,ty);c.rotate(atan2(hy-ty,hx-tx))
+      const L=hypot(hx-tx,hy-ty),g=clamp(hypot(gx-tx,gy-ty),11,L-5)
+      c.fillStyle='#381821';c.fillRect(8,-1.12,g-11,2.24)
+      if(L>g+5)c.fillRect(g+5,-1.03,L-g-5,2.06)
+      // Keep the tuft above the returning sleeve on the shaft's local axis.
+      const ink=c.createLinearGradient(0,0,7,0)
+      ink.addColorStop(0,'#261824');ink.addColorStop(.42,'#462a33');ink.addColorStop(1,'#be9881')
+      c.fillStyle=ink;c.beginPath();c.moveTo(0,0)
+      c.bezierCurveTo(2,-.25,3,-2.68,7.1,-1.33)
+      c.lineTo(7.1,1.27);c.quadraticCurveTo(4,2.46,0,0);c.fill()
+      c.strokeStyle='#482326';c.lineWidth=.4;c.stroke()
+      c.fillStyle='#76432a';c.fillRect(7,-1.45,3.2,2.9)
+      c.fillStyle='#ffd48a';c.fillRect(7,-1.4,.75,2.8);c.fillRect(9,-1.4,.75,2.8)
+      c.fillStyle='#ffe9b7ab';c.fillRect(10,-.76,g-14,.34);c.restore()
     }
-    if(!entry||f>=32){
-      const heading=clamp(turn+atan2(14,35),-.52,.49)
-      at(sx,sty,.36*a+.22*heading,0,0)
-      panel([-23,-5,2,-14,14,-5,11,9,14,19,-4,8,-13,-3],'mantle',.3,.95)
-      c.restore()
-    }
-    at(x,y,pitch*rad,384,72);sprite('face');c.restore()
-
-    // The measured elbow carries the sleeve. Keep fingers attached to the
-    // rotating palm and draw the shaft on both sides of the pinching fingers.
-    const reach=clamp(hypot(ey-gy,ex-gx)/hypot(32,42),.48*s,1.38*s)
-    c.save();c.translate(gx,gy);c.rotate(atan2(ey-gy,ex-gx));c.scale(reach,1.1*s);c.rotate(-atan2(32,42));c.translate(-282,-75)
-    sprite('grip');c.restore()
-    at(tx,ty,atan2(gy-ty,gx-tx),0,0,1)
-    const shaft=hypot(gx-tx,gy-ty),butt=hypot(hx-gx,hy-gy)
-    c.scale(s,s)
-    const r=shaft/s,h=butt/s
-    c.fillStyle='#512e20';c.fillRect(7,-1.4,r-9,2.8);c.fillRect(r+4,-1.4,h-4,2.8)
-    c.fillStyle='#d18a3c';c.fillRect(8,-1.5,3,3);c.fillRect(r+h-2,-1.45,1,2.9)
-    c.fillStyle='#dd9b5a';c.fillRect(11,-.94,r-13,.52)
-    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(4,-2.1,8,-1.2)
-    c.lineTo(8,1.2);c.quadraticCurveTo(5,2.5,0,0);c.fillStyle='#331f24';c.fill()
-    c.restore();c.restore()
+    c.restore()
   }
-  return {paint,nib,dispose(){atlas=null}}
+  return {paint,nib,prepare,dispose(){atlas=null;elbow=null}}
 }

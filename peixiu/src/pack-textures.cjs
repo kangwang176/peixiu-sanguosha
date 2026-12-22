@@ -4,9 +4,36 @@ const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp'),cp=
 const root=__dirname,folder=path.join(root,'skin-data');
 fs.mkdirSync(folder,{recursive:true});
 const write=(name,buf)=>{fs.writeFileSync(path.join(folder,name),buf);return buf.length};
+// Render the disabled-motion and loading states from the same idle pose as
+// the gallery. These WebPs are checked in, so normal builds need no canvas.
+async function canglongStills(){
+ const {createCanvas,loadImage}=require('@napi-rs/canvas');
+ const assets={};
+ for(const dir of ['rig-cc','rig-water']){
+  const art=path.join(root,dir,'art');
+  for(const name of fs.readdirSync(art).filter(f=>f.endsWith('.webp')))
+   assets[name]=await loadImage(path.join(art,name));
+ }
+ const source=['rig-cc','rig-water'].map(dir=>fs.readFileSync(path.join(root,dir,'rig.js'),'utf8')).join('\n;\n');
+ const [actor,water]=new Function('assets','make',source+'\nreturn [CCActor(assets,make),CCWater(assets)]')(assets,createCanvas);
+ const frame=122,tip=actor.nib(frame);
+ for(const [name,width,q,offset,quality] of [['ccHomeStill',1280,.8,0,85],['ccPose',414,.5,193,93]]){
+  const canvas=createCanvas(width,900*q),ctx=canvas.getContext('2d');
+  ctx.setTransform(q,0,0,q,-offset,0);
+  water.paint(ctx,frame,'back',q,tip);
+  water.paint(ctx,frame,'rear',q,tip);
+  actor.paint(ctx,frame,q);
+  water.paint(ctx,frame,'front',q,tip);
+  const data=await sharp(canvas.toBuffer('image/png')).webp({quality,effort:6,smartSubsample:true}).toBuffer();
+  console.log(name,write(name+'.webp',data));
+ }
+ actor.dispose();water.dispose();
+}
 async function main(){
  let bytes=0,old=0;
- const entries=[['ccHomeStill','canglong-cover.jpg',85,1280],['ccPose','canglong-pose.jpg',93],
+ await canglongStills();
+ if(process.argv.includes('--canglong-only'))return;
+ const entries=[
   ['dcStill','dingchuan.jpg',88,700],['dcHomeStill','dingchuan-cover.jpg',85,1280],['dcPose','dingchuan-pose.jpg',93],
   ['scene','desk2.jpg',85],['portraits','pairArt.jpg',90],['atlasink','landArt.jpg',84],['peixiuXingyu','peixiu-skin-xingyu.jpg',88],
   ...[0,1,2,3].map(i=>['ink'+i,'ink/classic'+i+'.png',94]),['basic-sheet','ink/sheet0.png',94],

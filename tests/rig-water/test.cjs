@@ -2,18 +2,25 @@
 const {createCanvas,loadImage}=require('@napi-rs/canvas'),path=require('node:path'),fs=require('node:fs')
 const assert=require('node:assert/strict')
 const src=path.resolve(__dirname,'../../peixiu/src')
+const installTileScale=new Function(fs.readFileSync(path.join(src,'limited-rigs.js'),'utf8')+'\nreturn installTileScale')()
 const out=__dirname
 const sample=[0,10,20,30,35,41,48,54,63,66,68,70,78,87,142,200,212,235,274,286,290,294,299,305,310,318,324,331,340,352]
 async function get(folder,name,portrait=false){
- const dir=path.join(src,folder),assets={}
- for(const f of fs.readdirSync(dir+'/art'))assets[f]=await loadImage(dir+'/art/'+f)
- if(portrait)for(const key of ['water-tide.webp','water-mid.webp','water-late.webp']){
-  const img=assets[key],small=createCanvas(Math.ceil(img.width*.6),Math.ceil(img.height*.6))
-  small.getContext('2d').drawImage(img,0,0,small.width,small.height)
-  assets[key]=small
+ const dir=path.join(src,folder),assets={},index={}
+ for(const file of fs.readdirSync(dir+'/art')){
+  if(!file.endsWith('.webp'))continue
+  const img=await loadImage(path.join(dir,'art',file))
+  index[file]=[0,0,img.width,img.height]
+  const k=/^(fx|tide)-/.test(file)?.5:/^water-(tide|mid|late)\.webp$/.test(file)?.6:1
+  if(portrait&&k<1){
+   const small=createCanvas(Math.ceil(img.width*k),Math.ceil(img.height*k))
+   small.getContext('2d').drawImage(img,0,0,small.width,small.height)
+   assets[file]=small
+  }else assets[file]=img
  }
- const model=new Function('assets',fs.readFileSync(dir+'/rig.js','utf8')+'\nreturn '+name+'(assets)')(assets)
- return model
+ if(portrait)installTileScale(assets,index)
+ const factory=new Function(fs.readFileSync(dir+'/rig.js','utf8')+'\nreturn '+name)()
+ return factory(assets,createCanvas)
 }
 ;(async()=>{
  const w=await get('rig-water','CCWater')
@@ -59,8 +66,8 @@ async function get(folder,name,portrait=false){
    const data=tiny.getImageData(0,0,320,188).data
    for(const i of [0,319,320*187,320*188-1])assert.equal(data[i*4+3],255,n+' missing background at '+i)
  }
- // Portrait assets are decoded at 60%. A crop in source pixels can turn the
- // foreground wave into a hard-edged block under the feet, only on the card.
+ // Portrait wave textures decode at 60% and spray/effect atlases at 50%.
+ // Incorrect source rectangles can create hard edges only on the card.
  const reduced=await get('rig-water','CCWater',true)
  const layer=createCanvas(400,225).getContext('2d');layer.scale(.25,.25)
  const coverage=(model,n)=>{

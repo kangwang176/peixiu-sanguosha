@@ -3,7 +3,103 @@
 // The visible spine runs continuously from the bottom curl to the jaw joint.
 // Its last bone carries the skull, crest, hanging lower jaw and eye reflections.
 // The bend behind the hand separates the front water from the far coil.
+// Advect two islands with the supporting waves and keep the near wake below
+// the arm. Phase always advances; phases meet exactly at the four handoffs.
+const Foam = (assets,tile)=>{
+ const frames=[assets['tide-0.webp'],assets['tide-1.webp']]
+ const {min,max,PI,sin,cos}=Math
+ const fade=(a,b,x)=>{const v=max(0,min(1,(x-a)/(b-a)));return v*v*(3-2*v)}
+ return function foam(c,s,pass){
+   const {f,joints}=s
+   if(f<12)return
+   const atk=f>=180&&f<252,skill=f>=252,early=f<68.15
+   const t=skill?f-252:atk?f-180:f-90
+   const cycle=t/(skill?108:atk?72:90),phase=2*PI*cycle
+   const gust=atk?fade(11,24,t)*fade(66,45,t):0
+   const power=skill?fade(9,34,t)*fade(90,66,t):0
+   const shown=skill?1-fade(30,37,t)*fade(79,68,t):1
+   const run=30*(cycle+1),base=Math.floor(run),u=run-base
+   const dx=7*sin(phase)-gust*8,dy=4*cos(phase)+10*gust-6*power
+   c.save()
+   function strip(x,y,w,h,X,Y,W,H,a){
+     if(a<.002)return
+     const sample=(i,v)=>{
+       const n=i%30,src=frames[n<15?0:1],k=n%15
+       c.globalAlpha=v
+       tile(c,src,512*(k%3)+x+1,332*Math.floor(k/3)+y+1,w-2,h-2,X+1,Y+1,W-2+(pass===1?.7:0),H-2)
+     }
+     sample(base,a*(1-u)/(1-a*u))
+     sample(base+1,a*u)
+   }
+   if(pass===0){
+     const appear=fade(69,82,f)*shown
+     strip(380,0,132,154,126+7*sin(phase-3.64)-22*gust+18*power,12+6*cos(phase-3.64)-gust*12,130,164,.93*appear)
+   }else if(pass===2){
+     // The entry camera pulls the bank down, then back up at the flash.
+     const track=[[0,256],[14,108],[24,46],[29,71],[38,95],[45,18],[53,44],[66,80],[69,62]]
+     let rise=0
+     if(early){
+       let k=1;while(k<track.length-1&&track[k][0]<f)k++
+       const [l,x]=track[k-1],[r,y]=track[k]
+       rise=x+(y-x)*(f-l)/(r-l)
+     }
+     strip(0,0,380,198,146+dx,241+dy+rise-(early?7:4),398,231,.96*fade(12,24,f))
+     if(!early){
+       const spray=assets['water-glints.webp'],gate=fade(69,79,f)
+       for(let i=0;i<96;i++){
+         const a=(i*.91717)%1,b=(i*.6713)%1,k=(i*.4476)%1
+         const u=(a+cycle*(2+(i%3))+2)%1
+         const v=4*u*(1-u),edge=i<59
+         const x=edge?566+142*b+124*u:288+154*b+118*u
+         const y=(edge?431:331+(x-342)*.38)+dy*.7-v*(14+k*k*(edge?95:56)*(1+gust*.52+power*.35))
+         const r=(.45+1.45*b*b)*(edge?1:.85)
+         c.globalAlpha=v*gate*(.37+k*.57)
+         c.drawImage(spray,0,0,64,64,x-r*2.7,y-r*2.45,r*5.4,r*4.9)
+         c.fillStyle='#d0e9f4';c.fillRect(x-.5*r,y-.5*r,r,r)
+       }
+     }
+   }else if(f>=70&&shown>.005){
+     // Follow the same rib samples as the real-time body, including the
+     // forward lunge. Each island is projected relative to the local tangent.
+     const wake=fade(70,82,f)*shown
+     function point(u){
+       const z=u*(joints.length-1)/13,j=Math.floor(z),k=z-j
+       return [joints[j].x+k*joints[j].dx,joints[j].y+k*joints[j].dy]
+     }
+     const count=20
+     let [x,y]=point(6.16)
+     for(let i=0;i<count;i++){
+       const [nx,ny]=point(6.16-3.78*(i+1)/count)
+       const span=512/count,alpha=fade(0,3,i)*fade(count-1,count-4,i)
+       c.save();c.transform((nx-x)/span,(ny-y)/span,0,.95,x,y)
+       strip(i*span,198,span+2,134,-1,-66,span+2,134,.69*alpha*wake)
+       c.restore();x=nx;y=ny
+     }
+   }
+   // Fine backlit spray at the two changes of direction. Particles travel
+   // ahead of the rim and fall back to it, always yielding to the brush.
+   if(pass===0&&s.show>.005&&s.head.u>7.5){
+     const joint=joints[Math.round(6.96*(joints.length-1)/s.head.u)]
+     const sprite=assets['water-glints.webp']
+     for(let k=0;k<42;k++){
+       const a=(k*.61803398875)%1,b=(k*.3479)%1,h=(k*.89927)%1
+       const u=(a+cycle*(2+(k%2))+2)%1
+       const lift=4*u*(1-u)
+       const X=joint.x+(u-.42)*40-11-37*lift*h
+       const Y=joint.y+22-u*70-lift*(20+b*52)
+       c.save();c.translate(X,Y);c.rotate(-2+1.9*u);c.globalAlpha=s.show*fade(7.5,8.8,s.head.u)*lift*(.55+.4*b)
+       const size=.3+2.5*h
+       c.drawImage(sprite,64,0,64,64,-size*1.8,-size,size*3.6,size*2)
+       c.restore()
+     }
+   }
+   c.restore()
+ }
+}
+
 const CCWater=assets=>{
+ const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
+ const mistLayer=Foam(assets,tile)
  const {PI,sin,cos,min,max,abs,atan2,hypot,floor,pow}=Math,tau=2*PI
  const material=part=>assets['water-'+part+'.webp']
  const [mid,late,glints,stream,veil,tide,face,jaw,crest,profile]=['mid','late','glints','stream','veil','tide','fang','jaw','crest','profile'].map(material)
@@ -104,6 +200,18 @@ const CCWater=assets=>{
      }
      joints.push({x:p[0],y:p[1],r:p[2],u:k,s:length})
    }
+   // Preserve the original material coordinates in .s. Only the submerged
+   // end moves, leaving the position and texture of the visible body alone.
+   function curlBelowBank(){
+     for(let i=0;i<joints.length-1&&joints[i].u<1;i++){
+       const a=joints[i],b=joints[i+1],z=ease(1,0,a.u),next=ease(1,0,b.u)
+       a.x-=43*z;a.y+=41*z;a.r*=1-.48*z
+       a.dx=b.x-43*next-a.x;a.dy=b.y+41*next-a.y
+       a.len=hypot(a.dx,a.dy)
+     }
+   }
+   if(!early)curlBelowBank()
+
    const head=joints[joints.length-1],neck=bone(max(0,lead-.58))
    const pitch=early?atan2(head.y-neck[1],head.x-neck[0]):atk?spline(lunge,t,4):.065*sin(phase)
    const inflate=atk?spline(lunge,t,3):1+.021*sin(phase)
@@ -172,10 +280,11 @@ const CCWater=assets=>{
      c.save()
      c.translate(b.x,b.y);c.rotate(angle)
      c.scale(-1,-1)
+     c.globalAlpha*=ease(0,.85,b.u)
      const peel=ease(5.8,7.4,b.u)
-     if(peel<1)c.drawImage(stream,uv+54-w*.89,0,w*.89,96,-b.len-pad,-.66*radius,w,1.32*radius)
+     if(peel<1){const opacity=c.globalAlpha;c.globalAlpha*=1-peel;c.drawImage(stream,uv+54-w*.89,0,w*.89,96,-b.len-pad,-.66*radius,w,1.32*radius);c.globalAlpha=opacity}
      if(peel>0){
-       c.globalAlpha*=peel*(front?1:.77)
+       c.globalAlpha*=peel*(.98-.21*ease(6.2,7.15,b.u))
        c.drawImage(veil,uv+54-w*.89,0,w*.89,96,-b.len-pad,-.66*radius,w,1.32*radius)
      }
      // Tangent-aligned upper material from the repaired reach behind the
@@ -234,6 +343,20 @@ const CCWater=assets=>{
    c.restore()
  }
 
+// Offsets in 800x450 stage coordinates, registered to the existing bank
+// (including its own motion) and the moment the visible ankle meets foam.
+function contactBank(c,s,rear=false){
+ const {f,early}=s
+ const z=early?track(f,[[0,0],[11,0],[14,14],[16,16],[19,19],[21,15],[24,24],[26,28],[29,50],[32,69],[35,67],[39,46],[41,54],[45,65],[48,58],[53,48],[57,48],[60,50],[64,64],[68,65]]):
+   track(f,[[68,16],[78,19],[90,12],[100,13],[109,20],[122,24],[135,29],[143,25],[156,17],[168,14],[180,12],[186,13],[189,18],[193,37],[196,43],[202,32],[209,23],[214,26],[220,23],[228,17],[236,24],[241,30],[244,23],[248,14],[252,12],[266,16],[280,23],[295,29],[306,29],[314,32],[320,29],[328,23],[341,15],[352,13],[360,12]])
+ const slope=early ? .079 : .013
+ c.save()
+ c.transform(1,slope,0,1,0,z-slope*(early?370:404))
+ if(rear)bank(c,s)
+ else mistLayer(c,s,2)
+ c.restore()
+}
+
  function bank(c,s){
    const {time,phase,gust,f,q,early,flow}=s
    const dx=sin(phase)*7-8*gust,dy=4*cos(phase)+10*gust-5-6*s.power+(early?track(f,[[0,256],[14,108],[24,46],[29,71],[38,95],[45,18],[53,44],[66,80],[69,62]]):0)
@@ -244,7 +367,7 @@ const CCWater=assets=>{
    const peak=397+11*sin(phase+.63),amplitude=25-7*gust-2*cos(phase)
    const liftAt=x=>42*ease(438,662,x)-amplitude*Math.exp(-(((x-peak)/118)**2))
    for(let x=-18;x<818;x+=22){
-     const h=liftAt(x),slope=(liftAt(x+22)-h)/22
+     const h=liftAt(x)-(early?11:6),slope=(liftAt(x+22)-liftAt(x))/22
      c.save();c.transform(1,slope,0,1,0,h-slope*x)
      c.drawImage(tide,(x+18)*tide.width/836,0,22.7*tide.width/836,tide.height,x,202,22.7,317.3)
      c.restore()
@@ -330,36 +453,61 @@ const CCWater=assets=>{
    c.restore()
  }
  // The dilating front has a dark outer bank and two sharper light rims.
+ // Each surge opens from a small wet ring then rips apart twice. Graduated
+ // speeds keep the leading wall of air ahead of the later curls of water.
  function roar(c,s){
    const {t,head}=s
-   if(t<23||t>51)return
-   const x=head.x-36,y=head.y+47
-   for(let i=0;i<3;i++){
-     const u=(t-23-i*2.2)/19
+   if(t<22||t>56)return
+   const x=head.x-48,y=head.y+49
+   for(let i=0;i<5;i++){
+     const v=t-[23.8,28.3,30,35.8,39.9][i]
+     const u=v/21
      if(u<0||u>1)continue
-     const cx=x-u*594,cy=y+41*u,xr=7+133*u,yr=13+233*u
-     const amp=ease(0,.18,u)*ease(1,.57,u)*.76
-     ripple(c,cx,cy,xr,yr,-.34,amp,.56+u,5.57+u,4.6)
-     ripple(c,cx+3,cy,xr*.87,yr*.93,-.36,amp*.68,-2.76+u,-.6+u,2.7)
-     ripple(c,cx-6,cy,xr*1.14,yr*1.06,-.34,amp*.46,2.6-u,5.3-u,1.9)
-     for(let j=0;j<13;j++){
-       const [a,b,d]=grains[j],v=a*1.85*PI+u,px=xr*cos(v),py=yr*sin(v)
-       glow(c,cx+px*.94+py*.33,cy+py*.94-px*.33,5+18*b,1.5+3*d,amp,atan2(yr*cos(v),-xr*sin(v))-.32)
+     const amp=ease(0,.084,u)*ease(i<3?1:.77,i<3?.56:.29,u)*(.83-i*.087)
+     if(amp<.008)continue
+     const cx=353-263*u-245*u*u,cy=151+15*sin(u*PI)+i*2
+     const xr=39+121*u,yr=xr*1.24,turn=.41*u+i*.7
+     const begin=-3.5+.75*u+.46*cos(turn)
+     // Broken upper rim. Spiral tails are occluded by the lower coil.
+     ripple(c,cx,cy,xr,yr,-.24,amp,begin,-.04-.45*i/4,2.42)
+     ripple(c,cx-2,cy-3,xr*1.06,yr*1.01,-.25,amp*.8,begin+.64,-.48,1.37)
+     ripple(c,cx,cy,xr,yr,-.24,amp*.9,.14-.4*sin(turn),2.29-.24*u,3.1)
+     ripple(c,cx-3,cy,xr*1.04,yr*1.12,-.24,amp*.48,1.14,2.69,1.32)
+     for(let j=0;j<20;j++){
+       const [a,b,d,m]=grains[(j+i*17)%grains.length],v=a*1.85*PI+u
+       const r=.94+.23*sin(v+turn)*m
+       const px=xr*cos(v)*r,py=yr*sin(v)*r
+       const cx2=cx+px*.97+py*.24,cy2=cy+py*.97-px*.24
+       const theta=atan2(yr*cos(v),-xr*sin(v))-.24
+       glow(c,cx2,cy2,3+16*b,1.5+3.4*d,amp,theta)
+       if(m>.77)bead(c,cx2,cy2,1+2.6*d,theta,amp)
      }
    }
-   const z=ease(27,33,t)*ease(44,35,t)*.79
+   const z=ease(26,33,t)*ease(49,37,t)
    c.save();c.globalCompositeOperation='screen'
-   for(let i=0;i<3;i++){
-     const cx=366-(t-27)*14+18*sin(t*.35+i),cy=137+(i-1)*21+3*sin(t*.59)
-     glow(c,cx,cy,254,28,.95*z,.11*i-.11)
-     glow(c,cx+23,cy,132,47,.54*z,.11*i-.11)
+   for(let i=0;i<4;i++){
+     const u=sat((t-27-.7*i)/16)
+     const cx=396-223*u+15*sin(t*.35+i),cy=148+(i-1.5)*21+4*sin(t*.59)
+     const k=.4+1.4*sin(PI*u)
+     glow(c,cx,cy,121*k,25,.72*z,.05-i*.109)
+     glow(c,cx+23,cy,93*k,45,.47*z,.05-i*.109)
    }
-   for(let i=0;i<12;i++){
+   for(let i=0;i<20;i++){
      const [a,b,d,m]=grains[i],u=fract(a+(t-23)/13)
-     glow(c,x+12-456*u,y+u*(b*180-85)+d*16,(.43+m)*99,5+10*m,z*sin(PI*u)*.62,(85-180*b)/456)
+     glow(c,x+12-456*u,y+u*(b*180-85)+d*16,(.45+m)*119,4+13*m,z*sin(PI*u)*.85,(85-180*b)/456)
    }
    c.restore()
+   for(let i=0;i<21;i++){
+     const [a,b,d,m]=grains[i]
+     const u=(t-27-15*a)/(5+6*d)
+     if(u<=0||u>=1)continue
+     const px=x-352*u,py=y+u*(b*141-60)+24*u*u
+     const size=1.75+5*d
+     bead(c,px,py,size,PI+(60-141*b)/352,.66*z*sin(u*PI))
+   }
  }
+
+
  function bead(c,x,y,r,heading,alpha){
    if(r<1||alpha<.01)return
    c.save()
@@ -370,80 +518,159 @@ const CCWater=assets=>{
    c.drawImage(jet,179,10,57,35,-17,-16,57,35)
    c.restore()
  }
- function drops(c,s,front,nib){
-   const t=s.t
+ // The forward roar changes the silhouette of both the snout and the
+ // gill fan. The atlas carries only these wet patches, registered at the
+ // eye. They travel continuously with the tracked end of the water spine.
+ const casting=assets['fx-casting.webp'],lungeArt=assets['fx-lunge.webp']
+ function poseTile(c,tex,index,w,h,stride,x,y,width,height){
+   const i=Math.round(index)
+   tile(c,tex,(i%stride)*(w+4)+2,floor(i/stride)*(h+4)+2,w,h,x,y,width,height)
+ }
+ function bellow(c,s){
+   const {t,head:h}=s
+   // Do not dissolve between dissimilar jaw poses. Follow the eye joint
+   // through the foreshortened launch with exactly one silhouette.
+   if(t<22.65||t>=64.65)return head(c,s)
+   c.save()
+   const strike=ease(22.65,25.7,t),settle=ease(59,64.65,t)
+   c.translate(h.x+8*ease(21,27,t)*ease(55,47,t),h.y)
+   c.rotate(-.26*(1-strike)+.03*settle)
+   c.scale(.74+.26*strike-.03*settle,.78+.22*strike-.03*settle)
+   c.translate(-h.x,-h.y)
+   const index=max(0,min(t-25,39))
+   const angle=track(t,[[24,0],[30,.07],[38,.27],[44,.38],[51,.55],[55,.48],[61,.12],[64,.03]])
+   const cx=h.x-8,cy=h.y+13
+   c.save()
+   c.translate(cx,cy);c.rotate(angle)
+   glow(c,-3,42,94,121,.67)
+   glow(c,-5,46,62,77,.78)
+   c.restore()
+   const d=1+.035*ease(25,30,t)*ease(53,39,t)
+   c.save()
+   c.translate(h.x-10,h.y-8);c.rotate(.88)
+   c.drawImage(veil,193,2,61,92,-24,-23,49,50)
+   c.restore()
+   // The free end of the flowing throat has a sharp lower lip. Its
+   // underside is a separate hinged piece, even during foreshortening.
+   const lip=track(t,[[25,-8],[31,-13],[37,-31],[44,-45],[49,-56],[52,-60],[56,-47],[60,-25],[64,-18]])
+   const opening=track(t,[[25,120],[31,122],[37,120],[44,117],[49,97],[52,89],[56,90],[60,95],[64,103]])
+   c.save();c.translate(h.x+d*lip,h.y+opening*d)
+   c.rotate(atan2(-lip-6,opening-24))
+   c.scale(.96,d*opening/111)
+   c.drawImage(jaw,-79,-186)
+   c.restore()
+   poseTile(c,lungeArt,index,232,228,8,h.x-98*d,h.y-103*d,232*d,228*d)
+   bloom(c,h.x,h.y,27,.46)
+   glow(c,h.x-3-33*angle,h.y+55,39,81,.32+.15*sin(t*.51),angle)
+   c.restore()
+ }
+ // From the dry cut in the original action. A broad bloom sits behind the
+ // shoulders, while only the fast leading wave passes across the sleeves.
+ function cast(c,s,front,nib){
+   const {t}=s
    if(t<32||t>79)return
    const [x,y]=nib&&nib.length===2?[nib[0]*.5,nib[1]*.5]:[235,42]
    const charge=ease(33,46,t)*ease(52,46,t)
-   const release=ease(48,53,t)*ease(66,56,t)
+   const release=ease(48,51,t)*ease(59,54,t)
+   const tail=ease(33,46,t)*ease(73,61,t)
+   const art=ease(38,44,t)*ease(69,64,t)
+   const tick=max(0,min(29,t-39))
    if(!front){
-     const a=ease(33,48,t)*ease(75,61,t)
-     bloom(c,409,184,342,.20*charge+.35*release)
+     c.save()
+     glow(c,403,182,339,284,.5*tail+.31*release)
+     glow(c,413,174,262,238,.21*tail+.41*release)
+     for(let j=0;j<31;j++){
+       const [a,b,v,r]=grains[j]
+       const u=fract(a+(t-35)*.026)
+       const angle=b*tau+.023*t,w=37+u*130+43*release
+       const px=403+w*cos(angle),py=166+w*.8*sin(angle)
+       glow(c,px,py,(23+v*81)*(1.6-u),4+r*26,tail*(.18+release*.25)*sin(PI*u),angle)
+     }
      for(let i=0;i<3;i++){
-       const v=t*.156+i*2.1
-       ripple(c,384,214,119+37*release+i*8,186+i*12,-.35,a*.53,v,v+1.92,3)
+       const v=t*.132+i*2.1
+       ripple(c,382,224,128+30*release+i*8,184+i*14,-.35,tail*.32,v,v+1.72,3)
      }
-     for(let i=0;i<14;i++){
-       const [l,m,h,u,b]=grains[i]
-       const k=fract(l+(t-32)*.012),r=(.76+.42*b)*(1-.53*charge+.57*release)
-       const px=404+cos(k*tau)*166*r,py=176+sin(k*tau)*133*r
-       bead(c,px,py,5+11*m,PI+k,a*(.74+.26*u))
+     if(art>0){
+       c.globalAlpha=art
+       poseTile(c,casting,tick,464,238,5,0,0,580,297)
      }
+     c.restore()
      return
    }
    if(charge>.02){
-     bloom(c,x,y,43,charge*.59)
+     bloom(c,x,y,52,charge*.76)
      for(let i=0;i<5;i++){
        const [a,b,d]=grains[i],u=fract(a+t*.061)
        const angle=b*tau+t*.11,r=(1-u)*(42+41*d)
-       bead(c,x+cos(angle)*r,y+sin(angle)*r,3+d*6,angle+PI,charge*sin(u*PI))
+       const px=x+cos(angle)*r,py=y+sin(angle)*r
+       bead(c,px,py,3+d*5,angle+PI,charge*sin(u*PI)*.73*ease(33,53,hypot(px-404,py-70)))
      }
      bead(c,x,y,3+9*charge,-2.74,charge)
    }
-   // Measured centre of the water jet on the final shot. It sweeps in
-   // front of the shoulder and fades into a separate spray behind the head.
    if(release>.001){
-     const lead=500-535*ease(47,57,t),tail=548-594*ease(52,66,t)
-     const axis=x=>78+.27*(x-305)+(t-53)*2.6
+     const axis=x=>78+.27*(x-305)
      c.save()
-     for(let i=0;i<13;i++){
-       const [a,b,r,h]=grains[i]
-       const dy=57*(b-.5)*r,dx=(h-.5)*41,glowY=axis(tail)+dy*1.6
-       c.beginPath()
-       c.moveTo(tail+dx,glowY)
-       c.quadraticCurveTo((tail+lead)*.5,axis((tail+lead)*.5)+dy+sin(t*.6+a*8)*22,lead+dx,axis(lead)+dy)
-       c.globalAlpha=release*(i<4?.40:.24)
-       const grad=c.createLinearGradient(tail+dx,glowY,lead+dx,axis(lead))
-       const col=i<3?'59,193,228':'179,235,248'
-       for(const [k,alpha] of [[0,0],[.13,.61],[.40,1],[.84,.85],[1,.17]])grad.addColorStop(k,'rgba('+col+','+alpha+')')
-       c.strokeStyle=grad
-       c.lineWidth=i<4?6+5*h:1+4*h
-       c.lineCap='round';c.stroke()
-     }
-     c.globalCompositeOperation='screen'
-     for(let i=0;i<21;i++){
-       const [a,b,r,h]=grains[i],px=lerp(tail,lead,fract(a+t*.07))
-       glow(c,px,axis(px)+(b-.5)*32,85+125*h,4+28*r,release*.81,.25+(a-.5)*.13)
-     }
+     c.beginPath();c.moveTo(0,0);c.lineTo(270,0)
+     c.lineTo(358,72);c.quadraticCurveTo(389,101,437,96);c.lineTo(520,107);c.lineTo(543,174)
+     c.lineTo(316,114);c.lineTo(242,127);c.lineTo(0,128);c.closePath();c.clip()
+     c.globalAlpha=release
+     poseTile(c,casting,tick,464,238,5,0,0,580,297)
      c.restore()
-     c.save();c.translate(lead,axis(lead))
-     c.globalAlpha*=release*.95
-     const d=.73+release*.47
-     c.drawImage(jet,0,0,166,108,-123*d,-48*d,166*d,108*d)
+     const lead=450-548*ease(47,54,t),end=550-592*ease(53,61,t)
+     c.save();c.globalCompositeOperation='screen'
+     for(let j=0;j<25;j++){
+       const [a,b,h,r]=grains[j],u=fract(a+t*.073)
+       const px=lerp(end,lead,u),py=axis(px)+(b-.5)*46
+       glow(c,px,py,80+134*h,6+26*r,release*(.34+.52*h)*sin(PI*u)*ease(66,87,py+.2*(396-px)),.26+(a-.5)*.05)
+     }
      c.restore()
    }
-   for(let i=0;i<18;i++){
+   for(let i=0;i<19;i++){
      const [a,b,d,m]=grains[i]
-     const u=(t-45-i*.61)/(12+d*9)
+     const u=(t-47-i*.57)/(13+10*d)
      if(u<0||u>1)continue
-     const px=516-u*647,py=162+u*(314*b-276)+23*u*u
-     const r=(i===0?21:4+10*a)*(1+.34*u),rot=PI+atan2(276-b*314-46*u,647)
-     const amp=ease(0,.16,u)*ease(1,.77,u)
-     const face=ease(0,24,Math.hypot(px-402,py-65)-36)
-     glow(c,px+r*.82,py,r*4,r*1.7,amp*.74*face,rot)
-     bead(c,px,py,r,rot,amp*face)
+     const px=520-u*556,py=172+u*(335*b-264)+23*u*u
+     const amp=sin(PI*u)*.68
+     const face=ease(0,28,hypot(px-402,py-65)-41)
+     glow(c,px,py,8+27*a,2+8*m,amp*face,atan2(264-b*335,556))
    }
  }
+
+
+ // A six-sample ribbon follows the tracked tip, even after the wrist
+ // changes direction. Never accumulate the previous render on the canvas.
+ const brushTrack=[[[243.08,64.25],[243.5,64.16],[243.91,64.09],[244.3,65.04],[244.67,68.01],[245,72],[242.65,78.56],[256.03,60.07],[281.03,36.71],[305.13,30.3],[328,22],[367,17],[402,25],[434,29],[450,35],[465,43],[446,24],[377,-3],[331,-10],[261,20],[243,37],[242.39,37],[241.89,37],[241.5,37],[241.22,37],[241.06,37],[241,37],[241,37],[241,37],[241,37],[241,37],[241,37],[241,37]],[[263,31.36],[263,31.64],[262.95,32.4],[262.56,33.19],[261.25,34.61],[259.89,35.92],[255.33,40.93],[249.03,49.37],[241.06,64.05],[243.98,91.14],[244.34,95.69],[245,99],[246,87],[254.71,72.5],[261.79,58.41],[267.01,52.8],[281.1,45.66],[288.54,40.3],[298,38],[308,39],[320,36],[332,37],[331.45,38.31],[302.47,20.62],[261.15,13.99],[253.25,41.38],[256.17,55.11],[254.92,60.62],[254.06,66.21],[254.06,66.21],[254.06,66.21],[254.06,66.21],[254.06,66.21],[255,66],[255,66.19],[255,66.7],[255,67.42],[255,68.22]]]
+ function trace(c,s,nib){
+   const {t}=s
+   const strength=s.atk?ease(12,20,t)*ease(36,26,t):ease(32,43,t)*ease(61,51,t)
+   if(strength<.001||!nib)return
+   const pts=s.atk?brushTrack[0]:brushTrack[1]
+   const at=t=>{
+     const index=t-(s.atk?5:25),i=floor(index),v=index-i
+     const a=pts[i],b=pts[i+1]||a
+     return [lerp(a[0],b[0],v),lerp(a[1],b[1],v)]
+   }
+   c.save();c.globalCompositeOperation='screen'
+   let a=at(t-7)
+   for(let j=1;j<=7;j++){
+      const b=j===7?[.5*nib[0],.5*nib[1]]:at(t-7+j),z=j/8
+      for(let k=0;k<=1;k++){
+        c.beginPath();c.moveTo(...a);c.lineTo(...b);c.lineCap='round'
+        c.lineWidth=(k?1.28:6)*z;c.strokeStyle=k?'#d7ffff':'#159bae'
+        c.globalAlpha=(k?.85:.35)*z*strength;c.stroke()
+      }
+      for(let k=0;k<4;k++){
+        const p=t-j+1+17*k
+        c.globalAlpha=strength*z*(.33+.47*cos(p)**2)
+        c.fillStyle='#acf2ff';c.beginPath()
+        c.arc(a[0]+(1-z)*17*cos(p*33),a[1]+(1-z)*(15*sin(p*3)+6),.47+cos(p)**2*1.3,0,tau);c.fill()
+      }
+      a=b
+   }
+   c.restore()
+ }
+
+
  function flash(c,f){
    if(f<66||f>=70)return
    const a=ease(66,67,f)*ease(70,69,f),k=1.03+.02*(f-66)
@@ -457,26 +684,28 @@ const CCWater=assets=>{
    c.save();c.scale(2,2)
    if(pass==='back')valley(c,s)
    if(pass==='rear'){
-     petalsLayer(c,s,false);coil(c,s,false);spindrift(c,s,false)
+     contactBank(c,s,true);if(!s.early){c.save();c.globalCompositeOperation='screen';glow(c,394+6*sin(s.phase),351+21*s.gust,214,93,.19,-.19);c.restore()}
+     petalsLayer(c,s,false);coil(c,s,false);mistLayer(c,s,0);spindrift(c,s,false)
      if(s.early&&s.head.u>=6.6)head(c,s)
-     if(s.skill)drops(c,s,false,nib)
+     if(s.skill)cast(c,s,false,nib)
    }
    if(pass==='front'){
-     if(!s.early)head(c,s)
-     coil(c,s,true);spindrift(c,s,true)
+     if(!s.early)(s.atk?bellow:head)(c,s)
+     coil(c,s,true);mistLayer(c,s,1);spindrift(c,s,true)
      if(s.early&&s.head.u<6.6)head(c,s)
-     bank(c,s)
+     contactBank(c,s)
      // Fine mist at the ankle and in the bend beneath the brush.
      c.save();c.globalCompositeOperation="screen"
-     const mist=ease(20,40,s.f)
-     glow(c,394+6*sin(s.phase),342+17*s.gust,214,93,.23*mist,-.19)
+
+
      if(!s.early){
        glow(c,200-46*s.gust,121,71,108,.34*s.show,.4)
        glow(c,634,328,208,94,.17*s.show,.6)
      }
      c.restore()
      if(s.atk)roar(c,s)
-     if(s.skill)drops(c,s,true,nib)
+     if(s.skill)cast(c,s,true,nib)
+     if(s.atk||s.skill)trace(c,s,nib)
      petalsLayer(c,s,true)
      flash(c,frame)
    }
