@@ -8,7 +8,7 @@
 
 ## 最新实机演示
 
-**2026-12-22** · [`83a3c87`][build] · 单文件 9.96 MiB
+**2026-12-22** · [`ecec341`][build] · 单文件 9.97 MiB
 
 | 一笔定川 · 青龙 | 笔引苍龙 · 龙吼 |
 | :---: | :---: |
@@ -23,7 +23,7 @@
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
-《笔引苍龙》待机时，前襟随呼吸起伏，左肩带动手肘和持卷的手。抬笔时，肩甲随大袖弯转，胸带旁的衣褶受力收紧。落笔后，袖摆稍晚回落。
+《笔引苍龙》第七版调轻了待机时胸腹衣料的起伏，保留了抬笔和持卷的动作。笔尖附近的水纹沿龙身转向，越过弯道时仍向龙首流动。
 
 ### 实战截图
 
@@ -107,4 +107,4 @@ node peixiu/src/build.cjs
 [play]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html
 [liang]: https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
 [download]: https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html
-[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/83a3c87bbac24091f4e66abebba210c9c319a4be
+[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/ecec341ffb62b1018521626a2315cfcd0965dd7b
