@@ -12,7 +12,7 @@ const results=[]
   const a=createCanvas(p.width,p.height)
   a.getContext('2d').drawImage(p,0,0);files[f]=a
  }
- const code=fs.readFileSync(dir+'/rig.js','utf8').replace('near.sleeve(c,right,quality,socket)','c.clearRect(-1e4,-1e4,2e4,2e4);c.resetTransform();c.scale(4/s,4/s);c.translate(32*s-px,12*s-py);near.sleeve(c,right,quality,socket)').replace('near.forearm(c,right)','c.restore();return')
+ const code=fs.readFileSync(dir+'/rig.js','utf8').replace('near.sleeve(c,{...right,drag},quality,socket)','c.clearRect(-1e4,-1e4,2e4,2e4);c.resetTransform();c.scale(4/s,4/s);c.translate(32*s-px,12*s-py);near.sleeve(c,{...right,drag},quality,socket)').replace('near.forearm(c,right)','c.restore();return')
  assert(code.includes('32*s-px')&&code.includes('c.restore();return'))
  const r=new Function(code+';return CCActor')()(files,createCanvas)
  const times=quick?[0,9,16,24,31,38,47,61,90,126,135,195,197,198,199,200,201,206,208,290,302]:Array.from({length:360},(_,i)=>i)

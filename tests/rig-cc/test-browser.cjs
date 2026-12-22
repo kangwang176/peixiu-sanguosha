@@ -57,11 +57,16 @@ async function run(){
        draw(270-f);const now=pixels(0,0,c.width,c.height)
        mirrors.push(now.reduce((n,v,i)=>n+(v!==off[i]),0))
      }
-     let maxTorsoDelta=0,drift=0,tipPeak=0
+     let peakRibMotion=0,peakRibStep=0,seamStep=0,prev=torso,drift=0,tipPeak=0
      for(let t=90;t<180;t+=.5){
        draw(t)
        const now=pixels(795,268,36,29)
-       for(let k=0;k<now.length;k++)maxTorsoDelta=Math.max(maxTorsoDelta,Math.abs(now[k]-torso[k]))
+       let step=0,diff=0
+       for(let k=0;k<now.length;k++){diff+=Math.abs(now[k]-torso[k]);step+=Math.abs(now[k]-prev[k])}
+       peakRibMotion=Math.max(peakRibMotion,diff/now.length)
+       peakRibStep=Math.max(peakRibStep,step/now.length)
+       if(t===179.5)seamStep=diff/now.length
+       prev=now
      }
      for(let f=0;f<360;f+=.25){
        const [x,y]=actor.nib(f),[a,b]=actor.nib(f+.25)
@@ -119,7 +124,7 @@ async function run(){
      const blank=pixels(0,0,c.width,c.height).every(v=>v===0)
      const bytesDecoded=bytesOf(assets)
      for(const bitmap of Object.values(assets))bitmap.close()
-     return {loops,mirrors,maxTorsoDelta,drift,tipPeak,blank,timing,bytesDecoded,densities}
+     return {loops,mirrors,peakRibMotion,peakRibStep,seamStep,drift,tipPeak,blank,timing,bytesDecoded,densities}
    },art)
    const details={...report,bytesPacked,bytesJS:Buffer.byteLength(code)}
    console.log(JSON.stringify(details,null,2))
@@ -127,7 +132,9 @@ async function run(){
    assert.ok(report.loops.every(Boolean),'mismatched neutral poses')
    assert.ok(report.mirrors.every(n=>n>20000),'idle mirrored')
    assert.ok(report.drift<1e-6,'canvas transform leaked')
-   assert.ok(report.maxTorsoDelta===0,'idle torso vibrates')
+   assert.ok(report.peakRibMotion>1,'idle torso is frozen')
+   assert.ok(report.peakRibStep < .21*report.peakRibMotion,'chest jumps between samples')
+   assert.ok(report.seamStep < .06*report.peakRibMotion,'idle chest pops on loop')
    assert.ok(report.blank,'dispose keeps drawing')
    assert.ok(report.densities.every(d=>d.overlap>.96&&d.nibDiff===0),'wrong reduced bitmap mapping')
  }finally{await b.close()}

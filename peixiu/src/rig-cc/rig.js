@@ -119,7 +119,8 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    const pixels=input.getImageData(0,0,w,h),rgba=pixels.data
    for(let k=0;k<rgba.length;k+=4){
      const v=floor(k/4/w)*584/h,u=(k/4%w)*491/w
-     const shade=1-.21*smooth(318,413,u)*smooth(123,252,v)*smooth(416,340,v)-.08*smooth(382,460,u)-.19*smooth(250,409,u)*smooth(361,214,v)-.55*smooth(243,451,u)*smooth(323,424,v)
+     const underarm=smooth(302,364,u)*smooth(165,255,v)*smooth(405,309,v)
+     const shade=(1-.69*underarm)*(1-.21*smooth(318,413,u)*smooth(123,252,v)*smooth(416,340,v)-.08*smooth(382,460,u)-.19*smooth(250,409,u)*smooth(361,214,v)-.55*smooth(243,451,u)*smooth(323,424,v))
      rgba[k]*=.84*shade;rgba[k+1]*=.80*shade;rgba[k+2]*=.892*(.17+.83*shade)
    }
    input.putImageData(pixels,0,0)
@@ -152,13 +153,19 @@ function bindYoke(src,make,sleeve=false,cloth=null){
      const U=u*491,V=v*584,extension=smooth(248,390,U)*smooth(88,221,V)*smooth(465,264,V)
      const k=(U+83*extension-206)/256
      const run=k<0 ? .313*Math.tanh(k/.313) : k-.16*k*(1-k)
-     const d=V-188+74*k
+     // Narrow the gold binding where it rolls into the dark fold.
+     const join=smooth(276,367,U)*smooth(138,243,V)*smooth(415,340,V)
+     const d=V-188+74*k+(267-V)*.51*join
      const normal=d<0?d*.153:.043*d+4.85*Math.tanh(d/66)
      const cuff=smooth(72,302,U)
      const hem=smooth(18,350,d)
      const armhole=smooth(284,457,U)
      const shoulder=smooth(235,384,U)
-     vert.push({u:u*(w-1),v:v*(h-1),x:0,y:0,run,normal,cuff,hem,armhole,shoulder})
+     // Diagonal fold running from the back of the cuff to the armpit.
+     const bias=U-.36*(V-217)
+     const crease=smooth(261,349,bias)*smooth(446,366,bias)*smooth(88,210,V)*smooth(491,293,V)
+     const cap=smooth(235,328,U)*smooth(461,358,U)*smooth(211,3,V)
+     vert.push({u:u*(w-1),v:v*(h-1),x:0,y:0,crease,cap,run,normal,cuff,hem,armhole,shoulder})
      continue
    }
    const lapel=smooth(205,440,y)
@@ -169,7 +176,8 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    const head=smooth(241,141,y)
    const waist=smooth(318,448,y)
    const reach=.24*smooth(463,314,x)*smooth(188,229,y)*smooth(385,296,y)
-   vert.push({xx,yy,head,waist,reach,u:u*(w-1),v:v*(h-1),x:0,y:0})
+   const bias=smooth(558,384,x)*smooth(236,302,y)*smooth(422,340,y)
+   vert.push({xx,yy,head,waist,reach,bias,u:u*(w-1),v:v*(h-1),x:0,y:0})
  }
  const surface=make(2,2),ctx=surface.getContext('2d')
  let pixels,buffer,stride
@@ -208,11 +216,14 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    // The inner rim is sewn to the collar. Only the free rim turns with
    // the humerus, easing into its stop as the elbow goes overhead.
    const angle=.59*Math.tanh((arm-a)*1.24),ac=cos(angle)-1,as=sin(angle)
+   const pullForce=sleeve?0:Math.tanh((arm-a-.09)*1.5)-.25*hand.drag
+   const moving=[0,0]
    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
    if(sleeve){
      // Use a single orthonormal frame from the actual elbow and socket.
      // Constrain the cloth near the guard. The bottom can still billow.
-     const {px,py,ex,ey,impulse}=hand
+     const {px,py,ex,ey,drag}=hand
+     const impulse=hand.impulse*.55+drag*.64
      const ax=px-ex,ay=py-ey,sn=ay/hypot(ax,ay)
      const up=smooth(-.15,.98,sn),low=smooth(.15,.98,-sn)
      // Chord to the front fold of the garment. The cap bends when the
@@ -229,8 +240,25 @@ function bindYoke(src,make,sleeve=false,cloth=null){
        q.x=ex+s*(dx*run+cosine*sweep-sine*drop)
        q.y=ey+s*(dy*run+sine*sweep+cosine*drop)
        q.x+=s*((-4.3+3*low)*shoulder+6*up*ease*armhole-6.6*up*shoulder*smooth(13,-12,normal))
-       q.y+=s*(hem*(6.1-8.8*cuff)+back*(15-4*up-9*low)-low*shoulder)
+       // The seam settles lower than the elbow. Keep the top attached
+       // to the guard but let the free trim bow under its own weight.
+       const slack=smooth(-.22,.27,run)*smooth(1.02,.27,run)*smooth(-7,15,normal)
+       q.y+=s*(slack*(5.4+1.6*impulse)*(1-.8*up)+hem*(6.1-8.8*cuff)+back*(15-4*up-9*low)-low*shoulder)
 
+       // Pull the lower sleeve seam down into the armhole. Spread
+       // the force over the bias of the cloth, away from the plate.
+       const tuck=smooth(.27,1.02,run)*smooth(-6,22,normal)
+       q.y+=s*(10.7+8.5*up-8.7*low)*tuck
+       q.x+=s*(.3+2.2*up)*tuck
+       // Tension increases as the elbow clears the clavicle. Fold the
+       // free lip of the guard away from the loaded sleeve.
+       const tension=(3.5+1.1*impulse)*(1-.97*up)*(1-.96*low)*q.crease
+       q.x+=s*(sine*tension+cosine*(5.6*up+drag*1.5)*q.cap)
+       q.y+=s*(-cosine*tension+sine*(5.6*up+drag*1.5)*q.cap)
+       // The arm leads the loose border. The harness does not slide.
+       const lag=drag*hem*(1-.8*armhole)*smooth(-.23,.24,run)
+       q.x-=s*sine*lag*2.4
+       q.y+=s*cosine*lag*2.4
        l=min(l,q.x);t=min(t,q.y);r=max(r,q.x);b=max(b,q.y)
      }
    }else for(const q of vert){
@@ -252,11 +280,18 @@ function bindYoke(src,make,sleeve=false,cloth=null){
        X+=(bx+bc*m-bs*n-X)*waist
        Y+=(by+bs*m+bc*n-Y)*waist
      }
+     if(q.bias){
+       // Transfer the pull across the side of the chest into the folds
+       // under the satchel strap. Nothing reaches the lower belt.
+       const pull=q.bias*pullForce
+       X-=s*pull*2.9;Y-=s*pull*3.8
+     }
      if(steady){
-       // When breathing, the breast moves with the shoulders and the abdomen
-       // stays pinned to the sash. Use a fixed sample grid in this pose.
-       const lift=smooth(126,86,yy)
-       X=xx+(X-xx)*lift;Y=yy+(Y-yy)*lift
+       // Pin only the belt. Preserve fixed raster sampling during breathing.
+       const lift=smooth(157,136,yy)
+       moving[0]=xx+(X-xx)*lift;moving[1]=yy+(Y-yy)*lift
+       const p=hand.ribs(xx,yy,moving)
+       X=p[0];Y=p[1]
      }
      q.x=X;q.y=Y;l=min(l,X);t=min(t,Y);r=max(r,X);b=max(b,Y)
    }
@@ -339,9 +374,9 @@ function bindWritingArm(assets,make){
 
    c.save()
    c.transform((cx-px)/100,(cy-py)/100,(rx-px)/100,(ry-py)/100,px,py)
-   c.beginPath();c.moveTo(1,0);c.bezierCurveTo(1,39,21,74,48,80)
+   c.beginPath();c.moveTo(1,0);c.bezierCurveTo(-6,41,-13,92,27,101)
    c.lineTo(97,51);c.lineTo(88,-17);c.closePath();c.clip()
-   c.drawImage(pic('socket'),53,69,96,71,-2,-18,102,112);c.fillStyle='rgba(19,9,31,.46)';c.fillRect(-3,-20,104,120)
+   c.drawImage(pic('silk'),349,108,60,142,-20,-19,127,126);c.fillStyle='rgba(19,9,31,.50)';c.fillRect(-22,-20,133,132)
    c.restore()
    sleeve(c,k.px,k.py,0,0,k.s,k.s,0,0,0,0,0,0,q,k)
  }
@@ -556,20 +591,26 @@ function bindFarArm(assets,make){
    }
    return [curve(1),curve(2),curve(3),curve(4)]
  }
- return function farArm(c,{f,s,pose,socket,quality=1}){
+ return function farArm(c,{f,s,pose,socket,quality=1,ribs,breath,trail}){
    const shoulder=socket(420,107)
+   const resting=f>=90&&f<180
+   if(resting)ribs(420,107,shoulder)
    const [x,y]=shoulder
    // Soft reach limits avoid both elbow inversion and penetration of the
    // sash when a frame was authored for the old, empty-handed silhouette.
-   const [dx,dy,side,fall]=f>=90&&f<180?
-     [50+12*tanh(((pose[11]-x)/s-50)/15),56+17*tanh(((pose[12]-y)/s-56)/20),
+   const [dx,dy,side,fall]=resting?
+     [50,56,
       (pose[25]-pose[11])/s,(pose[26]-pose[12])/s]:control(f)
    const d=hypot(dx,dy),L=71+7.35*tanh((d-71)/7.35)
    const along=(U*U+L*L-D*D)/(2*L),across=sqrt(max(0,U*U-along*along))
-   const hand=[x+s*L*dx/d,y+s*L*dy/d]
-   const ex=x+s*(along*dx-across*dy)/d,ey=y+s*(along*dy+across*dx)/d
+   // Rest: cascade shoulder → elbow → grip, with a small phase delay.
+   // Actions: retain the authored target and two-link solution.
+   const A=atan2(along*dy+across*dx,along*dx-across*dy)-.047*breath+.009*trail
+   const B=atan2((L-along)*dy-across*dx,(L-along)*dx+across*dy)-.134*breath+.062*trail
+   const ex=x+s*U*cos(A),ey=y+s*U*sin(A)
    const elbow=[ex,ey]
-   const a=atan2(ey-y,ex-x)-oldA,b=atan2(hand[1]-ey,hand[0]-ex)-oldB
+   const hand=[ex+s*D*cos(B),ey+s*D*sin(B)]
+   const a=A-oldA,b=B-oldB
    const uc=cos(a),us=sin(a),dc=cos(b),ds=sin(b)
    const rigid=(m,n)=>[ex+s*scale*(dc*m-ds*n),ey+s*scale*(ds*m+dc*n)]
    const wrist=rigid(845-753,549-511)
@@ -1394,17 +1435,62 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     return drift
   })
+  // Sample the real elbow in the chest frame. Store inertial displacement
+  // per clip so a paused frame, a dropped frame and a seek all agree.
+  let folds=null
+  function makeFolds(){
+    const values=new Float32Array(360)
+    for(const [start,count] of [[0,90],[90,90],[180,72],[252,108]]){
+      let prev=0,offset=0,speed=0
+      const loop=start===90
+      for(let j=loop?-count:0;j<count;j++){
+        const frame=start+(j+count)%count,pose=sample(frame)
+        const {socket,a}=bodyAxes(pose)
+        const {twist}=near.solve(pose,socket,a,frame,0)
+        const velocity=j===0&&!loop?0:twist-prev
+        prev=twist
+        speed=.61*speed-.18*offset+.63*velocity
+        offset+=speed
+        const gain=loop?smooth(0,6,Math.min(j,count-j)):smooth(0,6,j)*smooth(count-1,count-11,j)
+        values[frame]=gain*Math.tanh((loop?7.2:1.58)*offset)
+      }
+    }
+    return values
+  }
+  function inertialFold(f){
+    if(!folds)folds=makeFolds()
+    const i=Math.floor(f),j=i===179?90:Math.min(i+1,359)
+    return folds[i]+(f-i)*(folds[j]-folds[i])
+  }
+  function bodyAxes(pose){
+    const [,cx,cy,,s,bx,by0]=pose
+    const by=Math.max(by0,cy+72*s),dx=bx-cx,dy=by-cy
+    const a=atan2(dy,dx)-atan2(91,21),sy=clamp(hypot(dx,dy)/hypot(21,91),.79*s,1.16*s)
+    function socket(x,y){
+      const [u,v]=rotate((x-384)*s,(y-72)*sy,a)
+      return [cx+u,cy+v]
+    }
+    return {cx,cy,by,a,sy,socket}
+  }
   function paint(c,frame,quality=1,rear){
     if(!atlas)return
     prepare()
     const pose=sample(frame).slice()
-    const [f,x,y,pitch,s,bx,by0,,,,,,,lean,swing]=pose
-    const idle=f>=90&&f<180,by=Math.max(by0,y+72*s)
-    const cx=x,cy=y
-    const dx=bx-cx,dy=by-cy,a=atan2(dy,dx)-atan2(91,21)
-    const sy=clamp(hypot(dx,dy)/hypot(21,91),.79*s,1.16*s)
+    const [f,x,y,pitch,s,bx,,,,,,,,lean,swing]=pose
+    const idle=f>=90&&f<180
+    const {cx,cy,by,a,sy,socket}=bodyAxes(pose)
     const phase=tau*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
     const wave=(lag=0)=>sin(phase-lag)+sin(lag)
+    // Shared rib cage: expansion begins at the sternum, the side folds
+    // follow slightly later. Both components have zero speed at the handoff.
+    const breath=idle?.5*(1-cos(phase)):0,trail=breath*sin(phase)
+    function ribs(xx,yy,pt){
+      const lift=smooth(82,107,yy)*smooth(156,122,yy)
+      const flap=clamp((xx-387)/36,-1,1)
+      pt[0]+=s*lift*(1.38*breath*flap+trail*(.41+.31*flap))
+      pt[1]-=sy*lift*(2.66*breath+trail*(.98-.044*(yy-86)))
+      return pt
+    }
     const neck=a+.66*clamp(pitch*rad-a,-.32,.32)
     const belt=idle?0:clamp(.53*lean*rad+.20*a,-.24,.24)
     const wind=idle?.76:f<90?1.06:1.24
@@ -1456,11 +1542,8 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
         c.restore();delta=shift;vertical=dy;last=end
       }
     }
-    function socket(x,y){
-      const [u,v]=rotate((x-384)*s,(y-72)*sy,a)
-      return [cx+u,cy+v]
-    }
     const right=near.solve(pose,socket,a,f,phase)
+    const drag=inertialFold(f)
     c.save();c.scale(2,2)
     wardrobe.legs(c,f,bx,by,s,lean,belt)
     // The front breaker crosses the shins, but stays behind the outer hem.
@@ -1476,10 +1559,10 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     silk('hair',true,wind*11.2,.25)
     silk('locks',true,wind*8.3,.71)
     c.restore()
-    const farPose=farArm(c,{f,s,pose,socket,quality})
+    const farPose=farArm(c,{f,s,pose,socket,quality,ribs,breath,trail})
     const {px,py}=right
-    near.sleeve(c,right,quality,socket)
-    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,null,idle)
+    near.sleeve(c,{...right,drag},quality,socket)
+    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{ribs,drag},idle)
     joints={neck:[hairX,hairY],legs:wardrobe.legs.solve(f,bx,by,s,lean),right,far:farPose}
     near.forearm(c,right)
     near.rod(c,right)

@@ -105,20 +105,26 @@ function bindFarArm(assets,make){
    }
    return [curve(1),curve(2),curve(3),curve(4)]
  }
- return function farArm(c,{f,s,pose,socket,quality=1}){
+ return function farArm(c,{f,s,pose,socket,quality=1,ribs,breath,trail}){
    const shoulder=socket(420,107)
+   const resting=f>=90&&f<180
+   if(resting)ribs(420,107,shoulder)
    const [x,y]=shoulder
    // Soft reach limits avoid both elbow inversion and penetration of the
    // sash when a frame was authored for the old, empty-handed silhouette.
-   const [dx,dy,side,fall]=f>=90&&f<180?
-     [50+12*tanh(((pose[11]-x)/s-50)/15),56+17*tanh(((pose[12]-y)/s-56)/20),
+   const [dx,dy,side,fall]=resting?
+     [50,56,
       (pose[25]-pose[11])/s,(pose[26]-pose[12])/s]:control(f)
    const d=hypot(dx,dy),L=71+7.35*tanh((d-71)/7.35)
    const along=(U*U+L*L-D*D)/(2*L),across=sqrt(max(0,U*U-along*along))
-   const hand=[x+s*L*dx/d,y+s*L*dy/d]
-   const ex=x+s*(along*dx-across*dy)/d,ey=y+s*(along*dy+across*dx)/d
+   // Rest: cascade shoulder → elbow → grip, with a small phase delay.
+   // Actions: retain the authored target and two-link solution.
+   const A=atan2(along*dy+across*dx,along*dx-across*dy)-.047*breath+.009*trail
+   const B=atan2((L-along)*dy-across*dx,(L-along)*dx+across*dy)-.134*breath+.062*trail
+   const ex=x+s*U*cos(A),ey=y+s*U*sin(A)
    const elbow=[ex,ey]
-   const a=atan2(ey-y,ex-x)-oldA,b=atan2(hand[1]-ey,hand[0]-ex)-oldB
+   const hand=[ex+s*D*cos(B),ey+s*D*sin(B)]
+   const a=A-oldA,b=B-oldB
    const uc=cos(a),us=sin(a),dc=cos(b),ds=sin(b)
    const rigid=(m,n)=>[ex+s*scale*(dc*m-ds*n),ey+s*scale*(ds*m+dc*n)]
    const wrist=rigid(845-753,549-511)

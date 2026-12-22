@@ -57,9 +57,9 @@ function bindWritingArm(assets,make){
 
    c.save()
    c.transform((cx-px)/100,(cy-py)/100,(rx-px)/100,(ry-py)/100,px,py)
-   c.beginPath();c.moveTo(1,0);c.bezierCurveTo(1,39,21,74,48,80)
+   c.beginPath();c.moveTo(1,0);c.bezierCurveTo(-6,41,-13,92,27,101)
    c.lineTo(97,51);c.lineTo(88,-17);c.closePath();c.clip()
-   c.drawImage(pic('socket'),53,69,96,71,-2,-18,102,112);c.fillStyle='rgba(19,9,31,.46)';c.fillRect(-3,-20,104,120)
+   c.drawImage(pic('silk'),349,108,60,142,-20,-19,127,126);c.fillStyle='rgba(19,9,31,.50)';c.fillRect(-22,-20,133,132)
    c.restore()
    sleeve(c,k.px,k.py,0,0,k.s,k.s,0,0,0,0,0,0,q,k)
  }

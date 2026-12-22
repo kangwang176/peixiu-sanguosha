@@ -20,7 +20,8 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    const pixels=input.getImageData(0,0,w,h),rgba=pixels.data
    for(let k=0;k<rgba.length;k+=4){
      const v=floor(k/4/w)*584/h,u=(k/4%w)*491/w
-     const shade=1-.21*smooth(318,413,u)*smooth(123,252,v)*smooth(416,340,v)-.08*smooth(382,460,u)-.19*smooth(250,409,u)*smooth(361,214,v)-.55*smooth(243,451,u)*smooth(323,424,v)
+     const underarm=smooth(302,364,u)*smooth(165,255,v)*smooth(405,309,v)
+     const shade=(1-.69*underarm)*(1-.21*smooth(318,413,u)*smooth(123,252,v)*smooth(416,340,v)-.08*smooth(382,460,u)-.19*smooth(250,409,u)*smooth(361,214,v)-.55*smooth(243,451,u)*smooth(323,424,v))
      rgba[k]*=.84*shade;rgba[k+1]*=.80*shade;rgba[k+2]*=.892*(.17+.83*shade)
    }
    input.putImageData(pixels,0,0)
@@ -53,13 +54,19 @@ function bindYoke(src,make,sleeve=false,cloth=null){
      const U=u*491,V=v*584,extension=smooth(248,390,U)*smooth(88,221,V)*smooth(465,264,V)
      const k=(U+83*extension-206)/256
      const run=k<0 ? .313*Math.tanh(k/.313) : k-.16*k*(1-k)
-     const d=V-188+74*k
+     // Narrow the gold binding where it rolls into the dark fold.
+     const join=smooth(276,367,U)*smooth(138,243,V)*smooth(415,340,V)
+     const d=V-188+74*k+(267-V)*.51*join
      const normal=d<0?d*.153:.043*d+4.85*Math.tanh(d/66)
      const cuff=smooth(72,302,U)
      const hem=smooth(18,350,d)
      const armhole=smooth(284,457,U)
      const shoulder=smooth(235,384,U)
-     vert.push({u:u*(w-1),v:v*(h-1),x:0,y:0,run,normal,cuff,hem,armhole,shoulder})
+     // Diagonal fold running from the back of the cuff to the armpit.
+     const bias=U-.36*(V-217)
+     const crease=smooth(261,349,bias)*smooth(446,366,bias)*smooth(88,210,V)*smooth(491,293,V)
+     const cap=smooth(235,328,U)*smooth(461,358,U)*smooth(211,3,V)
+     vert.push({u:u*(w-1),v:v*(h-1),x:0,y:0,crease,cap,run,normal,cuff,hem,armhole,shoulder})
      continue
    }
    const lapel=smooth(205,440,y)
@@ -70,7 +77,8 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    const head=smooth(241,141,y)
    const waist=smooth(318,448,y)
    const reach=.24*smooth(463,314,x)*smooth(188,229,y)*smooth(385,296,y)
-   vert.push({xx,yy,head,waist,reach,u:u*(w-1),v:v*(h-1),x:0,y:0})
+   const bias=smooth(558,384,x)*smooth(236,302,y)*smooth(422,340,y)
+   vert.push({xx,yy,head,waist,reach,bias,u:u*(w-1),v:v*(h-1),x:0,y:0})
  }
  const surface=make(2,2),ctx=surface.getContext('2d')
  let pixels,buffer,stride
@@ -109,11 +117,14 @@ function bindYoke(src,make,sleeve=false,cloth=null){
    // The inner rim is sewn to the collar. Only the free rim turns with
    // the humerus, easing into its stop as the elbow goes overhead.
    const angle=.59*Math.tanh((arm-a)*1.24),ac=cos(angle)-1,as=sin(angle)
+   const pullForce=sleeve?0:Math.tanh((arm-a-.09)*1.5)-.25*hand.drag
+   const moving=[0,0]
    let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
    if(sleeve){
      // Use a single orthonormal frame from the actual elbow and socket.
      // Constrain the cloth near the guard. The bottom can still billow.
-     const {px,py,ex,ey,impulse}=hand
+     const {px,py,ex,ey,drag}=hand
+     const impulse=hand.impulse*.55+drag*.64
      const ax=px-ex,ay=py-ey,sn=ay/hypot(ax,ay)
      const up=smooth(-.15,.98,sn),low=smooth(.15,.98,-sn)
      // Chord to the front fold of the garment. The cap bends when the
@@ -130,8 +141,25 @@ function bindYoke(src,make,sleeve=false,cloth=null){
        q.x=ex+s*(dx*run+cosine*sweep-sine*drop)
        q.y=ey+s*(dy*run+sine*sweep+cosine*drop)
        q.x+=s*((-4.3+3*low)*shoulder+6*up*ease*armhole-6.6*up*shoulder*smooth(13,-12,normal))
-       q.y+=s*(hem*(6.1-8.8*cuff)+back*(15-4*up-9*low)-low*shoulder)
+       // The seam settles lower than the elbow. Keep the top attached
+       // to the guard but let the free trim bow under its own weight.
+       const slack=smooth(-.22,.27,run)*smooth(1.02,.27,run)*smooth(-7,15,normal)
+       q.y+=s*(slack*(5.4+1.6*impulse)*(1-.8*up)+hem*(6.1-8.8*cuff)+back*(15-4*up-9*low)-low*shoulder)
 
+       // Pull the lower sleeve seam down into the armhole. Spread
+       // the force over the bias of the cloth, away from the plate.
+       const tuck=smooth(.27,1.02,run)*smooth(-6,22,normal)
+       q.y+=s*(10.7+8.5*up-8.7*low)*tuck
+       q.x+=s*(.3+2.2*up)*tuck
+       // Tension increases as the elbow clears the clavicle. Fold the
+       // free lip of the guard away from the loaded sleeve.
+       const tension=(3.5+1.1*impulse)*(1-.97*up)*(1-.96*low)*q.crease
+       q.x+=s*(sine*tension+cosine*(5.6*up+drag*1.5)*q.cap)
+       q.y+=s*(-cosine*tension+sine*(5.6*up+drag*1.5)*q.cap)
+       // The arm leads the loose border. The harness does not slide.
+       const lag=drag*hem*(1-.8*armhole)*smooth(-.23,.24,run)
+       q.x-=s*sine*lag*2.4
+       q.y+=s*cosine*lag*2.4
        l=min(l,q.x);t=min(t,q.y);r=max(r,q.x);b=max(b,q.y)
      }
    }else for(const q of vert){
@@ -153,11 +181,18 @@ function bindYoke(src,make,sleeve=false,cloth=null){
        X+=(bx+bc*m-bs*n-X)*waist
        Y+=(by+bs*m+bc*n-Y)*waist
      }
+     if(q.bias){
+       // Transfer the pull across the side of the chest into the folds
+       // under the satchel strap. Nothing reaches the lower belt.
+       const pull=q.bias*pullForce
+       X-=s*pull*2.9;Y-=s*pull*3.8
+     }
      if(steady){
-       // When breathing, the breast moves with the shoulders and the abdomen
-       // stays pinned to the sash. Use a fixed sample grid in this pose.
-       const lift=smooth(126,86,yy)
-       X=xx+(X-xx)*lift;Y=yy+(Y-yy)*lift
+       // Pin only the belt. Preserve fixed raster sampling during breathing.
+       const lift=smooth(157,136,yy)
+       moving[0]=xx+(X-xx)*lift;moving[1]=yy+(Y-yy)*lift
+       const p=hand.ribs(xx,yy,moving)
+       X=p[0];Y=p[1]
      }
      q.x=X;q.y=Y;l=min(l,X);t=min(t,Y);r=max(r,X);b=max(b,Y)
    }

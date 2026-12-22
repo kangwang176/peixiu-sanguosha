@@ -117,17 +117,62 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     return drift
   })
+  // Sample the real elbow in the chest frame. Store inertial displacement
+  // per clip so a paused frame, a dropped frame and a seek all agree.
+  let folds=null
+  function makeFolds(){
+    const values=new Float32Array(360)
+    for(const [start,count] of [[0,90],[90,90],[180,72],[252,108]]){
+      let prev=0,offset=0,speed=0
+      const loop=start===90
+      for(let j=loop?-count:0;j<count;j++){
+        const frame=start+(j+count)%count,pose=sample(frame)
+        const {socket,a}=bodyAxes(pose)
+        const {twist}=near.solve(pose,socket,a,frame,0)
+        const velocity=j===0&&!loop?0:twist-prev
+        prev=twist
+        speed=.61*speed-.18*offset+.63*velocity
+        offset+=speed
+        const gain=loop?smooth(0,6,Math.min(j,count-j)):smooth(0,6,j)*smooth(count-1,count-11,j)
+        values[frame]=gain*Math.tanh((loop?7.2:1.58)*offset)
+      }
+    }
+    return values
+  }
+  function inertialFold(f){
+    if(!folds)folds=makeFolds()
+    const i=Math.floor(f),j=i===179?90:Math.min(i+1,359)
+    return folds[i]+(f-i)*(folds[j]-folds[i])
+  }
+  function bodyAxes(pose){
+    const [,cx,cy,,s,bx,by0]=pose
+    const by=Math.max(by0,cy+72*s),dx=bx-cx,dy=by-cy
+    const a=atan2(dy,dx)-atan2(91,21),sy=clamp(hypot(dx,dy)/hypot(21,91),.79*s,1.16*s)
+    function socket(x,y){
+      const [u,v]=rotate((x-384)*s,(y-72)*sy,a)
+      return [cx+u,cy+v]
+    }
+    return {cx,cy,by,a,sy,socket}
+  }
   function paint(c,frame,quality=1,rear){
     if(!atlas)return
     prepare()
     const pose=sample(frame).slice()
-    const [f,x,y,pitch,s,bx,by0,,,,,,,lean,swing]=pose
-    const idle=f>=90&&f<180,by=Math.max(by0,y+72*s)
-    const cx=x,cy=y
-    const dx=bx-cx,dy=by-cy,a=atan2(dy,dx)-atan2(91,21)
-    const sy=clamp(hypot(dx,dy)/hypot(21,91),.79*s,1.16*s)
+    const [f,x,y,pitch,s,bx,,,,,,,,lean,swing]=pose
+    const idle=f>=90&&f<180
+    const {cx,cy,by,a,sy,socket}=bodyAxes(pose)
     const phase=tau*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
     const wave=(lag=0)=>sin(phase-lag)+sin(lag)
+    // Shared rib cage: expansion begins at the sternum, the side folds
+    // follow slightly later. Both components have zero speed at the handoff.
+    const breath=idle?.5*(1-cos(phase)):0,trail=breath*sin(phase)
+    function ribs(xx,yy,pt){
+      const lift=smooth(82,107,yy)*smooth(156,122,yy)
+      const flap=clamp((xx-387)/36,-1,1)
+      pt[0]+=s*lift*(1.38*breath*flap+trail*(.41+.31*flap))
+      pt[1]-=sy*lift*(2.66*breath+trail*(.98-.044*(yy-86)))
+      return pt
+    }
     const neck=a+.66*clamp(pitch*rad-a,-.32,.32)
     const belt=idle?0:clamp(.53*lean*rad+.20*a,-.24,.24)
     const wind=idle?.76:f<90?1.06:1.24
@@ -179,11 +224,8 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
         c.restore();delta=shift;vertical=dy;last=end
       }
     }
-    function socket(x,y){
-      const [u,v]=rotate((x-384)*s,(y-72)*sy,a)
-      return [cx+u,cy+v]
-    }
     const right=near.solve(pose,socket,a,f,phase)
+    const drag=inertialFold(f)
     c.save();c.scale(2,2)
     wardrobe.legs(c,f,bx,by,s,lean,belt)
     // The front breaker crosses the shins, but stays behind the outer hem.
@@ -199,10 +241,10 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     silk('hair',true,wind*11.2,.25)
     silk('locks',true,wind*8.3,.71)
     c.restore()
-    const farPose=farArm(c,{f,s,pose,socket,quality})
+    const farPose=farArm(c,{f,s,pose,socket,quality,ribs,breath,trail})
     const {px,py}=right
-    near.sleeve(c,right,quality,socket)
-    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,null,idle)
+    near.sleeve(c,{...right,drag},quality,socket)
+    yoke(c,cx,cy,bx,by,s,sy,a,neck,belt,px,py,right.twist+a,quality,{ribs,drag},idle)
     joints={neck:[hairX,hairY],legs:wardrobe.legs.solve(f,bx,by,s,lean),right,far:farPose}
     near.forearm(c,right)
     near.rod(c,right)
