@@ -31,6 +31,18 @@ function integral(src){
   return (buf[b*801+j]+buf[a*801+i]-buf[b*801+i]-buf[a*801+j])/((b-a)*(j-i))
  }
 }
+// Outer hook at its leftmost tangent. The lower tooth turns independently
+// of the upper snout. Do not use the diagonal bank key to trim either edge.
+const snouts=[
+ [86,398,169,541,317],[90,480,86,544,200],[95,486,86,548,205],[109,487,90,546,202],
+ [121,490,103,549,208],[129,486,111,550,207],[139,484,110,553,206],[146,491,107,555,207],
+ [152,498,109,559,208],[160,505,107,564,207],[170,511,98,569,204],[177,511,96,570,205],
+ [262,487,126,548,241],[265,490,116,548,219],[268,493,102,547,202],[271,496,93,551,171],
+ [274,497,89,552,165],[277,497,87,553,164],[279,445,99,563,212],
+ [280,392,92,461,219],[286,393,86,458,223],[293,394,79,453,223],[298,397,79,453,222],
+ [302,403,80,451,220],[306,411,86,443,218],[309,418,98,441,218],[312,426,110,444,221],
+ [315,432,122,456,227],[319,439,134,477,234],[324,451,140,492,233],[332,461,143,500,235]
+]
 let background
 async function separate(n){
  if(!background)background=await Promise.all([180,184,212].map(scan))
@@ -39,6 +51,8 @@ async function separate(n){
  const froth=early?river(n,rgb,oldActor(n,rgb)):null
  const dest=Buffer.alloc(4*N)
  const [nose,top,eye,bottom]=track(n,skull)
+ const [lipX,lipY,jawX,jawY]=track(n,snouts)
+ const [muzzleTop]=track(n,[[280,64],[282,57],[286,59],[291,56],[296,53],[298,49],[300,44],[303,53],[305,64],[307,65],[310,77],[312,89],[314,91],[317,104],[319,106],[322,110],[324,114],[328,116],[332,118]])
  const hit=n>=280,wind=n>=262&&n<280
  const blue=new Float32Array(N),edge=new Float32Array(N)
  for(let i=0;i<N;i++){
@@ -186,6 +200,65 @@ async function separate(n){
    v*=1-s(83,25,b)*s(19,1,d)
    v*=s(69,101,x)*s(760,722,x)*s(446,404,y)
    v*=1-s(627,679,x)*s(93,58,y)
+   if(n>=86&&x>lipX-30&&x<jawX+46&&y>lipY-60&&y<jawY+15){
+     const dx=x-lipX,dy=y-lipY
+     // Keep the hooked profile in the captured pixels, including the
+     // low-luminance tip that falls outside the old water-colour key.
+     const hook=s(-20,-8,dx)*s(99,72,dx)*s(-50,-25,dy)*s(57,33,dy)
+     const chin=s(44,18,abs(x-jawX))*s(jawY+14,jawY-2,y)*s(jawY-75,jawY-41,y)
+     const dark=s(183,124,r)*s(34,73,b)*max(s(5,23,d)*s(-12,4,k),s(24,49,d))
+     const cold=max(dark,s(11,39,d)*s(-7,4,k),white*s(.1,.43,local))
+     const edgeKey=hit?max(s(8,30,d)*s(-5,9,k),s(31,51,d)*s(50,93,b)):cold
+     const throat=s(13,29,dx)*s(102,75,dx)*s(35,54,dy)*s(101,64,dy)
+     const depth=max(hook,chin,throat)
+     if(hit&&dx<48&&dy<0){
+       // A dark hair ornament in the recording moves behind the nose.
+       // Do not attach it to the surface when the dragon lunges.
+       const above=s(-12,-26,dy)*s(50,29,dx)
+       v*=1-above*(1-s(.14,.54,local)*s(-5,8,k))
+     }
+     // A very narrow curved tooth is brown against the warm reflected
+     // light. In this corridor the outside edge is clearer in luminance.
+     const lower=s(0,9,dy)*s(30,20,dy)
+     const angle=hit?.008:wind&&n>=269&&n<279?.055:.028
+     const tangent=angle*max(0,dy)**2
+     const cusp=s(-5,-1,dx-tangent)*s(12,4,dx-tangent)*lower
+     const tooth=hit?max(s(134,76,r)*s(-10,9,d)*s(-16,-4,k),s(18,41,d)*s(-5,9,k))
+                    :s(181,109,r)*s(-15,1,d)*s(-36,-8,k)
+     const enamel=s(2,17,d)*s(-13,2,k)*s(161,88,r)
+     const core=s(19,42,d)*s(-15,1,k)*s(114,167,b)
+     const toothLine=s(6,1,abs(dx-tangent-1.1))*s(29,18,dy)*s(0,8,dy)
+     v=max(v,depth*edgeKey,cusp*tooth,hook*enamel*s(-6,0,dx)*s(-22,-6,dy),core*throat,
+       toothLine*s(150,75,r)*s(-24,-5,k)*s(-12,6,d))
+     if(hit&&n<=311&&dx<34&&dy<-22){
+       v*=1-s(-22,-38,dy)*s(34,24,dx)*(1-s(.22,.60,local))
+     }
+     // An isolated petal against the dark muzzle must not punch a hole.
+     if(hook>.5&&petal>.01&&wide>.27&&local>.14&&x>=lipX-3&&dy>-28&&dy<7){
+       let weight=0,red=0,green=0,blueSum=0
+       for(let side=-7;side<=7;side++)for(let row=-7;row<=7;row++){
+         const p=j+4*(side+800*row)
+         if(rgb[p+1]-rgb[p]<4||rgb[p+2]-rgb[p]<23||rgb[p]>121)continue
+         const a=1/(1+row*row+side*side)
+         weight+=a;red+=rgb[p]*a;green+=rgb[p+1]*a;blueSum+=rgb[p+2]*a
+       }
+       if(weight>1.1){
+         const a=petal*s(1.1,2,weight)
+         tex[j]+=a*(red/weight-r);tex[j+1]+=a*(green/weight-g);tex[j+2]+=a*(blueSum/weight-b)
+         v=max(v,a)
+       }
+     }
+   }
+   // The original hairpin pokes through the skyline above the cap.
+   // Suppress only the dark, isolated tip under the moving upper bank.
+   if(n>=90&&n<=177&&y<58&&abs(x-395)<18){
+     const pin=s(18,10,abs(x-395))*s(23,31,y)*s(58,48,y)
+     v*=1-pin*max(s(177,127,g),s(39,24,d))
+   }
+   if(hit&&x>359&&x<455&&y<93){
+     const sky=s(359,378,x)*s(455,428,x)*s(muzzleTop,muzzleTop-4,y)*s(16,34,y)
+     v*=1-sky
+   }
    const a=round(255*s(.095,.9,v))
    if(a>2){dest[j]=tex[j];dest[j+1]=tex[j+1];dest[j+2]=tex[j+2];dest[j+3]=a}
    // Carry the submerged tip underneath the bank, limiting coverage

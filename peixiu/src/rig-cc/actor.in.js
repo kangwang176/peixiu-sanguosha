@@ -22,7 +22,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
   let yoke=null,near=null,farArm=null,joints=null
   function prepare(owned=false){
     if(yoke||!atlas)return
-    yoke=bindYoke(assets["cc-yoke.webp"],makeCanvas,false,{silk:assets["near-silk.webp"],socket:assets["near-socket.webp"]})
+    yoke=bindYoke(assets["cc-yoke.webp"],makeCanvas,false,{silk:assets["near-silk.webp"],socket:assets["near-socket.webp"],headW,headH,headDX,headDY})
     near=bindWritingArm(assets,makeCanvas)
     farArm=bindFarArm(assets,makeCanvas)
     wardrobe=bindWardrobe(assets,makeCanvas,bind,null,keys)
@@ -44,6 +44,10 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
   }
 
   const {sin,cos,atan2,hypot,PI}=Math, rad=PI/180,tau=2*PI
+  // Size the skull about the eye line, not about the collar. Use this
+  // same local basis for the crown, temple locks and back hair roots.
+  const headScale=1.075,headW=.877*headScale,headH=.91*headScale
+  const headDX=5*(headScale-1),headDY=18*(headScale-1)
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
   const slope=(l,r)=>l*r<=0?0:2*l*r/(l+r)
   const rotate=(x,y,a)=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a)]
@@ -236,7 +240,8 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     // Hair and face have separate pitch. The edge of the collar follows the
     // clavicle, even while the top of the knot and the loose hair trail it.
     const [hairX,hairY]=socket(392,89)
-    at(hairX,hairY,neck,392,89,.877*s,.91*s)
+    const [hairDX,hairDY]=rotate(s*headDX,s*headDY,neck)
+    at(hairX+hairDX,hairY+hairDY,neck,392,89,headW*s,headH*s)
     c.translate(398,73);c.rotate((swing+wave(.91)*2.9)*rad);c.translate(-398,-73)
     silk('hair',true,wind*11.2,.25)
     silk('locks',true,wind*8.3,.71)

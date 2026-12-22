@@ -46,6 +46,24 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas')
     if(f===180)assert(diff(d,loop,0,0,800,450)<.03,'idle reset')
     last=d
  }
+ // Sample the muzzle on each side of the actor separately. A composite
+ // alone can hide a double exposure or a jaw drawn behind the hair.
+ function area(f,front,x,y,width,height){
+   c.clearRect(0,0,800,450)
+   w.coil(c,w.pose(f,1),front)
+   const pixels=c.getImageData(x,y,width,height).data
+   let sum=0
+   for(let p=3;p<pixels.length;p+=4)sum+=pixels[p]
+   return sum/255
+ }
+ assert(area(65,false,410,170,28,42)<10,'two snouts on the entrance cut')
+ for(const [f,x,y,width,height,minimum] of [
+   [66,395,148,45,64,1500],[137,480,87,31,51,350],[191,485,83,47,52,900],
+   [205,392,74,41,45,750],[226,440,133,35,31,760],[228,440,133,35,31,670]
+ ]){
+   assert(area(f,true,x,y,width,height)>minimum,'clipped dragon muzzle at '+f)
+   assert(area(f,false,x,y,width,height)<1,'muzzle behind hair at '+f)
+ }
  const sheetBytes=Object.keys(assets).filter(f=>/^fx-curve/.test(f)).map(f=>assets[f].width*assets[f].height*4).reduce((a,b)=>a+b)
  const stats={pairs:records.length,minimum:Math.min(...records.map(r=>r.change)),median:records.map(r=>r.change).sort((a,b)=>a-b)[45],sheetBytes}
  console.log(JSON.stringify(stats))

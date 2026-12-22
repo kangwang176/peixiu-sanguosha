@@ -2,6 +2,7 @@
 // Rasterise only the torso's local bounding box so scrubbing also works in
 // software-rendered browsers. Grid coordinates remain in 800x450 stage units.
 function bindYoke(src,make,sleeve=false,cloth=null){
+ const {headW,headH,headDX,headDY}=cloth
  const {sin,cos,min,max,hypot,floor,ceil}=Math
  const smooth=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
  const w=src.width,h=src.height,input=make(w,h).getContext('2d',{willReadFrequently:true})
@@ -167,7 +168,7 @@ function bindYoke(src,make,sleeve=false,cloth=null){
      const u=(xx-384)*s,v=(yy-72)*sy
      let X=x+co*u-si*v,Y=y+si*u+co*v
      if(head>0){
-       const m=(xx-392)*s*.877,n=(yy-89)*s*.91
+       const m=((xx-392)*headW+headDX)*s,n=((yy-89)*headH+headDY)*s
        X+=(neckX+nc*m-ns*n-X)*head
        Y+=(neckY+ns*m+nc*n-Y)*head
      }
