@@ -104,7 +104,7 @@ const Duel=(()=>{
   居延:['当你获得此技能后，你从牌堆中获得三张攻击范围各不相同的武器牌。','','instant'],
   敦煌:['你的【杀】被抵消后，你摸一张牌。','','passive'],
   // 梁州四城
-  绵竹:['结束阶段，你观看牌堆顶的三张牌，然后可以获得其中类别不同的牌各一张。','','passive'],
+  绵竹:['回合结束时，若你通过茂著获得此技能，观看牌堆顶的三张牌，然后可以获得其中类别不同的牌各一张。','','acquire'],
   巴西:['当你获得此技能后，你可以令一名其他角色使用其当前手牌无次数限制。','','acquire'],
   汉中:['当你获得此技能后，你可以与一名其他角色交换手牌。','','acquire'],
   涪陵:['你的装备牌不能被其他角色弃置。','','passive'],
@@ -288,7 +288,7 @@ const Duel=(()=>{
   if(count(g)===map(g).cities.length){g.finished++;log(g,map(g).name+'绘制完毕，刷新采风。','gold');openMap(g,nextMap(g),'全图绘毕')}
  }
  function start(g,first){
-  g.phase='play';g.round++;g.turn=0;g.pool=[];g.used=[];g.usedTurn={};g.endStep=false;delete g.mianzhuDone;delete g.zangke;delete g.handanBin;
+  g.phase='play';g.round++;g.turn=0;g.pool=[];g.used=[];g.usedTurn={};g.endStep=false;delete g.zangke;delete g.handanBin;
   if(g.freeNext===1)g.freeNext=null;
   g.qinzhou=false;g.foeUsedSha=false;g.foeUsedDmg=false;g.foeReach=0;g.foeInf=false;g.slash=0;g.wine=false;g.drunk=false;g.played=0;g.pending=null;g.move=null;g.gift=null;
   openMap(g,first?g.start:nextMap(g),'准备阶段');
@@ -318,7 +318,7 @@ const Duel=(()=>{
   log(g,'军争 160 张 · '+(demo?'教学选牌':'随机洗牌')+(soldierHp===4?'。双方各发四张，裴秀先行。':'。裴秀起手 4 张，士兵 '+soldierHp+' 点体力、起手 '+soldierHp+' 张。裴秀先行。'));start(g,true);return g
  }
  function clearTable(g){g.bin.push(...g.table.splice(0))}
- function gameover(g,w){clearTable(g);delete g.lossSkill;delete g.mianzhuDone;delete g.zangke;delete g.handanBin;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
+ function gameover(g,w){clearTable(g);delete g.lossSkill;delete g.zangke;delete g.handanBin;g.endStep=false;g.phase='end';g.won=w;g.pending=null;g.move=null;g.begin=null;g.spread=null;log(g,who(w)+'获胜。','gold')}
  // 用牌与打出分开。响应中使用的牌有独立的结算点，不能覆盖外层锦囊的走图计划。
  function beginUse(g,c,walk){
   if(g.turn||!c.s)return null;
@@ -815,7 +815,7 @@ const Duel=(()=>{
   if(g.hand[0].length>handLimit(g,0)&&!has(g,'陈留'))g.phase='discard';else pick(g)
  }
  function endTurnFinish(g){
-  g.endStep=false;g.pending=null;g.follow=false;delete g.mianzhuDone;
+  g.endStep=false;g.pending=null;g.follow=false;
   g.turn=1;g.phase='ai';g.slash=0;g.wine=false;g.drunk=false;g.aiPlays=0;g.usedTurn={};g.foeUsedSha=false;g.foeUsedDmg=false;
   begin(g)
  }
@@ -832,17 +832,6 @@ const Duel=(()=>{
   return g.pile.slice(g.pile.length-cnt).reverse()
  }
  function pick(g){
-  if(has(g,'绵竹')&&!g.mianzhuDone){
-   const peek=peekTopCards(g,3);
-   if(peek.length){
-    const seen=new Set(),pickIds=[];
-    for(const c of peek){const bk=bigKind(c);if(!seen.has(bk)){seen.add(bk);pickIds.push(c.id)}}
-    g.phase='mianzhu';
-    g.pending={t:'绵竹',cardIds:peek.map(c=>c.id),pickIds};
-    return
-   }
-  }
-  delete g.mianzhuDone;
   if(g.buff)log(g,'临时技能「'+g.buff.name+'」到期。');
   g.buff=null;g.qinzhou=false;g.xuzhou=false;
   if(g.freeNext===0||g.freeNext===true)g.freeNext=null;
@@ -861,9 +850,11 @@ const Duel=(()=>{
    else rest.push(card)
   }
   g.pile.push(...rest.reverse());
-  log(g,'绵竹 · 结束阶段观顶三牌，获得 '+(got.length?got.map(fmt).join('、'):'0 张')+'。',got.length?'good':'');
-  g.pending=null;g.mianzhuDone=true;
-  pick(g)
+  log(g,'绵竹 · 回合结束观顶三牌，获得 '+(got.length?got.map(fmt).join('、'):'0 张')+'。',got.length?'good':'');
+  g.pending=null;
+  // 旧版选牌断点在茂著之前，读档后仍须保留当回合的选技机会。
+  if(!g.endStep)return pick(g);
+  endTurnFinish(g)
  }
  function finishStargaze(g){
   const x=g.pending;if(!x||x.t!=='琅琊')return;
@@ -880,6 +871,16 @@ const Duel=(()=>{
  }
  function enterAcquireSkill(g,k){
   g.endStep=true;
+  if(k==='绵竹'){
+   g.buff.used=true;
+   const peek=peekTopCards(g,3);
+   if(!peek.length){log(g,'绵竹 · 牌堆无牌可观。');return endTurnFinish(g)}
+   const seen=new Set(),pickIds=[];
+   for(const c of peek){const bk=bigKind(c);if(!seen.has(bk)){seen.add(bk);pickIds.push(c.id)}}
+   g.phase='mianzhu';
+   g.pending={t:'绵竹',cardIds:peek.map(c=>c.id),pickIds};
+   return
+  }
   if(k==='琅琊'){
    const peek=peekTopCards(g,5);
    if(!peek.length){g.buff.used=true;log(g,'琅琊 · 牌堆无牌可观。');return endTurnFinish(g)}

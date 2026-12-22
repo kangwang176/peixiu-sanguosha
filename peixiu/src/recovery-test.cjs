@@ -14,7 +14,7 @@ async function test(){
   page.on('pageerror',e=>errors.push(String(e)));
   page.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))errors.push(r.url())});
   page.setDefaultTimeout(16000);
-  const click=k=>page.locator('button[data-c="'+k+'"]:visible').first().click();
+  const click=async k=>(await page.locator('#sheet[open]').count()?page.locator('#sheet'):page).locator('button[data-c="'+k+'"]:visible').first().click();
   const pick=id=>page.locator('#cards button[data-i="'+id+'"]').click({position:{x:13,y:30}});
   const now=()=>page.evaluate(()=>{
    const obj=JSON.parse(localStorage.getItem(scriptKey));
@@ -59,6 +59,9 @@ async function test(){
   assert.equal(new Set(first.hand[0].slice(0,4).map(c=>c.s)).size,3);
   assert.equal(new Set(first.hand[0].slice(0,-2).map(c=>c.s)).size,4);
   await click('end');await pick(113);await pick(141);await pick(35);await click('confirm');await click('choose');
+  // 并州获得后还有一次是否发动决斗的询问，此局要留闪应对借刀。
+  const choice=await now();
+  if(choice.phase==='skillpick'){assert.equal(choice.pending.t,'并州');await click('pass')}
   await page.waitForFunction(()=>g.phase==='answer');await click('pass');
   await page.waitForFunction(()=>g.phase==='play'&&g.round===2);
   await pick(76);await click('confirm');if((await now()).phase==='counter')await click('pass');
@@ -69,6 +72,30 @@ async function test(){
   assert.equal(nested.table[0].t,'借刀杀人');assert.equal(nested.table.length,2);
   await finish();assert.deepEqual(errors,[]);
   console.log('PASS 新版种子 60 完整点击、响应闪、内外两层尽览刷新与继续出牌，无远程请求')
+  // 梁州起点向西一步是绵竹。用红桃无中生有走到该城，再从茂著选技。
+  await page.goto('about:blank');
+  await page.goto(url+'#map=梁州&seed=2524&demo=1&layout=reference');
+  await enterGame(page);
+  const card=(await now()).hand[0].find(c=>c.t==='无中生有'&&c.s==='L');
+  await pick(card.id);await click('confirm');
+  if((await now()).phase==='counter')await click('pass');
+  assert.equal((await now()).phase,'jinlan');await click('confirm');
+  assert.ok((await now()).pool.some(b=>b.key==='绵竹'));
+  await click('end');assert.equal((await now()).phase,'discard');
+  await click('auto');await click('confirm');assert.equal((await now()).phase,'choice');
+  await page.locator('#sheet [data-c=choose]').filter({hasText:'绵竹'}).click();
+  assert.equal((await now()).phase,'mianzhu');
+  assert.equal(await page.locator('#sheet .mianzhu-card').count(),3);
+  await page.locator('#sheet .mianzhu-card').first().click();
+  await reload();
+  const cards=await now();
+  assert.equal(await page.locator('#sheet .mianzhu-card.on').count(),cards.pending.pickIds.length);
+  await click('confirm');
+  const after=await now();
+  assert.equal(after.turn,1);assert.equal(after.phase,'ai');
+  assert.equal(after.hand[0].length,cards.hand[0].length+cards.pending.pickIds.length);
+  assert.deepEqual(errors,[]);
+  console.log('PASS 梁州走到绵竹，弃牌后选技立即观顶，刷新保留选牌，确认后进入士兵回合');
  }finally{await browser.close()}
 }
 test().catch(e=>{console.error(e);process.exitCode=1});

@@ -74,7 +74,7 @@ function renderCommand(){
    msg=`观看牌堆顶 ${x.topIds.length+x.botIds.length} 张牌：已排堆顶 ${x.topIds.length} 张、堆底 ${x.botIds.length} 张。`;
    ops=btn('again','排布牌序','primary')+btn('confirm','确认摆放','teal');break}
   case 'mianzhu':{
-   const x=g.pending;title='绵竹 · 结束阶段';
+   const x=g.pending;title='绵竹 · 回合结束';
    msg=`观看牌堆顶 ${x.cardIds.length} 张牌，可获不同类别各一张（已选 ${x.pickIds.length} 张）。`;
    ops=btn('again','选择牌面','primary')+btn('confirm','确认获得','teal');break}
   case 'skillpick':{
@@ -257,7 +257,7 @@ function displayPop(){
     <span class="mz-tag">${bk}</span>${cardView(c,-1)}<b class="mz-stat">${on?'已选 ✓':'点击选取'}</b>
    </button>`
   }).join('');
-  modal('绵竹 · 结束阶段观顶三牌',`<p>观看牌堆顶 ${x.cardIds.length} 张牌，每种类别（基本 / 锦囊 / 装备）至多可获得 1 张；未选的牌按原序留于牌堆顶。</p><div class="mianzhu-grid">${items}</div><div class="buttons">${btn('confirm',`确认获得（${x.pickIds.length} 张）`,'primary')}${btn('pass','全部放回')}</div>`,true);
+  modal('绵竹 · 回合结束观顶三牌',`<p>观看牌堆顶 ${x.cardIds.length} 张牌，每种类别（基本 / 锦囊 / 装备）至多可获得 1 张；未选的牌按原序留于牌堆顶。</p><div class="mianzhu-grid">${items}</div><div class="buttons">${btn('confirm',`确认获得（${x.pickIds.length} 张）`,'primary')}${btn('pass','全部放回')}</div>`,true);
  }
  if(g.phase==='skillpick'&&g.pending?.mode!=='cards'){
   const x=g.pending,k=x.t;
