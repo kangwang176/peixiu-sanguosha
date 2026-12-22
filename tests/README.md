@@ -30,6 +30,7 @@ node peixiu/src/recovery-test.cjs peixiu/peixiu-dingchuan-beta.html
 
 ~~~powershell
 node tests/cycle.cjs peixiu/peixiu-offline.html reports/cycle
+node tests/tray-layout.cjs peixiu/peixiu-dingchuan-beta.html
 node tests/cycle-seed.cjs index.html
 node tests/judgment.cjs peixiu/peixiu-offline.html
 node tests/pace.cjs peixiu/peixiu-offline.html
@@ -38,6 +39,7 @@ node tests/upgrade.cjs peixiu/peixiu-lite.html peixiu/peixiu-offline.html peixiu
 ~~~
 
 - cycle.cjs 检查 3、5、7 张无懈连锁、杀闪、决斗四次响应、等待、弹窗选牌、续局和切换出牌周期。
+- tray-layout.cjs 在 17 种视窗与方向下检查 16 州，切换路线提示并排列 1、2、3、5、7 张牌，检查地图可走格、操作区、士兵、牌堆与结算区是否重叠。cycle.cjs 另测折叠后重开和奖励提示，pace.cjs 用可控时钟检查已结算牌的停留时间。
 - cycle-seed.cjs 从首页豫州演练入口开始，依次检查顺手、两次无懈、刷新续局、撤回重取仁王盾及下一组杀闪。也可以传入离线游戏 HTML 直接测试。
 - judgment.cjs 检查判定次序、翻牌、暂停、无懈、跳过阶段和防止重复结算。pace.cjs 检查自动、逐张看、后台暂停和手动下一步。
 - equipment-test.cjs 检查 12 种窗口的槽位、空格和缩写。upgrade.cjs 在同一网址更换两个版本，核对旧存档、备份、本地素材和正式与内测渠道隔离。

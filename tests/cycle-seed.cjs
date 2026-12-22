@@ -42,9 +42,24 @@ const url=pathToFileURL(file).href+'#map=4&demo=0&seed=1351&layout=reference&hp=
   assert.equal(await hand('♣2 仁王盾').count(),1);
   await hand('♠10 杀').click();await command('confirm');
   await row(['0:杀','1:闪'],'结算中');
+  await p.waitForTimeout(1350);
+  await p.evaluate(()=>{
+   const tray=$('cycleTray');
+   const observer=new MutationObserver(()=>{
+    if(!tray.isConnected){
+     window.trayLifetime=performance.now()-window.trayStart;
+     observer.disconnect()
+    }else if(tray.dataset.state==='已结算')window.trayStart??=performance.now()
+   });
+   observer.observe(tray,{attributes:true,attributeFilter:['data-state']});
+   observer.observe(tray.parentNode,{childList:true})
+  });
   await command('pass');await row(['0:杀','1:闪'],'已结算');
-  await p.waitForTimeout(750);await shoot('02-杀闪');
-  await p.waitForSelector('#cycleTray',{state:'detached'});
+  await shoot('02-杀闪');
+  await p.waitForSelector('#cycleTray',{state:'detached',timeout:900});
+  const ms=await p.evaluate(()=>window.trayLifetime);
+  assert(ms>=240&&ms<780,'读过的牌退场所用毫秒 '+ms);
+  console.log('PASS 尽览回答后收起',Math.round(ms),'ms');
   assert.deepEqual(errors,[]);
   console.log('PASS 豫州 1351 · 真实开局、顺手与无懈、刷新、撤回再取仁王盾、下周期仅保留杀闪、自动退场');
  }finally{await b.close()}

@@ -42,9 +42,10 @@ async function run(browser){
   const count=s=>document.querySelectorAll(s).length;
   const el=document.querySelector('.flow-play'),a=el.getAnimations()[0];
   const {duration,delay}=a.effect.getTiming();
-  const base=logicalRect($('tabletop').getBoundingClientRect());
+  const box=logicalRect($('cycleTray').getBoundingClientRect());
+  const atlas=logicalRect($('atlas').getBoundingClientRect());
   return [count('.flow-ring'),count('.flow-link'),count('.flow-chain'),duration,delay,
-   Math.abs(parseFloat($('cycleTray').style.left)-(base.left+base.width*.5))<1,
+   box.bottom<=atlas.top&&box.left>=logicalRect($('theirs').getBoundingClientRect()).right,
    [...$('cards').children].some(el=>el.getAnimations().some(a=>a.effect.getKeyframes()[0].translate))]
  });
  assert.deepEqual(link,[2,2,1,213,91,true,true]);
@@ -108,7 +109,11 @@ async function run(browser){
    const a=logicalRect($('tabletop').getBoundingClientRect());
    return [...document.querySelectorAll('.flow-play')].map(el=>{
     const r=logicalRect(el.getBoundingClientRect());
-    return r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
+    const clear=[...document.querySelectorAll('#atlas .tile:not(.rock)')].every(t=>{
+     const b=logicalRect(t.getBoundingClientRect());
+     return r.left>=b.right||r.right<=b.left||r.top>=b.bottom||r.bottom<=b.top
+    });
+    return clear&&r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
    })
   });
   assert.deepEqual(result,[true,true],JSON.stringify([width,height,mode]));

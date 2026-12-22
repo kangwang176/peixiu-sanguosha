@@ -41,10 +41,10 @@ async function exercise(browser,mode,width,height,n,reduced){
   await click('#cards .card[data-i="'+id+'"]');await cmd('confirm');
  }
  const mark=(name,side)=>name+'/'+side,wx=p=>mark('无懈可击',p);
- async function check(phase,want,hold=false){
+ async function check(phase,want,hold=false,seen=false){
   // Wait beyond the automatic fade while a decision is outstanding.
   if(hold)await p.waitForTimeout(2750);
-  else await p.waitForTimeout(reduced?65:690);
+  else if(!seen)await p.waitForTimeout(reduced?50:phase==='play'&&want.length>2?345:615);
   const state=await p.evaluate(()=>{
    const trays=document.querySelectorAll('#cycleTray');
    const cards=[...document.querySelectorAll('#cycleTray .flow-play')];
@@ -59,11 +59,16 @@ async function exercise(browser,mode,width,height,n,reduced){
     }
     return true;
    }
-   const snap={phase:g.phase,valid:validSave(g),trays:trays.length,inDialog:!!document.querySelector('#sheet[open] #cycleTray'),
+   const inDialog=!!document.querySelector('#sheet[open] #cycleTray');
+   const clear=inDialog||!!frame&&[...document.querySelectorAll('#atlas .tile:not(.rock)')].every(tile=>{
+    const t=tile.getBoundingClientRect();
+    return t.left>=frame.right||t.right<=frame.left||t.bottom<=frame.top||t.top>=frame.bottom
+   });
+   const snap={phase:g.phase,valid:validSave(g),trays:trays.length,inDialog,clear,
     cards:cards.map(el=>el.dataset.card+'/'+el.dataset.player),visible:cards.every(visible)};
    return snap;
   });
-  assert.deepEqual(state,{phase,valid:true,trays:1,inDialog:phase==='target',cards:want,visible:true},mode+' '+phase+' '+want.join(' → '));
+  assert.deepEqual(state,{phase,valid:true,trays:1,clear:true,inDialog:phase==='target',cards:want,visible:true},mode+' '+phase+' '+want.join(' → '));
  }
  async function resume(phase,cards){
   const before=await p.evaluate(()=>JSON.stringify(g));
@@ -80,6 +85,12 @@ async function exercise(browser,mode,width,height,n,reduced){
   for(let i=0;i<n;i++){
    await check('counter',chain,i===0);
    if(i===0)await shot('counter');
+   if(i===0&&mode==='landscape'){
+    await click('#fold');await click('#fold');
+    await check('counter',chain);
+    await click('#atlas .mapfooter [data-c=hint]');await check('counter',chain);
+    await click('#atlas .mapfooter [data-c=hint]');
+   }
    if(i===n-1)await resume('counter',chain);
    await cmd('confirmNoWalk');
    chain.push(wx(0));if(i<n-1)chain.push(wx(1));
@@ -87,20 +98,25 @@ async function exercise(browser,mode,width,height,n,reduced){
   await check('target',chain,true);await shot('target');
   await resume('target',chain);
   await click('#sheet [data-c=choose][data-i="'+weapon+'"]');
-  await check('play',chain);
+  await check('play',chain,false,true);
   assert(await p.evaluate(id=>g.hand[0].some(c=>c.id===id)&&!g.equip[1].武器,weapon),'equipment not acquired');
   await shot('resolved');
-  async function expired(){
-   await p.waitForTimeout(900);
-   assert(await p.locator('#cycleTray .flow-play').count()>0,'cycle removed prematurely');
-   await p.waitForFunction(()=>!document.querySelector('#cycleTray .flow-play'),null,{timeout:2700});
+  async function expired(timeout){
+   await p.waitForSelector('#cycleTray',{state:'detached',timeout});
   }
   // The portrait test waits for automatic expiry; the others play again
   // immediately to ensure the previous response chain is replaced.
-  if(mode==='portrait')await expired();
+  if(mode==='portrait')await expired(800);
   await play('杀');await check('play',[mark('杀',0),mark('闪',1)]);
   assert.deepEqual(await p.evaluate(()=>[g.hp[1],g.hand[1].map(c=>c.t)]),[4,['桃']]);
-  await shot('sha');await expired();
+  const clear=await p.evaluate(()=>{
+   const badge=$('routeRewards');
+   if(!badge||!badge.textContent.includes('谯县')||$('toast').classList.contains('show'))return false;
+   const a=badge.getBoundingClientRect(),b=$('atlas').getBoundingClientRect();
+   return a.bottom<=b.top||a.right<=b.left||a.top>=b.bottom
+  });
+  assert(clear,mode+' city reward should appear once beside the map');
+  await shot('sha');await expired(1350);
   if(mode==='desktop'){
    await p.evaluate(fixture,0);await play('决斗');
    const duel=[mark('决斗',0),mark('杀',1)];

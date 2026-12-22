@@ -822,12 +822,6 @@ main{
  76%{opacity:1;transform:translate(-50%,-50%) scale(1)}
  100%{opacity:0;transform:translate(-50%,-56%) scale(.96)}
 }
-.fx-float.city{
- font:700 15px/1.2 var(--font);color:#ffe999;
- padding:2px 9px;border-radius:10px;
- background:#1b120be6;border:1px solid #d9b263;
- text-shadow:0 1px 2px #000;
-}
 .journal{max-height:60dvh;overflow-y:auto;line-height:1.85;font-size:14px}
 .journal small{margin-right:12px;opacity:.62}
 .formrow{justify-content:space-between;gap:14px;margin:15px 0}

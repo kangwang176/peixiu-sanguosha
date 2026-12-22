@@ -94,11 +94,20 @@ async function run(){
    assert(!moving,'reduced motion should not animate card movement');
   };
   await p.evaluate(deal);await advance(2400);await checkStatic('青釭剑');
-  await advance(2400);await checkStatic('杀');
+  await advance(420);await p.evaluate(()=>CardFlow.sync());
+  await advance(239);await checkStatic('青釭剑');
+  await advance(2);assert.equal(await p.locator('#cycleTray').count(),0,'重排不能延长结算牌停留');
+  await state('ai',1,'normal');
+  await advance(1739);await checkStatic('杀');
   await state('answer',2,'normal');
   await advance(10000);await p.waitForTimeout(400);
   await checkStatic('杀');
   await press('confirm');await state('ai',2,'normal');
+  await cycle();await p.evaluate(deal);await advance(1200);
+  await advance(389);await checkStatic('青釭剑');
+  await advance(2);assert.equal(await p.locator('#cycleTray').count(),0,'疾速结算牌应更快收起');
+  await state('ai',1,'fast');
+  console.log('PASS 静态结算区常规 660ms、疾速 390ms，不因重排续时或影响下一步');
   assert.deepEqual(issues,[]);
   console.log('PASS 减少动态效果下士兵出牌等待响应');
  }finally{await b.close()}

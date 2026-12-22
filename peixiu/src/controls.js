@@ -483,16 +483,7 @@ function go(cmd,opts={}){
    showBanner(full?'全图绘毕 · '+D.map(g).name:'展开 '+D.map(g).name,'jade');
    sfx('newmap');
   }else if(g.cities>before.n){
-   toast(g.journal.slice(-Math.min(3,g.cities-before.n)).map(j=>j.msg).join(' '));
-   if(before.m===g.m){
-    const curMap=D.map(g);
-    curMap.cities.forEach((city,idx)=>{
-     if((g.mask&(1<<idx))&&!(before.mask&(1<<idx))){
-      const label=city.type==='draw'?`${city.name} +${city.n}牌`:city.type==='heal'?`${city.name} +${city.n}血`:`${city.name} ${shiftWord[city.dir]}${city.n}`;
-      setTimeout(()=>spawnCityFx(city.pos,label),80);
-     }
-    });
-   }
+   showRouteRewards(before);
    sfx('city');
   }else if(!playedCard&&!foeDiscarded&&cmd!=='tick')sfx('play');
   if(before.phase==='exchange'&&cmd==='confirm'){
@@ -714,7 +705,7 @@ function click(cmd,i,btnEl=null){
   toast(sortMode==='type'?'已按类型整理（基本 · 锦囊 · 装备）':'已按花色整理（♦ ♥ ♣ ♠）');
   return
  }
- if(cmd==='hint'){if(!hint)folded=false;hint=!hint;save();renderMap();renderCommand();renderCardTip();return}
+ if(cmd==='hint'){if(!hint)folded=false;hint=!hint;save();renderMap();renderCommand();renderCardTip();if(hasDom&&typeof CardFlow!=='undefined')CardFlow?.reposition();return}
  if(cmd==='zhou-cover'||cmd==='maps'||cmd==='map-picker')return openZhouMap(cmd==='map-picker');
  if(cmd==='map-list')return atlasList();
  if(cmd==='study-open')return setup(i);

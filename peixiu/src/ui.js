@@ -135,10 +135,22 @@ function showBanner(text,tone=''){
  host.appendChild(b);
  setTimeout(()=>b.remove(),980);
 }
-function spawnCityFx(pos,text){
- if(!hasDom)return;
- const tile=$('atlas')?.querySelector(`.tile[data-pos="${pos+1}"]`);
- if(tile)spawnFloat(tile,text,'city');
+// 路线上只保留轨迹和落印，本次拿到的多项奖励在边栏同时显示。
+function showRouteRewards(before){
+ if(!hasDom||before.m!==g.m)return;
+ const rewards=D.map(g).cities.filter((c,i)=>(g.mask&~before.mask)&(1<<i))
+  .sort((a,b)=>g.trail.indexOf(a.pos)-g.trail.indexOf(b.pos));
+ if(!rewards.length)return;
+ const note=document.createElement('div');
+ note.id='routeRewards';note.setAttribute('role','status');
+ for(const c of rewards){
+  const line=document.createElement('span');
+  const gain=c.type==='draw'?'摸 '+c.n+' 张':c.type==='heal'?'休整':shiftWord[c.dir]+c.n+' 格';
+  line.textContent=c.name+' · '+gain;
+  note.appendChild(line)
+ }
+ $('tabletop').appendChild(note);
+ setTimeout(()=>note.remove(),rewards.length===1?1150:1650)
 }
 const provinceSet=new Set(Terrain.maps.map(m=>m.name));
 function skillBadge(name){
@@ -778,7 +790,7 @@ function extraCalls(cmd,i){
   return true
  }
  if(cmd==='feed'){pane=i;$('events').scrollTop=0;renderFeed();return true}
- if(cmd==='fold'){folded=!folded;renderMap();save();return true}
+ if(cmd==='fold'){folded=!folded;renderMap();if(hasDom&&typeof CardFlow!=='undefined')CardFlow?.reposition();save();return true}
  if(cmd==='person'){
   const heroKg=document.documentElement.classList.contains('custom-me')?'魏':SkinCatalog.get(document.documentElement.dataset.heroSkin).faction;
   const smart=g.aiMode!=='standard';
