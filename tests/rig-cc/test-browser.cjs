@@ -9,7 +9,7 @@ const loader=fs.readFileSync(path.join(root,'../limited-rigs.js'),'utf8')
 const art={},dir=path.join(root,'art')
 let bytesPacked=0
 for(const file of fs.readdirSync(dir)){
- if(!file.endsWith('.webp'))continue
+ if(!file.endsWith('.webp')||file.startsWith('hem-'))continue
  const data=fs.readFileSync(path.join(dir,file))
  art[file]=data.toString('base64')
  bytesPacked+=data.length
@@ -35,6 +35,17 @@ async function run(){
      const reset=q=>{c.width=1600*q;c.height=900*q;ctx.scale(q,q)}
      const draw=(t,q=1)=>{ctx.clearRect(0,0,1600,900);actor.paint(ctx,t,q)}
      const pixels=(x,y,w,h)=>ctx.getImageData(x,y,w,h).data
+     // At the breaker pass both trouser legs and the rear lining must
+     // already be painted, while the torso still belongs to the next pass.
+     reset(1)
+     let layers=0
+     actor.paint(ctx,122,1,()=>{
+       layers++
+       const covered=(x,y)=>pixels(2*x,2*y,1,1)[3]>220
+       if(!covered(327,344)||!covered(410,344)||!covered(380,289)||covered(395,115))
+         throw Error('Missing shins or incorrect robe depth at the breaker')
+     })
+     if(layers!==1)throw Error('Expected one foreground breaker pass')
      reset(1);draw(90)
      const neutral=pixels(0,0,c.width,c.height)
      const torso=pixels(795,268,36,29)

@@ -3,38 +3,34 @@
 // Body, sleeves, and ankle contact use the same clock and brush coordinates.
 /*MATERIAL*/
 /*ELBOW*/
-// Lining and ankle share one silhouette. Keep the current contact fixed
-// through a fractional frame, without cross-fading two outlines.
-const drawUnderRobe=(assets,keys,tile)=>(c,f)=>{
-  const n=Math.round(f),k=keys[n]
-  if(!k)return
-  const [id,x,y,w,h,px,py,anchor]=k
-  const next=keys[f<n?n-1:n+1]
-  const shift=next&&(n!==66&&n!==70)?(next[7]-anchor)*Math.abs(f-n):0
-  c.save()
-  if(f<17)c.globalAlpha*=Math.min(1,Math.max(0,(f-13)/4))
-  tile(c,assets['hem-'+id+'.webp'],x,y,w,h,px,py+anchor+shift,w,h)
-  c.restore()
-}
+/*LEGS*/
+/*WARDROBE*/
 
 const CCActor = (assets,makeCanvas=(w,h)=>{
   const canvas=document.createElement('canvas')
   canvas.width=w;canvas.height=h;return canvas
 }) => {
-  const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
-  const underRobe=drawUnderRobe(assets,/*HEM*/null,tile)
-  let atlas=assets['cc-actor.webp']
+  let wardrobe, tile, atlas=assets['cc-actor.webp']
   const bind=/*BIND*/null
-  const mapX=atlas.width/bind.size[0],mapY=atlas.height/bind.size[1]
   const keys=/*KEYS*/null
   const poses=/*SLOTS*/null
   // Nib-only queries need no bitmap decode or material preparation.
   let elbow=null
   function prepare(owned=false){
     if(elbow||!atlas)return
+    wardrobe=bindWardrobe(assets,makeCanvas,bind,poses,keys)
+    tile=wardrobe.drawTile
     elbow=bindElbow(assets,poses.cap.find(v=>v[0]===90),makeCanvas,tile)
     const source=atlas
-    atlas=clothCache(assets,makeCanvas,bind)
+    // The belt and seam use the same pixel coordinates for every viewport.
+    let material=assets
+    if(source.width!==bind.size[0]||source.height!==bind.size[1]){
+      const native=makeCanvas(...bind.size)
+      native.getContext('2d').drawImage(source,0,0,...bind.size)
+      material={'cc-actor.webp':native}
+    }
+    atlas=clothCache(material,makeCanvas,bind)
+    wardrobe.finishCloth(atlas)
     if(owned){
       // The in-game loader owns these bitmaps, unlike stand-alone rig tests.
       source.close?.()
@@ -115,7 +111,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     return drift
   })
-  function paint(c,frame,quality=1){
+  function paint(c,frame,quality=1,rear){
     if(!atlas)return
     prepare()
     const pose=sample(frame).slice()
@@ -135,7 +131,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     function sprite(name){
       const [l,t,w,h,X,Y,z]=bind[name]
-      c.drawImage(atlas,l*mapX,t*mapY,w*mapX,h*mapY,X,Y,w/z,h/z)
+      c.drawImage(atlas,l,t,w,h,X,Y,w/z,h/z)
     }
     // The material coordinate at every join is shared by the adjacent strips.
     // The lower panels trail the belt. Hair is combed along the other axis.
@@ -164,11 +160,11 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
         c.save()
         if(sideways){
           c.transform(1,slope,0,1,0,origin)
-          c.drawImage(atlas,(l+last)*mapX,t*mapY,span*mapX,h*mapY,X+last/z,Y,span/z,h/z)
+          c.drawImage(atlas,(l+last),t,span,h,X+last/z,Y,span/z,h/z)
         }else{
           const rise=(dy-vertical)*z/(end-last)
           c.transform(1,0,slope,1+rise,origin,vertical-(start+last/z)*rise)
-          c.drawImage(atlas,l*mapX,(t+last)*mapY,w*mapX,span*mapY,X,Y+last/z,w/z,span/z)
+          c.drawImage(atlas,l,(t+last),w,span,X,Y+last/z,w/z,span/z)
         }
         c.restore();delta=shift;vertical=dy;last=end
       }
@@ -179,7 +175,9 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     const [sx,sty]=socket(359,93),[fx,fy]=socket(411,113)
     c.save();c.scale(2,2)
-    underRobe(c,f)
+    wardrobe.legs(c,f,bx,by,s,lean)
+    // The front breaker crosses the shins, but stays behind the outer hem.
+    if(rear){c.restore();rear();c.save();c.scale(2,2)}
     at(bx,by,lean*rad*.61,405,163,s,.983*s)
     for(let i=0;i<5;i++)silk('silk'+i,false)
     c.restore()
@@ -270,7 +268,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
          const [l,t,w,h]=bind.reverse
          const axis=Math.max(25,Math.hypot(path[12]-rx,path[13]-ry))
          c.save();c.translate(rx,ry);c.rotate(angle-PI*.5)
-         c.drawImage(atlas,l*mapX,t*mapY,w*mapX,h*mapY,-23,-18,axis+35,68)
+         c.drawImage(atlas,l,t,w,h,-23,-18,axis+35,68)
          c.restore()
          c.globalAlpha=1
          if(f<35||f>41)garment("rear",11,5,[rx,ry],[bx,by0])
@@ -299,7 +297,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
       c.lineTo(385,78);c.lineTo(455,77);c.lineTo(455,172);c.lineTo(342,172);c.closePath();c.clip()
     }
     sprite('chest');c.restore()
-    at(bx,by,lean*rad*.74+a*.36,405,163);sprite('silk5');c.restore()
+    at(bx,by,lean*rad*.74+a*.36,405,163);wardrobe.seam(c);sprite('silk5');c.restore()
 if(entry){
        const cut=pose.slice(27,63)
        // The fitted contour is drawn underneath the stitched pieces to keep
@@ -368,5 +366,5 @@ if(entry){
     }
     c.restore()
   }
-  return {paint,nib,prepare,dispose(){atlas=null;elbow=null}}
+  return {paint,nib,prepare,dispose(){atlas=null;elbow=null;wardrobe=null;tile=null}}
 }

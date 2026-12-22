@@ -145,29 +145,444 @@ function bindElbow(bits,stamp,makeCanvas,tile){
    c.restore()
  }
 }
-// Lining and ankle share one silhouette. Keep the current contact fixed
-// through a fractional frame, without cross-fading two outlines.
-const drawUnderRobe=(assets,keys,tile)=>(c,f)=>{
-  const n=Math.round(f),k=keys[n]
-  if(!k)return
-  const [id,x,y,w,h,px,py,anchor]=k
-  const next=keys[f<n?n-1:n+1]
-  const shift=next&&(n!==66&&n!==70)?(next[7]-anchor)*Math.abs(f-n):0
-  c.save()
-  if(f<17)c.globalAlpha*=Math.min(1,Math.max(0,(f-13)/4))
-  tile(c,assets['hem-'+id+'.webp'],x,y,w,h,px,py+anchor+shift,w,h)
-  c.restore()
+// Screen-space stance calibrated to the shoulders, sash, and scale of the actor.
+// Use the supplied sketch for direction and balance, not as a traced skeleton.
+// Stop at the lower shins, before boot trim. No water on the actor.
+function bindLegs(art,make){
+ const {sin,cos,PI,hypot,min,max,abs,ceil,floor}=Math
+ const mix=(u,v,t)=>u+(v-u)*t,sat=v=>max(0,min(1,v))
+ const ease=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
+ // Local coordinates in a low three-quarter view. The brush side is nearer.
+ // The upper torso turns across the hips. Feet remain planted as the waist leads.
+ const ends=[[-82,198],[5,195]]
+ function solve(f,x,y,s,lean){
+   const idle=f>=90&&f<180
+   const pulse=(a,b,c,d)=>ease(a,b,f)*ease(d,c,f)
+   const lift=pulse(3,22,27,45),sweep=pulse(26,43,52,66),land=pulse(68,71,75,89)
+   const gather=pulse(181,194,197,207),strike=pulse(191,207,220,239),release=pulse(220,233,238,250)
+   const cast=pulse(258,282,286,302),turn=pulse(285,309,317,333),trail=pulse(306,321,330,351)
+   const ph=2*PI*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
+   const swell=(1-cos(ph))*.5,breath=sin(ph)*swell
+   const leanRad=lean*PI/180
+   // Lead with the waist. Shift over the straight leg during the stroke,
+   // then let the cloth settle. The ankle plane recedes slightly.
+   const pelvisX=2*lift-3*sweep+2.3*strike-1.6*release+2*cast+1.8*turn-8*sin(leanRad)
+   const pelvisY=3*land+2*gather+2*strike-1.1*turn+.42*swell
+   const follow=5*lift-6*sweep-2*land+1.1*gather-2.3*strike+1.0*release+2.7*cast+.9*turn-2.6*trail
+   const height=3.6*pulse(22,30,34,42)+1.9*lift-1.6*sweep-2.6*gather-1.6*strike+2.1*turn+1.35*trail
+   // The belt slopes down towards screen right. Project the transverse
+   // pelvic axis into this same plane instead of drawing a horizontal bar.
+   const yaw=(41+8*sweep-5*lift-4*gather+6*strike-4*release+4*cast-6*turn+2*trail)*PI/180
+   const roll=.071+.48*leanRad+.025*cast-.016*strike
+   const reach=15.8*cos(yaw)
+   const depth=15.8*sin(yaw)
+   const center=-4+pelvisX
+   return ends.map(([wx,wy],j)=>{
+     const side=j?1:-1
+     const hip=[center+side*reach,33+pelvisY+side*(depth*.245+reach*roll)]
+     const ankle=[wx+follow+side*(2.1*lift+1.5*sweep+1.35*strike-2*turn),wy+height]
+     const t=j?.486:.468,spread=j?3.4:-5.75
+     const bend=j?-.55*land-.7*gather-.8*strike+.42*release+.53*turn+.13*breath:
+       -1.9*land-1.6*gather-2.9*strike+1.25*release-2*cast+1.55*turn-.82*trail-.55*breath-2.8*lift
+     const knee=[mix(hip[0],ankle[0],t)+spread+bend+2.4*(sin(yaw)-.65),
+                 mix(hip[1],ankle[1],t)+(j?.06:.44)*bend]
+     const point=p=>[x+s*p[0],y+s*p[1]]
+     return {hip:point(hip),knee:point(knee),ankle:point(ankle),s,depth:side*depth,yaw,flow:sin(ph-.54)+sin(.54)+.9*strike+.84*trail+.6*sweep}
+   })
+ }
+ // Read only the unshod part of each leg atlas. The two separate cloth
+ // panels keep the lighting direction continuous across both thighs.
+ const panels=[0,1].map(j=>{
+   const w=314,h=471,c=make(w,h).getContext('2d',{willReadFrequently:true})
+   c.imageSmoothingQuality='high';c.drawImage(art,j*art.width/2,0,art.width/2,art.height,0,0,w,h)
+   const data=c.getImageData(0,0,w,h).data,mid=[],base=[],widths=[]
+   for(let y=0;y<h;y++){
+     let l=0,r=w-1
+     while(l<r&&data[(y*w+l)*4+3]<120)l++
+     while(r>l&&data[(y*w+r)*4+3]<120)r--
+     widths.push(r>l?r-l+1:100)
+     mid.push(r>l?(l+r)*.5:j?196:197)
+   }
+   for(let y=0;y<h;y++){
+     let v=0,r=0
+     for(let i=-20;i<=20;i++){const a=21-abs(i);v+=a*mid[min(h-1,max(y+i,54))];r+=a}
+     base.push(v/r)
+   }
+   return {data,mid,base,widths,w,h}
+ })
+ const W=480,H=490,buf=make(W,H).getContext('2d',{willReadFrequently:true}),image=buf.createImageData(W,H)
+ function skin(j,leg,X,Y){
+   const {hip:[hx,hy],knee:[kx,ky],ankle:[ax,ay],s,flow,depth,yaw}=leg
+   const {w,h,data,base,mid,widths}=panels[j],out=image.data
+   const top=max(0,floor(2*(hy-Y-24*s))),end=min(H,ceil(2*(ay-Y+5*s)))
+   const runA=(kx-hx)/(ky-hy),runB=(ax-kx)/(ay-ky)
+   for(let i=top;i<end;i++){
+     const y=Y+(i+.5)*.5,v=(y-ay)/s
+     const u=(y-hy)/(ky-hy),t=(y-ky)/(ay-ky)
+     const flex=ease(-13,13,(y-ky)/s),legPos=mix(hx+runA*(y-hy),kx+runB*(y-ky),flex)
+     const waist=ease(-.28,.19,u),waistX=hx+(j?1:2)*s
+     const billow=(j?-1.65-.32*flow:.88+.32*flow)*sin(PI*sat(t*1.26))
+     const center=mix(waistX,legPos,waist)+s*billow
+     const k=j?365:337
+     const rise=ease(-.34,1,u)
+     const strain=sin(PI*sat(t))*(j?-10+3*flow:11-3*flow)
+     const src=(u<1?104+(k-104)*(u+.31)/1.31:k+(699-k)*t+strain)*h/940
+     if(src<0||src>=h-1)continue
+     const row=src|0,fy=src-row
+     const here=y0=>mix(y0[row],y0[row+1],fy)
+     const origin=mix(here(base),here(mid),.85+.13*ease(.73,.99,t))
+     // Taper from the seat through a defined knee to a narrow bound cuff.
+     // Retain individual creases but limit the atlas's oversized calf balloon.
+     const calf=ease(.03,.32,t)*ease(.68,.36,t)
+     const width=(37.9+2.7*ease(-.2,.13,u)-12.35*ease(.06,.93,u)
+       -2.1*ease(.01,.23,t)+1.6*calf-6.25*ease(.39,.86,t)-1.96*ease(.74,1,t))
+       *(1-.006*depth)
+     const texWidth=here(widths),reference=u<1?116:mix(108,81,ease(.58,.99,t))
+     const step=s*width/(.75*texWidth+.25*reference)
+     const a=max(0,floor(2*(center-X-41*s))),b=min(W,ceil(2*(center-X+41*s)))
+     const light=(j?.74:.90)*(.66+.26*rise+.055*ease(.3,.9,t))
+     for(let m=a;m<b;m++){
+       const x=X+(m+.5)*.5,dx=(x-center)/s
+       // The far knee turns towards the facing of the chest; retain the
+       // outside edge of the near leg on the brush side.
+       const qx=dx*2/width
+       const tx=origin+(j?-1:1)*(x-center)/step+(j?2:5)*max(0,1-qx*qx)*sin(yaw)
+       if(tx<0||tx>=w-1)continue
+       const ix=tx|0,d=(row*w+ix)*4,e=d+w*4
+       if(!(data[d+3]|data[d+7]|data[e+3]|data[e+7]))continue
+       const fx=tx-ix,p=(1-fx)*(1-fy)*data[d+3],q=fx*(1-fy)*data[d+7],r=(1-fx)*fy*data[e+3],t0=fx*fy*data[e+7]
+       const sum=p+q+r+t0
+       if(sum<.5)continue
+       const rim=v-.64+.018*dx*dx+.27*dx*runB
+       const opacity=ease(.48,-.42,rim)*ease(-.305,-.145,u)
+       const alpha=sum*opacity
+       if(alpha<.5)continue
+       const o=(i*W+m)*4,keep=out[o+3]*(1-alpha/255),total=alpha+keep
+       const turnIn=1-.16*ease(-13,-5,v)+.10*ease(-5,-2.7,v)
+       const shade=light*turnIn*(j?1.03-.24*ease(.35,.99,qx):1-.23*ease(.0,.96,qx))*(1-.39*ease(-3.6,-.5,rim))*(1-.18*ease(-17,-3,dx)*ease(-.05,.4,u)*ease(.88,.26,t))
+       const bounce=ease(-48,0,v)
+       for(let n=0;n<3;n++){
+         const color=(data[d+n]*p+data[d+4+n]*q+data[e+n]*r+data[e+4+n]*t0)*shade
+         const env=n===2?9+10*bounce:n===1?4+9*bounce:4+4*bounce
+         out[o+n]=(color*opacity+env*alpha+out[o+n]*keep)/total
+       }
+       out[o+3]=total
+     }
+   }
+ }
+ function legs(c,f,x,y,s,lean,bones){
+   const X=floor(x-148),Y=floor(y-12)
+   c.save();c.translate(x,y);c.scale(s,s);c.rotate(lean*PI/330)
+   const g=c.createLinearGradient(-29,0,25,0)
+   ;['#302039','#513563','#35223f','#271931','#4f365d','#30213c'].forEach((k,i)=>g.addColorStop(i/5,k))
+   c.fillStyle=g;c.beginPath();c.moveTo(-26,-3);c.lineTo(19,-3)
+   c.bezierCurveTo(23,16,14,34,7,40);c.quadraticCurveTo(-1,51,-29,38)
+   c.quadraticCurveTo(-31,22,-26,-3);c.fill();c.restore()
+   image.data.fill(0);skin(1,bones[1],X,Y);skin(0,bones[0],X,Y)
+   buf.putImageData(image,0,0);c.drawImage(buf.canvas,X,Y,W/2,H/2)
+ }
+ legs.solve=solve
+ return legs
+}
+function bindWardrobe(bits,make,bind,poses,keys){
+ const parts=new WeakMap(),assets={}
+ const sat=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t
+ const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
+ const {sin,cos,min,max,floor,hypot}=Math
+ let binding,pattern,keyFrames
+ // Scalar luminance with associated alpha. Separate the painted fold, local
+ // occlusion and thread detail without picking up other islands at the edges.
+ function field(p,w,h){
+   const light=new Float32Array(w*h),alpha=new Float32Array(w*h)
+   for(let i=0,j=0;i<light.length;i++,j+=4){
+    light[i]=.25*p[j]+.60*p[j+1]+.15*p[j+2];alpha[i]=p[j+3]/255
+   }
+   const mean=r=>{
+    const line=new Float32Array(w*h),weight=new Float32Array(w*h),out=new Float32Array(w*h)
+    for(let j=0;j<h;j++){
+      let s=0,n=0
+      for(let i=-r;i<w;i++){
+       if(i+r<w){const m=i+r+j*w;s+=light[m]*alpha[m];n+=alpha[m]}
+       if(i>r){const m=i-r-1+j*w;s-=light[m]*alpha[m];n-=alpha[m]}
+       if(i>=0){line[i+j*w]=s;weight[i+j*w]=n}
+      }
+    }
+    for(let i=0;i<w;i++){
+      let s=0,n=0
+      for(let j=-r;j<h;j++){
+       if(j+r<h){const m=i+(j+r)*w;s+=line[m];n+=weight[m]}
+       if(j>r){const m=i+(j-r-1)*w;s-=line[m];n-=weight[m]}
+       if(j>=0)out[i+j*w]=n>.002?s/n:light[i+j*w]
+      }
+    }
+    return out
+   }
+   return {light,mean}
+ }
+ // Lift brushwork from the original silk panel. Remove the panel's lighting
+ // before following the skirt grain, so it never produces a second highlight.
+ function textile(ctx){
+   const [x,y,w,h]=binding.mantle,im=ctx.getImageData(x,y,w,h)
+   const {light,mean}=field(im.data,w,h),base=mean(5),fine=mean(1)
+   const detail=light.map((v,i)=>Math.tanh((v*.6+fine[i]*.4-base[i])/19)*smooth(50,170,im.data[i*4+3]))
+   const read=(a,b)=>{
+     const u=a-2*(w-2)*floor(a/(2*w-4)),v=b-2*(h-2)*floor(b/(2*h-4))
+     const x=min(u,2*w-4-u),y=min(v,2*h-4-v),i=floor(x),j=floor(y),d=j*w+i
+     return mix(mix(detail[d],detail[d+1],x-i),mix(detail[d+w],detail[d+w+1],x-i),y-j)
+   }
+   return (x,y)=>read(.8*x+.65*y+6*sin(.03*y),.61*y-.36*x)*.72+read(1.72*x+1.31*y,2.21*y-.89*x)*.28
+ }
+ // Shared indigo shadows, mulberry midtones and muted silk highlights.
+ function grade(ctx,rect,kind,slot){
+   const [l,t,w,h,X,Y,z]=rect,im=ctx.getImageData(l,t,w,h),p=im.data
+   const {light,mean}=field(p,w,h)
+   const skirt=kind.startsWith('silk')&&kind!=='silk5',belt=kind==='silk5',collar=kind==='face'
+   const sleeve=kind==='cap'||kind==='rear',grip=kind==='grip'
+   const fine=mean(skirt?2:1),base=mean(skirt?9:3)
+   const cap=kind==='cap'
+   let ox,oy,dx,dy,span
+   if(cap){
+     const k=keyFrames.get(slot[0])
+     ox=k[7];oy=k[8];dx=k[21]-ox;dy=k[22]-oy;span=hypot(dx,dy)||1
+     dx/=span;dy/=span
+   }
+   const front=kind==='silk2'||kind==='silk3'||kind==='silk4'
+   for(let i=0,k=0;i<light.length;i++,k+=4){
+    if(!p[k+3])continue
+    const xx=i%w,yy=floor(i/w),u=xx/w,v=yy/h
+    const x=X+xx/z,y=Y+yy/z,R=p[k],G=p[k+1],B=p[k+2],L=light[i]
+    // The face and hair share this island with the scarf. Do not grade skin.
+    if(collar&&(yy<179||B<R+4||B<G+12))continue
+    const pigment=smooth(1,24,B-G)*smooth(-13,5,B-R)
+    const gold=smooth(4,30,R-B)*smooth(58,134,L)
+    const edge=L-fine[i],ridge=fine[i]-base[i]
+    let weight=pigment,tone=L,blue=0,warm=0
+    if(skirt){
+      const hi=smooth(48,133,L),back=smooth(312,444,x)
+      const turn=smooth(156,192,y-(x-400)*.18)
+      const occlusion=(1-turn)*(front?15:19)
+      const brush=pattern(x*2+Number(kind[4])*19,y*2)
+      // Keep a dark reflected side by the right hip and behind the sash.
+      // Alternate the widths of the pleats instead of a run of bright tubes.
+      const d=(x-402)+.72*(y-180)+.0018*(y-180)**2
+      const seam=sin(.184*d+.42*cos(y*.08))+sin(.053*d-.009*y)
+      const grain=brush*(4.0+hi*6.3)+seam*(1.2+hi*.9)
+      const overlap=kind==='silk1'?7*Math.exp(-(((d+4)/17)**2)):0
+      tone=L-.21*edge-.19*ridge-14*hi-2.8*front-occlusion-overlap+grain
+      tone+=1.2-3*back+smooth(266,336,y)*4.5
+      blue=smooth(236,332,y)*5+3*back
+      warm=(1-back)*hi*5
+      weight=.81*pigment
+    }else if(belt){
+      // Gold tooling and red leather share the lower lapel shadow. Keep jade.
+      const jade=smooth(2,27,G-R)
+      if(jade>.5)continue
+      const border=174.18+(x-393)**2*(x<393?.011:.0087)
+      const dx=x-377.6+.205*(y-155),end=428.2+.075*(y-162)-x
+      const side=1-smooth(0,13,min(dx,end))
+      const wrap=smooth(-6.5,-.2,y-border)
+      const top=smooth(4,.2,y-151.55-.0077*(x-390)**2)
+      const shade=.962-.305*side-.165*wrap+.055*top
+      const trim=pattern(x*2.2,y*2.1)*4.5
+      p[k]=R*.89*shade+5+edge*.12+trim+12*wrap
+      p[k+1]=G*.93*shade+2+6*wrap+trim
+      p[k+2]=B*.97*shade+8+15*side+15*wrap+trim
+      // The little triangular tips are turned back into the sash.
+      p[k+3]*=smooth(-1.9,.2,min(dx,end)+.18-.10*max(0,y-border+6)**2)
+        *smooth(1.2,-.85,y-border+side*1.65)
+      continue
+    }else if(sleeve||grip){
+      if(!cap&&B<G+2)continue
+      const upper=cap
+      // The hot patch on the upper arm is reflected light on silk, not white trim.
+      const glare=upper?smooth(76,165,L):0
+      const reflected=smooth(1,10,B-G)*smooth(38,9,R-B)
+      weight=max(pigment,reflected*(upper?.94:.48))*smooth(0,10,B-G)
+      tone=L+min(6,.72*edge)+.31*ridge-glare*50-smooth(97,157,L)*8
+      if(upper){
+        const ax=slot[6]+u*slot[8]-ox,ay=slot[7]+v*slot[9]-oy
+        const along=(ax*dx+ay*dy)/span,across=(ay*dx-ax*dy)/span
+        // Fabric is pulled taut at the shoulder and bunches towards the cuff.
+        // Use the recorded elbow axis so highlights follow the arm through a turn.
+        const fold=across*10+along*2.7+sin(3*along+.8*across)
+        const raised=cos(fold)+.48*cos(fold*1.94+.92)
+        const vein=smooth(.12,.69,along)*smooth(1.64,.96,along)
+        const weave=pattern?pattern(82*along+41,56*across+28):0
+        const texture=vein*(raised*(4.1+1.9*glare)+weave*9)
+        const core=smooth(.2,.56,along)*smooth(45,14,R-B)
+        weight=max(weight,core*smooth(-10,6,B-G))
+        tone+=3.5-4.1*v-7*glare+texture
+      }
+      if(kind==='rear')tone-=2.3
+      blue=kind==='rear'?4:1;warm=upper?3.2:0
+    }else{
+      tone=L+.26*edge+.16*ridge+(collar?-3:2)
+      if(!collar&&kind==='chest'&&L>66&&B>=R-1&&B-G<17){
+        const shade=.75*edge-3*smooth(134,165,y)
+        p[k]=R+shade+2;p[k+1]=G+shade;p[k+2]=B+shade+1
+      }
+      weight*=(collar?.43:.72)*smooth(16,45,B-G)*smooth(195,118,L)
+    }
+    if(gold>0&&skirt){
+      const a0=gold*.72
+      p[k]=mix(R,R*.93+11,a0);p[k+1]=mix(G,G*.95+11,a0);p[k+2]=mix(B,B*.93+12,a0)
+    }
+    if(weight<.01)continue
+    // Map lightness and chroma independently so reflected light cannot bleach
+    // a fold into the same colour as the inner white robe.
+    const a=smooth(21,78,tone),glint=smooth(98,158,tone)
+    const chroma=(.48+.52*a)*(1-.37*glint)
+    const rr=tone+chroma*(14+7*a)+warm
+    const gg=tone-chroma*(13+5*a)+.28*blue
+    const bb=tone+chroma*(32+12*a)+blue
+    p[k]=mix(p[k],rr,weight);p[k+1]=mix(p[k+1],gg,weight);p[k+2]=mix(p[k+2],bb,weight)
+   }
+   ctx.putImageData(im,l,t)
+ }
+ {
+   keyFrames=new Map(keys.map(k=>[k[0],k]))
+   binding=bind
+   const panel=make(...bind.size).getContext("2d",{willReadFrequently:true})
+   panel.drawImage(bits["cc-actor.webp"],0,0,...bind.size);pattern=textile(panel);panel.canvas.width=1
+   for(const kind of ['cap','grip','rear'])for(const stamp of poses[kind]){
+     const tex=bits['pose-'+stamp[1]+'.webp']
+     if(!parts.has(tex))parts.set(tex,[])
+     parts.get(tex).push({kind,stamp})
+   }
+ }
+ assets.finishCloth=canvas=>{
+   const ctx=canvas.getContext('2d',{willReadFrequently:true})
+
+   for(const kind of ['silk0','silk1','silk2','silk3','silk4','silk5','chest','rear','face','reverse'])grade(ctx,binding[kind],kind)
+ }
+ // Cache individual pose rectangles on demand. The upstream drawTile handles
+ // reduced bitmap dimensions before grading, so UVs always use native units.
+ const draw=bits.drawTile||((c,img,...args)=>c.drawImage(img,...args))
+ assets.drawTile=(ctx,img,l,t,w,h,X,Y,W,H)=>{
+   const item=parts.get(img)?.find(({stamp:k})=>t===k[3]&&l>=k[2]-.01&&l<k[2]+k[4]-.01)
+   if(!item)return draw(ctx,img,l,t,w,h,X,Y,W,H)
+   const {kind,stamp}=item,[,,x,y,width,height]=stamp
+   if(!item.canvas){
+     const canvas=make(width,height)
+     const c=canvas.getContext('2d',{willReadFrequently:true})
+     draw(c,img,x,y,width,height,0,0,width,height)
+     grade(c,[0,0,width,height,0,0,1],kind,stamp)
+     item.canvas=canvas
+   }
+   ctx.drawImage(item.canvas,l-x,t-y,w,h,X,Y,W,H)
+ }
+ // Wrap the leather around the torso. The lapel compresses just above
+ // the top welt. The hem casts a soft contact shadow onto gathered cloth.
+ const waistTex=make(318,275)
+ {
+   const t=waistTex.getContext('2d',{willReadFrequently:true}),im=t.createImageData(318,275)
+   const bell=d=>Math.exp(-d*d)
+   for(let row=0;row<275;row++)for(let col=0;col<318;col++){
+     const x=362+col/4,y=135+row/4,k=(row*318+col)*4
+     const l=151.6+(x-390)**2*(x<390?.017:.0079)
+     const r=174.18+(x-393)**2*(x<393?.011:.0087)
+     const under=y>165,d=under?y-r:l-y
+     if(d< -2.25)continue
+     const w=under?smooth(375,382,x)*smooth(430,424,x):smooth(379,384,x)*smooth(426,421,x)
+     const cast=under?.39*bell((d-.1)/3.6)+.16*bell((d-1)/8):.38*bell((d-.1)/2.6)+.09*bell(d/6)
+     const fold=under?(x-390)+.73*d:(x-392)+.48*d
+     const line=(q,r)=>bell((fold-q)/r)
+     const creases=under?
+       line(0,1.5)+line(8+.40*d,1.4)+line(15+.75*d,2.25)+line(28+.86*d,2):
+       line(1-.22*d,1.45)+line(12-.2*d,1.3)+line(19+.23*d,1.8)
+     const glint=under?line(3,1.6)+line(11+.48*d,1.65)+line(24+.86*d,1.4):
+       line(5-.2*d,1.9)+line(15.4,1.55)+line(22+.23*d,1.4)
+     const v=cast+(.285*creases-.18*glint)*bell((d-3)/(under?11:6.3))
+     im.data[k]=v>0?23:246;im.data[k+1]=v>0?10:185;im.data[k+2]=v>0?39:178
+     im.data[k+3]=255*Math.abs(v)*w*smooth(-2.25,-.6,d)*smooth(138,145,y)
+   }
+   t.putImageData(im,0,0)
+ }
+ assets.seam=c=>c.drawImage(waistTex,362,135,79.5,68.75)
+ // Two side gores are sewn into the rear half of the belt. Coordinates for
+ // the folds are in the belt's rest frame. The cloth at each height shares
+ // the same displacements, including the facing and both rows of piping.
+ const bare=bindLegs(bits['cc-legs.webp'],make)
+ function drape(c,f,x,y,s,lean,bones,front){
+   const idle=f>=90&&f<180
+   const phase=2*Math.PI*(f<90?(f-90)/90:idle?(f-90)/90:f<252?(f-180)/71:(f-252)/107)
+   const strength=idle?.63:f<90?.96:1.06
+   const w=(d)=>sin(phase-d)+sin(d)
+   const puff=(a,b,z,d)=>smooth(a,b,f)*smooth(d,z,f)
+   const gust=6*puff(12,33,49,73)+10*puff(194,214,223,244)+8*puff(266,300,318,352)
+   const l=(bones[0].knee[0]-x)/s+54,r=(bones[1].knee[0]-x)/s-10
+   c.save();c.translate(x,y);c.scale(s,s)
+   c.lineJoin='round';c.lineCap='round'
+   const gradient=(x0,y0,x1,y1,...colors)=>{
+     const g=c.createLinearGradient(x0,y0,x1,y1)
+     colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
+     return g
+   }
+   function panel(side){
+     // Independent slack on each side. Interior points respond to the hip,
+     // while the lower selvage follows the wind with a delay.
+     const v=side>0?r:l
+     const offset=side>0?.49:1.13
+     return (i,j)=>{
+       const u=smooth(6,180,j),h=min(1,j/170)
+       const a=phase-.85*h-offset
+       const vx=(3.7*w(offset+1.6*h)+1.7*(sin(2*a)-sin(-1.7*h-2*offset)))*strength
+       const vy=(2.7*w(offset+2*h-1.1)+1.14*w(.7+h))*strength
+       const wrap=.58*v*smooth(0,93,j)
+       return [i+wrap+.21*lean*h+u*(vx-gust*(side>0?.5:.9)),
+          j+u*(vy-.54*gust)+.004*i*lean]
+     }
+   }
+   const left=panel(-1),right=panel(1)
+   function line(fn,points,fill,stroke,width){
+     c.beginPath();c.moveTo(...fn(points[0],points[1]))
+     for(let k=2;k<points.length;k+=6)c.bezierCurveTo(...fn(points[k],points[k+1]),...fn(points[k+2],points[k+3]),...fn(points[k+4],points[k+5]))
+     if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+     if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke()}
+   }
+   if(!front){
+     // Inside of the far panel. It hangs past the outside of the calf and
+     // returns towards the split. It is always behind both legs.
+     const shade=gradient(-57,116,38,136,'#351c45','#20142e','#452555','#221636','#302043','#171428','#493062')
+     line(right,[-21,6, 19,0,21,12,29,45, 38,87,35,135,11,166, 6,172,2,175,-1,178, -16,167,-42,182,-51,163, -37,133,-35,70,-21,6],shade)
+     line(right,[24,43, 24,112,-6,139,-49,169, -12,152,10,154,24,128, 31,107,31,68,24,43],gradient(-15,148,1,163,'#3a1c52','#693877','#372047'))
+     line(right,[26,43, 36,108,13,147,-1,178, 20,157,43,104,26,43],gradient(4,115,34,124,'#1a1230','#2c1b41','#533062','#1e1830'))
+     line(right,[-50,163,-39,181,-16,166,-1,177,18,161,40,106,27,47],null,'#956849',.85)
+     line(right,[-49,160,-39,177,-17,164,0,174,17,156,36,104,26,55],null,'#735075',.75)
+     // Longer return on the brush side, turning over to a muted plum lining.
+     const back=gradient(-119,99,-33,157,'#39254f','#301837','#151026','#291832','#4f285f','#281633')
+     line(left,[-26,6, -47,52,-68,98,-138,133, -115,139,-99,165,-79,168, -69,171,-58,147,-41,116, -20,93,18,26,12,11],back)
+     line(left,[-111,143,-99,137,-84,154,-65,150, -70,162,-86,166,-97,153, -99,151,-103,147,-111,143],gradient(-80,142,-83,167,'#291433','#5b326b','#26152d'))
+     line(left,[-136,133,-114,139,-99,164,-79,167, -69,170,-58,147,-43,119],null,'#855561',.86)
+     line(left,[-122,137,-105,145,-95,162,-76,164],null,'#ab7858',.52)
+   }else{
+     // The lip of the side split turns in front of the outer knee only.
+     // The lining behind the legs is never drawn on this pass.
+     line(right,[19,29,42,87,24,148,1,170, 10,143,15,96,9,51],gradient(11,111,30,116,'#352047','#69407c','#452653','#231635'))
+     line(right,[20,53,36,111,18,151,2,169],null,'#b48658',1.12)
+     line(right,[18,52,32,111,16,151,3,166],null,'#805568',.72)
+     line(left,[-20,16,-49,94,-72,142,-92,157, -56,150,-47,125,-27,84, -13,55,-17,37,-20,16],gradient(-78,109,-53,139,'#1e102e','#513062','#754684','#302042'))
+     line(left,[-28,85,-47,125,-56,150,-92,157],null,'#9f7060',.86)
+   }
+   c.restore()
+ }
+ function lowerBody(c,f,x,y,s,lean){
+   const legs=bare.solve(f,x,y,s,lean)
+   drape(c,f,x,y,s,lean,legs,false)
+   bare(c,f,x,y,s,lean,legs)
+   drape(c,f,x,y,s,lean,legs,true)
+ }
+ lowerBody.solve=bare.solve
+ assets.legs=lowerBody
+ return assets
 }
 
 const CCActor = (assets,makeCanvas=(w,h)=>{
   const canvas=document.createElement('canvas')
   canvas.width=w;canvas.height=h;return canvas
 }) => {
-  const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
-  const underRobe=drawUnderRobe(assets,[null,null,null,null,null,null,null,null,null,null,null,null,null,null,[1,469,1601,153,107,277,-105,448],[1,626,1601,158,107,286,-105,448],[1,788,1601,151,107,295,-105,448],[1,1379,1471,147,112,308,-105,443],[1,611,1471,161,119,317,-105,436],[1,980,1338,161,128,324,-105,427],[0,2,2,154,132,325,-105,419],[0,160,2,161,132,326,-105,409],[0,325,2,159,132,325,-105,417],[0,488,2,148,132,324,-105,416],[0,640,2,147,132,322,-105,418],[0,791,2,148,132,319,-105,420],[0,150,274,148,131,316,-105,424],[1,2,1471,149,126,313,-105,429],[1,155,1471,150,126,308,-105,429],[1,2,1601,152,110,299,-105,445],[1,459,1471,148,121,287,-105,434],[1,925,1471,145,113,276,-105,442],[1,323,1601,142,109,269,-105,446],[1,1074,1471,146,113,265,-105,442],[1,1678,1471,144,111,263,-105,444],[1,1530,1471,144,112,262,-105,443],[1,776,1471,145,117,261,-105,438],[1,309,1471,146,123,262,-105,432],[0,302,274,149,131,263,-105,424],[0,943,2,149,132,265,-105,422],[0,1096,2,150,132,265,-105,420],[0,1250,2,150,132,266,-105,419],[0,1404,2,150,132,268,-105,417],[1,1145,1338,161,128,270,-101,407],[1,1310,1338,161,128,273,-101,407],[1,1224,1471,151,113,275,-86,399],[0,1558,2,151,132,277,-105,397],[0,455,274,151,131,278,-104,395],[0,1713,2,151,132,279,-105,392],[0,2,138,151,132,279,-105,392],[0,157,138,151,132,279,-105,393],[0,312,138,150,132,279,-105,395],[0,466,138,149,132,280,-105,398],[0,619,138,147,132,280,-105,405],[0,770,138,146,132,280,-105,406],[0,920,138,147,132,279,-105,410],[0,1071,138,147,132,278,-105,410],[0,1222,138,147,132,278,-105,416],[0,1373,138,147,132,277,-105,416],[0,1524,138,148,132,278,-105,419],[0,1676,138,149,132,277,-105,422],[1,148,672,150,129,277,-104,425],[1,1615,1338,151,127,276,-104,427],[1,1273,1601,150,99,274,-88,439],[1,943,1601,161,102,273,-93,441],[1,1108,1601,161,102,272,-92,440],[1,158,1601,161,110,272,-101,441],null,null,null,[0,610,274,143,131,309,-105,356],[0,2,1220,143,130,309,-105,356],[0,757,274,144,131,309,-105,355],[0,149,1220,142,130,309,-105,355],[0,2,274,144,132,309,-105,352],[0,905,274,142,131,310,-105,352],[0,1051,274,138,131,311,-105,352],[0,295,1220,135,130,312,-105,355],[0,434,1220,138,130,311,-105,356],[1,302,672,142,129,310,-105,358],[1,448,672,143,129,309,-105,358],[1,595,672,144,129,309,-105,355],[0,576,1220,147,130,309,-105,354],[0,727,1220,146,130,309,-105,353],[1,743,672,146,129,310,-105,352],[0,877,1220,146,130,311,-105,351],[0,1027,1220,146,130,311,-105,351],[0,1177,1220,146,130,312,-105,350],[0,1327,1220,146,130,312,-105,350],[1,893,672,144,129,313,-105,352],[0,1477,1220,144,130,313,-105,350],[1,1041,672,142,129,312,-105,352],[1,1187,672,141,129,312,-105,352],[1,1332,672,141,129,312,-105,352],[1,1477,672,142,129,312,-105,351],[0,1625,1220,142,130,312,-105,351],[0,1193,274,143,131,312,-105,351],[0,1340,274,143,131,312,-105,351],[1,1623,672,142,129,312,-105,351],[0,1771,1220,137,130,312,-105,351],[0,2,1354,137,130,312,-105,351],[0,143,1354,137,130,312,-105,351],[0,1487,274,138,131,312,-105,348],[0,1629,274,138,131,312,-105,348],[0,1771,274,138,131,312,-105,348],[0,2,410,138,131,312,-105,349],[0,144,410,137,131,313,-105,350],[0,285,410,137,131,313,-105,350],[0,426,410,137,131,314,-105,349],[0,567,410,138,131,314,-105,349],[0,709,410,138,131,314,-105,349],[0,851,410,138,131,314,-105,349],[0,993,410,137,131,315,-105,349],[0,284,1354,136,130,315,-105,352],[0,424,1354,134,130,316,-105,353],[0,562,1354,134,130,316,-105,353],[0,700,1354,136,130,315,-105,353],[0,1134,410,140,131,314,-105,352],[0,1278,410,142,131,314,-105,350],[0,1424,410,140,131,314,-105,349],[0,1568,410,138,131,314,-105,348],[0,1710,410,138,131,314,-105,348],[0,2,545,139,131,314,-105,349],[0,145,545,140,131,314,-105,348],[0,289,545,138,131,315,-105,349],[0,840,1354,138,130,315,-105,348],[0,431,545,138,131,315,-105,349],[0,573,545,138,131,315,-105,349],[0,715,545,136,131,316,-105,350],[0,855,545,138,131,316,-105,349],[0,982,1354,137,130,316,-105,354],[1,1769,672,136,129,317,-105,354],[1,2,806,136,129,317,-105,354],[1,142,806,138,129,316,-105,355],[1,284,806,139,129,315,-105,355],[1,427,806,140,129,314,-105,355],[1,571,806,141,129,313,-105,355],[1,716,806,140,129,313,-105,355],[1,860,806,140,129,313,-105,354],[0,1123,1354,140,130,314,-105,351],[0,1267,1354,140,130,314,-105,351],[0,1411,1354,140,130,314,-105,351],[0,1555,1354,140,130,314,-105,351],[0,1699,1354,139,130,315,-105,351],[0,2,1488,137,130,315,-105,353],[1,1004,806,137,129,315,-105,354],[0,143,1488,137,130,315,-105,352],[0,284,1488,137,130,315,-105,352],[0,425,1488,136,130,315,-105,352],[0,565,1488,137,130,315,-105,352],[0,706,1488,137,130,315,-105,352],[0,847,1488,136,130,316,-105,353],[0,987,1488,136,130,316,-105,353],[1,1145,806,136,129,316,-105,355],[0,1127,1488,136,130,316,-105,352],[0,1267,1488,136,130,316,-105,352],[1,1285,806,137,129,315,-105,354],[1,1426,806,137,129,315,-105,353],[1,1567,806,137,129,315,-105,354],[1,1708,806,137,129,315,-105,354],[1,2,939,135,129,316,-105,353],[1,141,939,135,129,316,-105,352],[1,280,939,135,129,316,-105,353],[1,419,939,134,129,316,-105,352],[0,1407,1488,135,130,315,-105,352],[1,557,939,135,129,315,-105,352],[0,1546,1488,136,130,314,-105,351],[1,696,939,136,129,314,-105,352],[1,836,939,136,129,313,-105,352],[0,1686,1488,140,130,312,-105,352],[0,2,1622,143,130,311,-105,354],[1,976,939,145,129,310,-105,355],[1,1125,939,146,129,310,-105,354],[0,149,1622,147,130,310,-105,351],[0,300,1622,146,130,311,-105,351],[0,450,1622,146,130,311,-105,351],[0,600,1622,146,130,312,-105,350],[0,750,1622,146,130,312,-105,350],[0,900,1622,146,130,312,-105,350],[0,1050,1622,145,130,312,-105,351],[0,1477,1220,144,130,313,-105,350],[1,1275,939,141,129,312,-105,352],[1,1420,939,141,129,312,-105,352],[0,1199,1622,142,130,312,-105,351],[0,997,545,143,131,312,-105,351],[0,1144,545,143,131,312,-105,351],[0,1345,1622,137,130,312,-105,351],[0,1486,1622,137,130,312,-105,351.36],[0,1291,545,138,131,312,-105,353.28],[0,1433,545,138,131,312,-105,356.44],[0,1575,545,138,131,313,-105,360.84],[1,1565,939,137,129,313,-105,366.48],[1,1706,939,136,129,313,-105,371],[0,1627,1622,136,130,313,-105,374.4],[0,1767,1622,136,130,313,-105,376.56],[0,2,1756,137,130,314,-105,377.48],[0,1717,545,138,131,314,-105,377],[0,2,680,138,131,315,-105,377],[0,144,680,139,131,316,-105,376],[0,287,680,138,131,317,-105,376],[1,2,1072,137,129,318,-103,375],[1,1475,1338,136,128,318,-102,375],[0,143,1756,161,130,318,-105,376],[0,308,1756,161,130,319,-105,376],[0,473,1756,139,130,319,-105,374],[0,616,1756,161,130,320,-105,374],[0,781,1756,161,130,320,-105,374],[0,946,1756,161,130,320,-105,375],[0,1111,1756,161,130,320,-105,375],[0,1276,1756,161,130,319,-105,374],[0,1441,1756,139,130,318,-105,372],[0,1584,1756,139,130,317,-105,372],[1,143,1072,138,129,317,-105,377],[1,285,1072,160,129,316,-105,377],[1,449,1072,160,129,315,-105,377],[1,613,1072,144,129,315,-105,376],[1,761,1072,145,129,314,-105,376],[1,910,1072,145,129,314,-105,376],[1,1059,1072,146,129,313,-105,376],[1,1209,1072,146,129,313,-105,376],[1,1359,1072,143,129,313,-105,376],[1,1506,1072,142,129,313,-105,375],[0,1727,1756,142,130,312,-105,375],[1,2,2,142,130,312,-105,375],[1,148,2,143,130,311,-105,372],[1,295,2,143,130,310,-105,372],[1,442,2,161,130,310,-105,370],[1,607,2,143,130,310,-105,370],[1,754,2,137,130,311,-105,370],[1,895,2,161,130,312,-105,370],[1,1060,2,161,130,313,-105,370],[1,1225,2,134,130,314,-105,369],[1,1363,2,133,130,315,-105,371],[1,1500,2,131,130,316,-105,371],[1,1635,2,131,130,316,-105,371],[1,1770,2,132,130,315,-105,371],[1,1652,1072,132,129,314,-105,377],[1,2,1205,133,129,313,-105,377],[1,139,1205,131,129,313,-105,377],[1,274,1205,131,129,313,-105,377],[1,2,136,130,130,314,-105,375.28],[1,136,136,131,130,314,-105,373.8],[1,271,136,132,130,315,-105,371.52],[1,407,136,133,130,315,-105,368.52],[1,544,136,134,130,314,-105,364.72],[1,682,136,136,130,313,-105,360.16],[0,429,680,143,131,312,-105,356.6],[0,576,680,144,131,311,-105,353.96],[0,724,680,143,131,311,-105,352.16],[1,409,1205,141,129,312,-105,351.24],[1,554,1205,141,129,312,-105,352],[0,1477,1220,144,130,313,-105,350],[0,1477,1220,144,130,313,-105,350],[1,822,136,144,130,313,-105,350],[1,699,1205,141,129,312,-105,352],[1,844,1205,141,129,312,-105,352],[1,989,1205,141,129,312,-105,352],[1,970,136,142,130,312,-105,351],[0,871,680,143,131,312,-105,351],[1,1116,136,137,130,312,-105,351],[0,1018,680,137,131,312,-105,349],[0,1159,680,138,131,312,-105,349],[0,1301,680,138,131,313,-105,349],[0,1443,680,138,131,314,-105,348],[1,1257,136,136,130,314,-105,352],[0,1585,680,137,131,314,-105,350],[0,1726,680,137,131,314,-105,348],[0,2,815,134,131,315,-105,349],[0,140,815,135,131,315,-105,349],[1,1397,136,136,130,315,-105,354],[1,1134,1205,136,129,315,-105,355],[1,1537,136,139,130,315,-105,351],[1,1680,136,138,130,315,-105,352],[1,2,270,137,130,315,-105,354],[1,143,270,137,130,315,-105,352],[1,1274,1205,137,129,315,-105,353],[1,284,270,136,130,315,-105,352],[1,424,270,136,130,315,-105,351],[0,279,815,138,131,314,-105,349],[1,564,270,135,130,314,-105,355],[1,703,270,135,130,314,-105,355],[0,421,815,136,131,314,-105,350],[1,842,270,134,130,314,-105,352],[1,980,270,134,130,314,-104,350],[0,561,815,132,131,315,-105,350],[1,1118,270,139,130,315,-105,351],[1,1261,270,137,130,316,-105,351],[1,1402,270,135,130,316,-105,355],[1,1541,270,134,130,317,-105,355],[0,697,815,161,131,317,-105,355],[0,862,815,161,131,318,-105,354],[0,1027,815,161,131,318,-105,354],[0,1192,815,161,131,318,-105,353],[0,1357,815,137,131,319,-105,352],[0,1498,815,161,131,319,-105,353],[0,1663,815,161,131,320,-105,353],[0,2,950,161,131,320,-105,353],[0,167,950,139,131,320,-105,353],[0,310,950,161,131,320,-105,354],[0,475,950,161,131,319,-105,353],[1,1679,270,161,130,318,-105,353],[1,2,404,141,130,317,-105,352],[1,147,404,138,130,317,-105,351],[1,289,404,137,130,317,-105,349],[1,430,404,136,130,317,-105,348],[1,570,404,135,130,317,-105,349],[1,709,404,134,130,317,-105,349],[1,847,404,134,130,317,-105,347],[1,985,404,133,130,317,-105,349],[1,1122,404,133,130,317,-105,349],[1,1415,1205,131,129,317,-105,355],[1,1550,1205,132,129,317,-105,355],[1,1686,1205,133,129,316,-105,355],[1,2,1338,135,129,315,-105,355],[1,141,1338,135,129,314,-105,355],[1,280,1338,135,129,314,-105,355],[1,419,1338,134,129,314,-105,355],[1,557,1338,135,129,314,-105,354],[1,696,1338,135,129,314,-105,354],[1,1259,404,135,130,314,-105,354],[1,1398,404,135,130,315,-105,352],[1,1537,404,136,130,315,-105,352],[1,1677,404,135,130,315,-105,352],[1,2,538,136,130,315,-105,351],[1,142,538,136,130,315,-105,351],[1,282,538,138,130,314,-105,351],[1,424,538,140,130,314,-105,349],[0,640,950,161,131,313,-105,349],[1,568,538,137,130,313,-105,350],[0,805,950,139,131,313,-105,348],[0,948,950,138,131,314,-105,349],[0,1090,950,137,131,315,-105,349],[1,709,538,135,130,315,-105,353],[1,848,538,134,130,316,-105,353],[1,986,538,135,130,315,-105,353],[0,1231,950,136,131,314,-105,352],[0,1371,950,136,131,314,-105,352],[0,1511,950,137,131,313,-105,350],[0,1652,950,138,131,312,-105,350],[0,2,1085,138,131,312,-105,350],[0,144,1085,138,131,312,-105,350],[0,286,1085,138,131,312,-105,350],[0,428,1085,137,131,313,-105,350],[0,569,1085,136,131,314,-105,352],[0,709,1085,136,131,314,-105,352],[1,1125,538,135,130,315,-105,353],[1,1264,538,136,130,315,-105,352],[1,1404,538,136,130,314,-105,352],[0,849,1085,138,131,314,-105,348],[0,991,1085,139,131,313,-105,348],[0,1134,1085,139,131,313,-105,348],[0,1277,1085,137,131,313,-105,350],[0,1418,1085,139,131,312,-105,348],[0,1561,1085,137,131,312,-105,349],[1,1544,538,137,130,312,-105,351],[1,1685,538,137,130,312,-105,351],[0,1702,1085,142,131,312,-105,351],[1,2,672,142,130,312,-105,351],[1,835,1338,141,129,312,-105,352],[0,1477,1220,144,130,313,-105,350],[0,1477,1220,144,130,313,-105,350]],tile)
-  let atlas=assets['cc-actor.webp']
+  let wardrobe, tile, atlas=assets['cc-actor.webp']
   const bind={"silk0":[2,2,442,342,232,165.5,2],"face":[449,2,287,335,365.5,44.25,4],"silk1":[2,349,389,300,253.5,162,2],"hair":[396,349,311,272,393,66,3],"silk3":[712,349,80,218,393.5,167.5,2],"rightBoot":[797,349,142,202,374.5,260,2],"rear":[2,654,231,199,404,106.5,2],"silk2":[238,654,321,197,245,164.5,2],"lining":[564,654,239,193,333,222,2],"grip":[808,654,214,169,267,65,3],"leftBoot":[2,858,133,167,331.5,248.5,2],"silk4":[140,858,344,166,225,164,2],"chest":[489,858,203,164,347,84,2],"satin":[697,858,166,136,0,0,2],"reverse":[868,858,166,136,0,0,2],"mantle":[2,1030,166,136,0,0,2],"fold":[173,1030,213,117,304.5,84,2],"locks":[391,1030,210,100,395.6666666666667,67,3],"silk5":[606,1030,121,76,371.5,150.5,2],"size":[1120,1168]}
-  const mapX=atlas.width/bind.size[0],mapY=atlas.height/bind.size[1]
   const keys=[[0,452.79,447.08,15.36,0.54,434.5,457,414,447,386.62,442.39,424,500,11.96,33,387,421,387,446,398,451,439,443,0,0,0,0,438.75,443.04,433.53,439.97,428.36,436.83,424.39,432.4,425.88,426.78,422.14,425.82,418.18,430.23,416.54,436.04,415.58,442.01,415.42,448.03,418.98,452.81,423.78,456.5,428.57,459.83,424.15,455.7,419.85,451.46,420.98,446.51,426.8,444.95,432.77,444,424,500,424.1,500.03,424.19,500.06,424.29,500.09,424.39,500.12,424.49,500.15,424.58,500.17,424.58,500.17,424.49,500.15,424.39,500.12,424.29,500.09,424.19,500.06,424.1,500.03],
 [1,452.79,447.08,15.48,0.54,434.5,457,414,447,386.62,442.39,424,500,11.96,33.07,387,421,387,446,398,451,439,443,0,0,0,0,438.75,443.04,433.53,439.97,428.36,436.83,424.39,432.4,425.88,426.78,422.14,425.82,418.18,430.23,416.54,436.04,415.58,442.01,415.42,448.03,418.98,452.81,423.78,456.5,428.57,459.83,424.15,455.7,419.85,451.46,420.98,446.51,426.8,444.95,432.77,444,424,500,424.1,500.03,424.19,500.06,424.29,500.09,424.39,500.12,424.49,500.15,424.58,500.17,424.58,500.17,424.49,500.15,424.39,500.12,424.29,500.09,424.19,500.06,424.1,500.03],
 [2,439.35,429.13,15.8,0.47,420.5,446,404,426,385.84,434.98,420,487,9.8,33.26,387,421,387,446,390,432,425,430,0,0,0,0,424.79,429.96,420.41,424.29,416.94,418.06,418.65,412.19,425.63,410.71,429.56,405.82,423.86,402.04,416.8,401.83,411.37,406.3,407.95,412.58,405.28,419.22,403.65,426.17,406.94,432.21,413.1,435.83,417.84,435.3,412.05,431.11,410.7,427.44,417.76,428.62,420,487,420.1,487.03,420.19,487.06,420.29,487.09,420.39,487.12,420.49,487.15,420.58,487.17,420.58,487.17,420.49,487.15,420.39,487.12,420.29,487.09,420.19,487.06,420.1,487.03],
@@ -441,9 +856,19 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
   let elbow=null
   function prepare(owned=false){
     if(elbow||!atlas)return
+    wardrobe=bindWardrobe(assets,makeCanvas,bind,poses,keys)
+    tile=wardrobe.drawTile
     elbow=bindElbow(assets,poses.cap.find(v=>v[0]===90),makeCanvas,tile)
     const source=atlas
-    atlas=clothCache(assets,makeCanvas,bind)
+    // The belt and seam use the same pixel coordinates for every viewport.
+    let material=assets
+    if(source.width!==bind.size[0]||source.height!==bind.size[1]){
+      const native=makeCanvas(...bind.size)
+      native.getContext('2d').drawImage(source,0,0,...bind.size)
+      material={'cc-actor.webp':native}
+    }
+    atlas=clothCache(material,makeCanvas,bind)
+    wardrobe.finishCloth(atlas)
     if(owned){
       // The in-game loader owns these bitmaps, unlike stand-alone rig tests.
       source.close?.()
@@ -524,7 +949,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     return drift
   })
-  function paint(c,frame,quality=1){
+  function paint(c,frame,quality=1,rear){
     if(!atlas)return
     prepare()
     const pose=sample(frame).slice()
@@ -544,7 +969,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     function sprite(name){
       const [l,t,w,h,X,Y,z]=bind[name]
-      c.drawImage(atlas,l*mapX,t*mapY,w*mapX,h*mapY,X,Y,w/z,h/z)
+      c.drawImage(atlas,l,t,w,h,X,Y,w/z,h/z)
     }
     // The material coordinate at every join is shared by the adjacent strips.
     // The lower panels trail the belt. Hair is combed along the other axis.
@@ -573,11 +998,11 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
         c.save()
         if(sideways){
           c.transform(1,slope,0,1,0,origin)
-          c.drawImage(atlas,(l+last)*mapX,t*mapY,span*mapX,h*mapY,X+last/z,Y,span/z,h/z)
+          c.drawImage(atlas,(l+last),t,span,h,X+last/z,Y,span/z,h/z)
         }else{
           const rise=(dy-vertical)*z/(end-last)
           c.transform(1,0,slope,1+rise,origin,vertical-(start+last/z)*rise)
-          c.drawImage(atlas,l*mapX,(t+last)*mapY,w*mapX,span*mapY,X,Y+last/z,w/z,span/z)
+          c.drawImage(atlas,l,(t+last),w,span,X,Y+last/z,w/z,span/z)
         }
         c.restore();delta=shift;vertical=dy;last=end
       }
@@ -588,7 +1013,9 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
     }
     const [sx,sty]=socket(359,93),[fx,fy]=socket(411,113)
     c.save();c.scale(2,2)
-    underRobe(c,f)
+    wardrobe.legs(c,f,bx,by,s,lean)
+    // The front breaker crosses the shins, but stays behind the outer hem.
+    if(rear){c.restore();rear();c.save();c.scale(2,2)}
     at(bx,by,lean*rad*.61,405,163,s,.983*s)
     for(let i=0;i<5;i++)silk('silk'+i,false)
     c.restore()
@@ -679,7 +1106,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
          const [l,t,w,h]=bind.reverse
          const axis=Math.max(25,Math.hypot(path[12]-rx,path[13]-ry))
          c.save();c.translate(rx,ry);c.rotate(angle-PI*.5)
-         c.drawImage(atlas,l*mapX,t*mapY,w*mapX,h*mapY,-23,-18,axis+35,68)
+         c.drawImage(atlas,l,t,w,h,-23,-18,axis+35,68)
          c.restore()
          c.globalAlpha=1
          if(f<35||f>41)garment("rear",11,5,[rx,ry],[bx,by0])
@@ -708,7 +1135,7 @@ const CCActor = (assets,makeCanvas=(w,h)=>{
       c.lineTo(385,78);c.lineTo(455,77);c.lineTo(455,172);c.lineTo(342,172);c.closePath();c.clip()
     }
     sprite('chest');c.restore()
-    at(bx,by,lean*rad*.74+a*.36,405,163);sprite('silk5');c.restore()
+    at(bx,by,lean*rad*.74+a*.36,405,163);wardrobe.seam(c);sprite('silk5');c.restore()
 if(entry){
        const cut=pose.slice(27,63)
        // The fitted contour is drawn underneath the stitched pieces to keep
@@ -777,5 +1204,5 @@ if(entry){
     }
     c.restore()
   }
-  return {paint,nib,prepare,dispose(){atlas=null;elbow=null}}
+  return {paint,nib,prepare,dispose(){atlas=null;elbow=null;wardrobe=null;tile=null}}
 }

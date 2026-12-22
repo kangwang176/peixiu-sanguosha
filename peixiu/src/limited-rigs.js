@@ -1,6 +1,6 @@
 'use strict';
 function installTileScale(assets,index){
-  // All pose, ankle and spray rectangles are recorded at native resolution.
+  // All pose and spray rectangles are recorded at native resolution.
   // Derive the two UV scales from the actual bitmap (also covers decode()
   // falling back to a full-size Image or odd source dimensions).
   const units=new WeakMap();
@@ -55,8 +55,7 @@ const LimitedRigs=(()=>{
     };
     if(pass!=='front')layer('back');
     if(pass!=='back'){
-     layer('rear');
-     ctx.save();actor.paint(ctx,frame,q);ctx.restore();
+     ctx.save();actor.paint(ctx,frame,q,()=>layer('rear'));ctx.restore();
      layer('front');
     }
    },
@@ -77,7 +76,7 @@ const LimitedRigs=(()=>{
     let factor=1;
     if(reduced){
      if(name==='cc-actor.webp')factor=.75;
-     else if(id==='cc'&&/^(pose|hem|fx|tide)-/.test(name))factor=.5;
+     else if(id==='cc'&&/^(pose|fx|tide)-/.test(name))factor=.5;
      else if((id==='dc'&&Math.max(w,h)>400)||/^water-(mid|late|tide)\.webp$/.test(name))factor=.60;
     }
     const img=await decode(bin(id,name),Math.ceil(factor*w),Math.ceil(factor*h));

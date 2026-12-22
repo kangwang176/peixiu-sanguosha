@@ -23,7 +23,7 @@ function bundle(){
   }
   for(const folder of paths){
    const dir=folder+'/art/';
-   const imgs=fs.readdirSync(path.join(__dirname,dir)).filter(f=>f.endsWith('.webp')).sort();
+   const imgs=fs.readdirSync(path.join(__dirname,dir)).filter(f=>f.endsWith('.webp')&&!/^hem-/.test(f)).sort();
    if(!imgs.length)throw Error('No textures in '+dir);
    for(const file of imgs)add(file,dir+file);
   }

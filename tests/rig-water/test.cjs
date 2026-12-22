@@ -8,7 +8,7 @@ const sample=[0,10,20,30,35,41,48,54,63,66,68,70,78,87,142,200,212,235,274,286,2
 async function get(folder,name,portrait=false){
  const dir=path.join(src,folder),assets={},index={}
  for(const file of fs.readdirSync(dir+'/art')){
-  if(!file.endsWith('.webp'))continue
+  if(!file.endsWith('.webp')||file.startsWith('hem-'))continue
   const img=await loadImage(path.join(dir,'art',file))
   index[file]=[0,0,img.width,img.height]
   const k=/^(fx|tide)-/.test(file)?.5:/^water-(tide|mid|late)\.webp$/.test(file)?.6:1
@@ -32,8 +32,9 @@ async function get(folder,name,portrait=false){
    ctx.scale(q,q)
    const nib=a?.nib?.(n)
    w.paint(ctx,n,'back',q,nib)
-   w.paint(ctx,n,'rear',q,nib)
-   if(a)a.paint(ctx,n,q)
+   const breaker=()=>w.paint(ctx,n,'rear',q,nib)
+   if(a)a.paint(ctx,n,q,breaker)
+   else breaker()
    w.paint(ctx,n,'front',q,nib)
  }
  const label=a?'actor':'water'

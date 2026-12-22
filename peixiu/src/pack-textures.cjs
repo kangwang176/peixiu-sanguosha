@@ -21,8 +21,7 @@ async function canglongStills(){
   const canvas=createCanvas(width,900*q),ctx=canvas.getContext('2d');
   ctx.setTransform(q,0,0,q,-offset,0);
   water.paint(ctx,frame,'back',q,tip);
-  water.paint(ctx,frame,'rear',q,tip);
-  actor.paint(ctx,frame,q);
+  actor.paint(ctx,frame,q,()=>water.paint(ctx,frame,'rear',q,tip));
   water.paint(ctx,frame,'front',q,tip);
   const data=await sharp(canvas.toBuffer('image/png')).webp({quality,effort:6,smartSubsample:true}).toBuffer();
   console.log(name,write(name+'.webp',data));
