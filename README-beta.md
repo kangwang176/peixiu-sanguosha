@@ -1,14 +1,14 @@
 # 裴秀行记 · 双限定内测版构建与验收
 
-**[试玩本版](https://raw.githack.com/kangwang176/peixiu-sanguosha/90906a6cd08bec1251b87f5e09a586116f89d0a8/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[实机动图、牌局截图与梁州教学局](README.md#最新实机演示)
+**[试玩本版](https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html)**　·　[下载内测单文件](https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html)　·　[实机动图、牌局截图与梁州教学局](README.md#最新实机演示)
 
 ## 最新成品
 
-2026-12-22 发布的 [`90906a6`](https://github.com/kangwang176/peixiu-sanguosha/commit/90906a6cd08bec1251b87f5e09a586116f89d0a8) 包含《笔引苍龙》新版站姿和袍摆。回合结束时选中「绵竹」即观顶三牌。两款限定皮在实战中仅于「采风」结算后播放技能动画，使用【杀】仍播放普攻。
+2026-12-22 发布的 [`94e674d`](https://github.com/kangwang176/peixiu-sanguosha/commit/94e674d1b2955c1257083a598e3c2a82fdb60178) 更新《笔引苍龙》的头肩、双臂与大袖，水纹跟随笔尖。回合结束时选中「绵竹」即观顶三牌。两款限定皮在实战中仅于「采风」结算后播放技能动画，使用【杀】仍播放普攻。
 
 | 本版验收 | 结果 |
 | --- | --- |
-| 离线游戏 | 12,420,725 字节，内嵌四款皮肤 |
+| 离线游戏 | 10,438,403 字节，内嵌四款皮肤 |
 | 规则和存档 | 37 组规则测试、416 次核验、1,000 局参考图存档测试通过 |
 | 浏览器实测 | 6 组双限定布局和动作测试、18 项出框检查、绵竹选牌刷新续局和离线导出通过 |
 
@@ -26,8 +26,8 @@ node peixiu/src/build.cjs
 
 | 文件 | 用途 |
 | --- | --- |
-| `peixiu-dingchuan-beta.html` | 游戏内测版，约 11.85 MiB，包含牌局、四款皮肤与鉴赏阁 |
-| `peixiu-realtime.html` | 双限定横版鉴赏，约 7.56 MiB，可切换皮肤、单独播放动作、慢放、暂停和逐帧查看 |
+| `peixiu-dingchuan-beta.html` | 游戏内测版，约 9.95 MiB，包含牌局、四款皮肤与鉴赏阁 |
+| `peixiu-realtime.html` | 双限定横版鉴赏，约 5.66 MiB，可切换皮肤、单独播放动作、慢放、暂停和逐帧查看 |
 
 本分支提供可直接下载的游戏单文件、全部必要源码、静态贴图与短音效。独立鉴赏页由上述命令生成。仓库原有的 `peixiu/peixiu-offline.html` 仍为正式版，内测构建不会覆盖它。
 
@@ -48,9 +48,9 @@ node peixiu/src/build.cjs
 帧号为每秒 30 帧的动作坐标。浏览器按时钟采样骨骼曲线。封面、武将框、鉴赏阁共享渲染代码。两个输出均不包含 MP4、WebM 或整屏视频帧。
 
 - `peixiu/src/rig-dc` 保存《一笔定川》的网格、骨骼、笔迹与龙体。优先使用 WebGL 2，软件回退的网格画布最高为 880 × 495。水纹改用矢量笔触。
-- 《笔引苍龙》采用混合渲染。人物骨骼配合手臂姿态图集。`legs.js` 从腰部驱动双腿，裤管收至小腿下段。`wardrobe.js` 处理衣料明暗和前后袍摆，后摆始终在双腿之后。浪花从小腿前穿过，外袍仍在浪花前。待机的右袖按肩、肘弯曲，袖片在衣襟前淡出。玉佩和金托随腰带弧度向前襟收拢。修改 `peixiu/src/rig-cc` 中的绑定、姿态、材质或模板后，执行 `node peixiu/src/rig-cc/compile.cjs` 再构建。
+- 《笔引苍龙》采用混合渲染。头颈与上衣共用网格，执笔臂通过肩、肘和笔尖位置确定姿势。`legs.js` 从腰部驱动双腿，裤管收至小腿下段。`wardrobe.js` 处理衣料明暗和前后袍摆，后摆始终在双腿之后。浪花从小腿前穿过，外袍仍在浪花前。执笔侧的肩甲与大袖共享变形网格，袖底向肋侧收拢，背带覆盖内侧接缝。玉佩和金托随腰带弧度向前襟收拢。修改 `peixiu/src/rig-cc` 中的绑定、姿态、材质或模板后，执行 `node peixiu/src/rig-cc/compile.cjs` 再构建。
 - `peixiu/src/rig-water` 驱动龙首、下颚和水带，并按动作采样局部浪花和特效图集。普攻为龙吼，技能为水滴。待机沿单向相位循环。
 - 需要更新关闭动效时的静态图，可在装有 `sharp` 和 `@napi-rs/canvas` 的环境中运行 `node peixiu/src/pack-textures.cjs --canglong-only`，从第 122 帧渲染两张 WebP 后再构建。
-- `peixiu/src/pack-rigs.cjs` 和 `limited-rigs.js` 负责资源索引、按需解码和卸载。武将框按实际解码尺寸换算图集坐标。《笔引苍龙》22 张贴图按 RGBA 计算，完整尺寸约 80.37 MiB，支持缩图解码的武将框约 26.53 MiB。旧版 `hem-*.webp` 仅作为历史素材保留，构建时跳过。这只统计像素数据，不代表浏览器总内存。切换模型时释放位图，切入后台时停止绘制。
+- `peixiu/src/pack-rigs.cjs` 和 `limited-rigs.js` 负责资源索引、按需解码和卸载。武将框按实际解码尺寸换算图集坐标。《笔引苍龙》26 张贴图按 RGBA 计算，完整尺寸约 63.27 MiB，支持缩图解码的武将框约 25.54 MiB。打包时跳过旧版 `hem-*.webp` 和 `pose-*.webp` 图集。这只统计像素数据，不代表浏览器总内存。切换模型时释放位图，切入后台时停止绘制。
 - `peixiu/src/skin-data` 存放压缩后的 WebP 与 6 段 MP3。牌图沿用原分辨率并经高质量有损压缩。原图仍保存在工程内。
 - 重新制作原始分层或音效时，导出脚本需要对应的外部美术工程、原始素材及图形工具。常规打包和运行均不依赖这些文件。测试方法见 [验收说明](tests/README.md)。

@@ -6,13 +6,13 @@
 
 ## 最新实机演示
 
-**2026-12-22** · [`90906a6`][build] · 单文件 11.85 MiB
+**2026-12-22** · [`94e674d`][build] · 单文件 9.95 MiB
 
 | 一笔定川 · 青龙 | 笔引苍龙 · 龙吼 |
 | :---: | :---: |
 | ![一笔定川，裴秀挥笔，青龙腾起](docs/images/dual-limited/dingchuan-skill.webp) | ![笔引苍龙，水龙随裴秀出杀向前扑出](docs/images/dual-limited/canglong-attack.webp) |
 
-两段动图取自本版游戏的横屏演出。想看完整动作，点开始页标题上方的皮肤名进入「鉴赏阁」，选择登场、待机、普攻或技能。局内点武将旁的衣服按钮即可换装。
+两段动图展示两款限定皮的横屏演出。想看完整动作，点开始页标题上方的皮肤名进入「鉴赏阁」，选择登场、待机、普攻或技能。局内点武将旁的衣服按钮即可换装。
 
 | 实战操作 | 一笔定川 | 笔引苍龙 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
-《笔引苍龙》已更新双腿站姿、裤管和前后袍摆。后摆随身体摆动，始终位于腿后，水浪从小腿前掠过。
+《笔引苍龙》更新了执笔侧的肩甲和大袖。抬笔时，金边随上臂弯转，袖底从肘部斜收至腋下。落笔时，水纹跟随笔尖。去掉旧姿态图集后，离线游戏缩小了约 1.89 MiB。
 
 ### 实战截图
 
@@ -46,6 +46,7 @@
 | 规则结算 | 37 组场景、416 次核验通过，覆盖绵竹取牌、放回顺序和到期不重复发动 |
 | 存档与续局 | 1,000 局参考图模拟通过。Edge 断网实测通过梁州选牌刷新续局及旧存档恢复 |
 | 双限定动效 | 两款皮肤在桌面、模拟手机横屏和竖屏共 6 组测试通过，另通过 18 项出框效果检查 |
+| 肩袖衔接 | 在 719 个姿势中检查双臂连续性，逐帧检查 360 帧肩袖区域，未检出封闭透明缺口 |
 
 [查看测试命令和覆盖范围](tests/README.md)　·　[查看本次代码改动][build]
 
@@ -101,7 +102,7 @@ node peixiu/src/build.cjs
 
 [构建产物与渲染说明](README-beta.md)　·　[验收方法](tests/README.md)
 
-[play]: https://raw.githack.com/kangwang176/peixiu-sanguosha/90906a6cd08bec1251b87f5e09a586116f89d0a8/peixiu-dingchuan-beta.html
-[liang]: https://raw.githack.com/kangwang176/peixiu-sanguosha/90906a6cd08bec1251b87f5e09a586116f89d0a8/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
+[play]: https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html
+[liang]: https://raw.githack.com/kangwang176/peixiu-sanguosha/94e674d1b2955c1257083a598e3c2a82fdb60178/peixiu-dingchuan-beta.html#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference
 [download]: https://raw.githubusercontent.com/kangwang176/peixiu-sanguosha/refs/heads/beta/dual-limited/peixiu-dingchuan-beta.html
-[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/90906a6cd08bec1251b87f5e09a586116f89d0a8
+[build]: https://github.com/kangwang176/peixiu-sanguosha/commit/94e674d1b2955c1257083a598e3c2a82fdb60178
