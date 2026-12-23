@@ -1,29 +1,33 @@
 # 裴秀行记 · 双限定内测版 RC1
 
-## [▶ 直接进入 RC1 内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-0fc9624)
+## [▶ 直接进入 RC1 内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-aea970e)
 
-点击上方链接即可在浏览器中游玩，无需下载。想体验临时结算区，可直接打开[豫州演练 · 无懈连锁与杀闪](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-0fc9624#map=4&demo=0&seed=1351&layout=reference&hp=4)。
+点击上方链接即可在浏览器中游玩，无需下载。想体验临时结算区，可直接打开[豫州演练 · 无懈连锁与杀闪](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-aea970e#map=4&demo=0&seed=1351&layout=reference&hp=4)。
 
-[下载离线版 · 14.80 MiB](https://github.com/kangwang176/peixiu-sanguosha/raw/0fc9624c4f075e3c2c645e83229bc57b930e4cf8/peixiu/peixiu-dingchuan-beta.html?download=1)　·　[操作说明](peixiu/使用说明.md)　·　[构建与验收](README-beta.md)　·　[正式版入口](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html)
+[下载离线版 · 14.83 MiB](https://github.com/kangwang176/peixiu-sanguosha/raw/aea970e0f905bf0c9b1a40f8487d544329f2d90c/peixiu/peixiu-dingchuan-beta.html?download=1)　·　[操作说明](peixiu/使用说明.md)　·　[构建与验收](README-beta.md)　·　[正式版入口](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html)
 
 《裴秀行记》是一款可离线游玩的 1v1 走图练习器。你扮演裴秀，与电脑士兵对局。用牌时可以按花色决定行进方向，沿途解锁城池，在回合结束时用「茂著」选取技能。
 
 ## 一次出牌，看到底
 
-- **临时结算区**　双方打出的牌按顺序排列。桌面和竖屏显示在士兵右侧，手机横屏使用地图两侧的空白。空间不足时显示紧凑牌名，蓝色代表裴秀，红色代表士兵。选牌时整组牌移到选牌框上方。
+- **临时结算区**　电脑端在士兵左侧按顺序展示本次出牌和响应，右侧展示最近四张弃牌。手机竖屏共用士兵右侧的空位，横屏优先利用地图两侧留白。空间不足时显示紧凑牌名。选牌时整组牌移到选牌框上方。
 - **退场时机**　等待你响应、选择目标或回答尽览时，牌序会一直保留。常规速度下，已经看过的牌在回答后约 0.4 秒收起。新打出的牌会等最后一张落定再短暂停留。收起地图、旋转屏幕不会重新计时。
 - **断点续局**　选牌、反制、救援和询问走图中途刷新，点「继续游戏」可恢复本版保存的牌序。旧存档未记下的历史响应无法追补。牌序只是展示记录，不会把牌复制回牌堆。
-- **出牌节奏**　在新局设置或桌面左上角选择，常规每步 2.4 秒，疾速 1.2 秒。「逐张看」让士兵等待你点「下一步」。切换到后台时自动暂停士兵行动。
-- **判定**　先展示判定牌及花色点数，再显示结果。支持暂停、查看结果和连续判定。判定展示期间已保存结算结果，刷新不会重复扣血或摸牌。
+- **出牌节奏**　士兵自动行动，常规间隔 1.8 秒，疾速 1.05 秒。左上角可以调速。士兵行动时，武将框只显示「正在思考」和回合高亮。等待响应、打开战报或切到后台时会暂停。士兵回合内可按提示响应或查阅信息，撤回、整理手牌和策略切换暂时锁定。旧版手动速度存档自动恢复为常规速度。
+- **判定**　判定牌与出牌、弃牌共用牌高。先翻牌，再公布结果，支持暂停查看。判定展示期间已保存结算结果，刷新不会重复扣血或摸牌。
+- **弃牌区**　同次弃置的牌一起入堆。判定后，实际弃掉的判定牌带金色「判定」标记。转移的闪电、鄄城收入手牌的黑牌不会列为弃牌。可在战报中查看完整弃牌堆。
+- **月卡与经典**　默认采用浅色云纹牌面和朱红渐金的「裴秀」牌背。在「卡面」中切换样式，已导入的图片会保留。导出单文件会带上当前样式。
 - **装备栏**　士兵的武器、防具、防御马、进攻马自上而下固定位置，空位留白。宝物与进攻马并排。极窄屏优先显示名称，点立绘可看详情。双方的【青龙偃月刀】和【雌雄双股剑】在栏内简称【青龙刀】和【雌雄剑】。
 
-![士兵打出无懈，临时结算区与走图路线并列](docs/images/dual-limited/cycle-counter.png)
+![士兵左侧展示杀和闪，右侧保留上一轮弃牌](docs/images/dual-limited/settlement.png)
+
+[八卦阵判定](docs/images/dual-limited/judge.png)　·　[判定后进入弃牌区](docs/images/dual-limited/discard.png)　·　[月卡正反面](docs/images/dual-limited/monthly.png)　·　[无懈连锁](docs/images/dual-limited/cycle-counter.png)　·　[士兵自动出牌](docs/images/dual-limited/soldier-turn.png)
 
 [横屏杀闪与地图奖励](docs/images/dual-limited/cycle-landscape.png)　·　[竖屏杀闪](docs/images/dual-limited/cycle-portrait.png)　·　[三张连锁与选牌](docs/images/dual-limited/cycle-target.png)　·　[竖屏七张连锁](docs/images/dual-limited/cycle-phone.png)
 
 ### 连续试两组出牌
 
-1. 打开[豫州演练](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-0fc9624#map=4&demo=0&seed=1351&layout=reference&hp=4)，点「开始游戏」，保留豫州、种子 1351、士兵 4 点体力，开始对局。确认新局会替换当前进度，想保留旧局可在隐私窗口里演练。
+1. 打开[豫州演练](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-aea970e#map=4&demo=0&seed=1351&layout=reference&hp=4)，点「开始游戏」，保留豫州、种子 1351、士兵 4 点体力，开始对局。确认新局会替换当前进度，想保留旧局可在隐私窗口里演练。
 2. 打出【♠4 顺手牵羊】，等士兵出【无懈可击】，点「无懈·不走」。你会获得【♣2 仁王盾】。结算区按出牌顺序保留三张牌，直到你回答「尽览」。选「不移动」。
 3. 打出【♠10 杀】，士兵用【♥2 闪】响应。此时结算区只显示这两张牌。再选「不移动」，牌框会在原位收起。
 
@@ -56,7 +60,7 @@
 
 ![绵竹选牌窗口，牌堆顶是仁王盾、闪电和酒，三种类别各一张](docs/images/dual-limited/mianzhu.jpg)
 
-1. 打开[梁州教学局](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-0fc9624#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference)，点「开始游戏」，保留预设并点「开始对局」。确认新局会替换当前进度。
+1. 打开[梁州教学局](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-aea970e#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference)，点「开始游戏」，保留预设并点「开始对局」。确认新局会替换当前进度。
 2. 使用红桃【无中生有】，确认「尽览」向西走一步，抵达绵竹。
 3. 点「结束」，完成弃牌后选择「绵竹」。在选牌窗口刷新，返回开始页点「继续游戏」，可以接着选牌。
 
@@ -68,8 +72,8 @@
 
 ## 开始游玩
 
-- **在线游玩**　[进入双限定内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-0fc9624)。点「开始游戏」设置新对局，有未完成的存档时可点「继续游戏」。
-- **离线游玩**　[下载 RC1 单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/0fc9624c4f075e3c2c645e83229bc57b930e4cf8/peixiu/peixiu-dingchuan-beta.html?download=1)，保存为 `peixiu-dingchuan-beta.html` 后用浏览器打开。在线版和本地文件的存档相互独立。
+- **在线游玩**　[进入双限定内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc1-aea970e)。点「开始游戏」设置新对局，有未完成的存档时可点「继续游戏」。
+- **离线游玩**　[下载 RC1 单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/aea970e0f905bf0c9b1a40f8487d544329f2d90c/peixiu/peixiu-dingchuan-beta.html?download=1)，保存为 `peixiu-dingchuan-beta.html` 后用浏览器打开。在线版和本地文件的存档相互独立。
 - **继续游戏**　有未完对局时，开始页显示「继续游戏」。正式与内测存档分别保存。使用同一浏览器和配置，保留原网址或文件路径。浏览器可能按路径隔离本地文件的进度，复制 HTML 不会复制存档。更换文件前请保留旧文件。
 - **手机全屏**　开始页和牌桌均可切换横屏与竖屏。
 
