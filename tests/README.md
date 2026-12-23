@@ -1,4 +1,4 @@
-# 裴秀行记 · RC1 验收
+# 裴秀行记 · RC2 验收
 
 先在根目录运行 `node peixiu/src/build.cjs`。命令在独立浏览器配置中验收单文件，使用可用的 Playwright、sharp 和本机 Edge。Windows PowerShell 可以这样执行。
 
@@ -25,6 +25,21 @@ node peixiu/src/face-test.cjs peixiu/peixiu-dingchuan-beta.html
 node peixiu/src/session-test.cjs 1000 reference
 node peixiu/src/recovery-test.cjs peixiu/peixiu-dingchuan-beta.html
 ```
+
+## 性能回归
+
+- `node tests/cloth-buffer.cjs` 对比三种尺寸下合成图的像素哈希，并检查衣料滤波分配的临时浮点数组。统计值是累计分配量，不代表浏览器占用。
+- `node tests/preview-perf.cjs peixiu/peixiu-offline.html` 验证悬停、开启路线提示、选牌与取消选牌时保留手牌、地图、双方武将与战报面板的子节点。可在当前文件名前再传入旧版路径，交替运行并比较预览结果。
+- 每版默认运行五次，原始数据在 `reports/preview-perf.json`。计时包含事件处理与同步布局，不包括屏幕合成。机器负载会影响计时，测试只要求预览一致、游戏状态不变和面板不被整体替换。
+
+额外复核可以在仓库根目录运行以下命令。第二条需要另一份本地源码目录和 `@napi-rs/canvas`。将路径替换为优化前的内测版本。测试使用同一软件渲染器，逐帧对比《笔引苍龙》四段动作的人物层，画面尺寸为 1600 × 900。
+
+~~~powershell
+node tests/preview-matrix.cjs peixiu/peixiu-offline.html
+node tests/cloth-frames.cjs ../beta-dual-limited
+~~~
+
+## 结算和存档
 
 浏览器套件会用临时文件验收正式版。直接复测已打包的版本，可将以下命令中的文件名改成内测文件名。最后一条升级测试始终按列出的三个文件运行。
 

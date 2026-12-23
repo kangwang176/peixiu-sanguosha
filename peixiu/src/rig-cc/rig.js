@@ -35,10 +35,16 @@ function clothCache(bits,makeCanvas,binding){
  c.drawImage(source,0,0)
  const mx=w/binding.size[0],my=h/binding.size[1]
  const sat=x=>Math.max(0,Math.min(1,x)),smooth=(l,r,x)=>{const z=sat((x-l)/(r-l));return z*z*(3-2*z)}
+ // Reuse the largest island's workspace only during this atlas preparation.
+ const islands=Array.from({length:6},(_,i)=>{
+   const [l,t,W,H,x0,y0,z]=binding['silk'+i]
+   return {x:Math.round(l*mx),y:Math.round(t*my),tw:Math.round(W*mx),th:Math.round(H*my),W,H,x0,y0,z}
+ })
+ const count=4*Math.max(...islands.map(({tw,th})=>tw*th))
+ const diffuse=new Float32Array(count),near=new Float32Array(count),tmp=new Float32Array(count)
  // Radius filters use associated alpha inside each island. Discard the
  // filtered coverage so neither border alignment nor the UV cuts can move.
- function smoothField(input,w,h,r){
-   const tmp=new Float32Array(input.length),out=new Float32Array(input.length)
+ function smoothField(input,out,w,h,r){
    function pass(src,dst,cols,rows,sx,sy){
      for(let j=0;j<rows;j++)for(let d=0;d<4;d++){
        const base=j*sy+d
@@ -50,17 +56,18 @@ function clothCache(bits,makeCanvas,binding){
        }
      }
    }
+   // The horizontal pass consumes all source pixels before we write back.
    pass(input,tmp,w,h,4,w*4);pass(tmp,out,h,w,w*4,4)
-   return out
  }
- for(let i=0;i<6;i++){
-   const [l,t,W,H,x0,y0,z]=binding['silk'+i]
-   const x=Math.round(l*mx),y=Math.round(t*my),tw=Math.round(W*mx),th=Math.round(H*my)
-   const im=c.getImageData(x,y,tw,th),p=im.data,pm=Float32Array.from(p)
-   for(let k=0;k<p.length;k+=4)for(let d=0;d<3;d++)pm[k+d]*=p[k+3]
-   const belt=i===5
-   const near=smoothField(pm,tw,th,1)
-   const diffuse=smoothField(smoothField(pm,tw,th,belt?2:5),tw,th,belt?2:5)
+ for(let i=0;i<islands.length;i++){
+   const {x,y,tw,th,W,H,x0,y0,z}=islands[i]
+   const im=c.getImageData(x,y,tw,th),p=im.data
+   diffuse.set(p)
+   for(let k=0;k<p.length;k+=4)for(let d=0;d<3;d++)diffuse[k+d]*=p[k+3]
+   const belt=i===5,radius=belt?2:5
+   smoothField(diffuse,near,tw,th,1)
+   smoothField(diffuse,diffuse,tw,th,radius)
+   smoothField(diffuse,diffuse,tw,th,radius)
    for(let k=0;k<p.length;k+=4){
      if(!p[k+3])continue
      const X=x0+((k/4)%tw)*W/(tw*z),Y=y0+Math.floor(k/4/tw)*H/(th*z)

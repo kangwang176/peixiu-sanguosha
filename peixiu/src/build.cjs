@@ -1,5 +1,12 @@
 const fs=require('node:fs'),path=require('node:path');
-const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8'),uri=f=>'data:image/'+(f.endsWith('.svg')?'svg+xml':f.endsWith('.webp')?'webp':f.endsWith('.png')?'png':'jpeg')+';base64,'+fs.readFileSync(path.join(__dirname,f)).toString('base64');
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+function uri(f){
+ // Text inside a base64 payload bypasses the final HTML newline normalization.
+ const svg=f.endsWith('.svg');
+ const type=svg?'svg+xml':f.endsWith('.webp')?'webp':f.endsWith('.png')?'png':'jpeg';
+ const bytes=svg?Buffer.from(read(f).replace(/\r\n/g,'\n')):fs.readFileSync(path.join(__dirname,f));
+ return 'data:image/'+type+';base64,'+bytes.toString('base64')
+}
 require('./compile-pack.cjs').generate();
 const {core,tags}=require("./pack-rigs.cjs").bundle();
 const textures={ccHomeStill:'canglong-cover.jpg',ccPose:'canglong-pose.jpg',dcHomeStill:'dingchuan-cover.jpg',dcPose:'dingchuan-pose.jpg',dcStill:'dingchuan.jpg',scene:'desk2.jpg',portraits:'pairArt.jpg',atlasink:'landArt.jpg',zhouArt:'zhou-map.webp',pawn:'peixiu-pawn.png',peixiuXingyu:'peixiu-skin-xingyu.jpg',olPortraitOnly:'ol-portrait-only.png',olLeftCol:'ol-left-col.png',olRightCap:'ol-right-cap.png',olWeiFlag:'ol-wei-flag.png',olJinFlag:'ol-jin-flag.png',olQunBadge:'ol-qun-badge.png',ink0:'ink/classic0.png',ink1:'ink/classic1.png',ink2:'ink/classic2.png',ink3:'ink/classic3.png','basic-sheet':'ink/sheet0.png'};

@@ -6,7 +6,7 @@ assert(Number(process.versions.node.split('.')[0])>=22,'需要 Node.js 22 或更
 process.chdir(__dirname);
 const html='reports/extended-test.html';
 const steps=[
- 'verify.cjs','peixiu/src/build.cjs','peixiu/src/build.cjs --extended '+html,'verify.cjs','peixiu/src/deck-test.cjs',
+ 'verify.cjs','tests/cloth-buffer.cjs','peixiu/src/build.cjs','peixiu/src/build.cjs --extended '+html,'verify.cjs','peixiu/src/deck-test.cjs',
  'peixiu/src/terrain-test.cjs','peixiu/src/compact-test.cjs','peixiu/src/reference-test.cjs','peixiu/src/card-zip-test.cjs','peixiu/src/junzheng-test.cjs',
  'peixiu/src/duel-test.cjs 5000','peixiu/src/duel-test.cjs 5000 compact','peixiu/src/duel-test.cjs 5000 reference','peixiu/src/ui-test.cjs '+html,'peixiu/src/art-test.cjs '+html,
  'peixiu/src/pair-test.cjs','peixiu/src/rules-test.cjs','peixiu/src/session-test.cjs 1000','peixiu/src/session-test.cjs 1000 compact','peixiu/src/session-test.cjs 1000 reference'
@@ -15,7 +15,7 @@ if(process.argv.includes('--browser-only'))steps.splice(0,steps.length,'peixiu/s
 if(process.argv.includes('--browser')||process.argv.includes('--browser-only')){
  steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','monthly','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
   'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact',
-  'peixiu/src/equipment-test.cjs '+html,'tests/cycle.cjs '+html,'tests/cycle-seed.cjs index.html','tests/pace.cjs '+html,'tests/tray-layout.cjs '+html,
+  'tests/preview-perf.cjs '+html,'peixiu/src/equipment-test.cjs '+html,'tests/cycle.cjs '+html,'tests/cycle-seed.cjs index.html','tests/pace.cjs '+html,'tests/tray-layout.cjs '+html,
   'tests/discards.cjs '+html,'tests/judgment.cjs '+html,'tests/upgrade.cjs peixiu/peixiu-lite.html '+html+' peixiu/peixiu-dingchuan-beta.html')
 }
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
@@ -60,6 +60,10 @@ assert(!delivered.includes('AtlasFilm')&&!delivered.includes('data-brush='),'待
 for(const image of ['zhou-map.webp','ol-jin-flag.png','ol-qun-badge.png','ol-portrait-only.png','ol-left-col.png','ol-right-cap.png','ol-wei-flag.png']){
  const bytes=fs.readFileSync('peixiu/src/'+image).toString('base64');
  assert(delivered.includes(';base64,'+bytes),image+' 未嵌入成品');
+}
+for(const name of ['monthly-face','monthly-back']){
+ const svg=fs.readFileSync('peixiu/src/ink/'+name+'.svg','utf8').replace(/\r\n/g,'\n');
+ assert(delivered.includes('data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')),name+' 嵌入内容不一致');
 }
 const components=['zhou-map.js','zhou-map.css','judgment.js','judgment.css','hand-choice.js','card-flow.js','hand-choice.css','card-flow.css','landscape.css'];
 for(const file of components){

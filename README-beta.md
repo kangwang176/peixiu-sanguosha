@@ -1,8 +1,10 @@
-# 裴秀行记 · RC1 构建与验收
+# 裴秀行记 · 构建与验收
 
-[候选版](peixiu/peixiu-offline.html)　·　[内测版](peixiu/peixiu-dingchuan-beta.html)　·　[当前画面](README.md#一次出牌看到底)　·　[验收步骤](tests/README.md)
+[正式版文件](peixiu/peixiu-offline.html)　·　[内测版文件](peixiu/peixiu-dingchuan-beta.html)　·　[当前画面](README.md#一次出牌看到底)　·　[验收步骤](tests/README.md)
 
-本地候选分支 `codex/release-rc1` 从正式版 `9450cf4` 和双限定内测版 `861d3fd` 汇合。两份游戏使用同一套规则、临时结算区和美术。正式入口沿用原有存档与本地素材键，内测入口沿用独立的 `dc-beta-` 键。脚本不会跨渠道迁移或覆盖进度。
+正式版与内测版使用同一套规则、临时结算区和美术。正式入口沿用原有存档与本地素材键，内测入口沿用独立的 `dc-beta-` 键。脚本不会跨渠道迁移或覆盖进度。
+
+发布前请在本地打开本分支的 `index.html` 验收。README 中的正式版下载跟随 `main`，在线入口跟随 GitHub Pages 部署。入口中的 `?v=rc2-ff98a95` 用于更新浏览器缓存，演练参数仍放在 `#` 后，版本号不影响存档。
 
 ## 构建
 
@@ -10,11 +12,20 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `peixiu/peixiu-offline.html` | 正式发布候选版，首次默认穿戴地载十六州 |
+| `peixiu/peixiu-offline.html` | 正式版，首次默认穿戴地载十六州 |
 | `peixiu/peixiu-dingchuan-beta.html` | 双限定内测版，首次默认穿戴一笔定川 |
 | `peixiu-realtime.html` | 双限定横版鉴赏，可慢放、暂停、逐帧查看。只在本地生成 |
 
-仅重建内测版可用 `node peixiu/src/build.cjs --beta`。路径 `peixiu/peixiu-lite.html` 保留 9450cf4 的原始双皮单文件，用于升级测试和回退，不随构建更新。回退时使用原入口路径并保留对应浏览器配置。旧程序只会恢复它认识的字段。
+只需更新内测游戏时可用 `node peixiu/src/build.cjs --beta`。这条命令同时更新本地鉴赏页，保留正式版文件。
+
+`peixiu/peixiu-lite.html` 保留此次升级前的正式版原文件，不随构建更新。它与新版正式入口在同一网站共用存储，旧程序只会恢复它认识的字段。请在独立浏览器配置中测试回退。
+
+构建后可运行以下两项检查。第一项从主页进入豫州演练，第二项在同一网址依次载入旧版、内测版与正式版，检查续局、异常档恢复、外观与素材隔离。
+
+```sh
+node tests/cycle-seed.cjs index.html
+node tests/upgrade.cjs peixiu/peixiu-lite.html peixiu/peixiu-offline.html peixiu/peixiu-dingchuan-beta.html
+```
 
 ## 使用说明
 

@@ -22,8 +22,11 @@ const url=pathToFileURL(file).href+'#map=4&demo=0&seed=1351&layout=reference&hp=
   };
   if(path.basename(file)==='index.html'){
    await p.goto(pathToFileURL(file).href);
+   const play=new URL(await p.locator('#play').getAttribute('href'),p.url());
+   assert.match(play.search,/^\?v=[\w.-]+$/);
+   assert.equal(play.href,pathToFileURL(path.resolve(path.dirname(file),'peixiu/peixiu-offline.html')).href+play.search);
    await p.click('#practice');
-   assert.equal(p.url(),pathToFileURL(path.resolve(path.dirname(file),'peixiu/peixiu-offline.html')).href+new URL(url).hash);
+   assert.equal(p.url(),play.href+new URL(url).hash);
   }else await p.goto(url);
   await p.click('#startGame');assert.equal(await p.inputValue('#mselect'),'3');
   await p.click('#sheet [data-c="start"]');

@@ -545,7 +545,9 @@ function pickCard(id){
   selected=on?[]:[id];
  }
  if(hasDom&&g.phase==='play'&&!on&&typeof CardFlow!=='undefined')CardFlow?.dismiss();
- sfx(on?'unpick':'pick');save();render();
+ sfx(on?'unpick':'pick');save();
+ if(hasDom&&g.phase==='play'&&!dragState?.active)return previewHand(true);
+ render();
 }
 function canQuickPlay(c){
  if(!c||D.reason(g,c,convert))return false;
@@ -646,7 +648,10 @@ function click(cmd,i,btnEl=null){
    eqs.map(c=>btn('cost',(selected.includes(c.id)?'已选　':'')+D.fmt(c),selected.includes(c.id)?'primary':'',false,'data-i="'+c.id+'"')).join('')+'</div>')
  }
  if(cmd==='cost'&&(g.phase==='exchange'||g.phase==='axe'||(g.phase==='zangke'&&g.pending?.step==='own')||(g.phase==='skillpick'&&g.pending?.mode==='cards'&&g.pending.allowEquip))){if(sheet.open)sheet.close();return pickCard(i)}
- if(cmd==='clear'){selected=[];convert=false;save();return render()}
+ if(cmd==='clear'){
+  const simple=hasDom&&g.phase==='play'&&!convert&&!dragState?.active;
+  selected=[];convert=false;save();return simple?previewHand(true):render()
+ }
  if(cmd==='pair')return go('pair');
  if(cmd==='end')return go('end');
  if(cmd==='exchange')return go(g.phase==='exchange'?'cancel':'exchange');
@@ -760,11 +765,11 @@ if(hasDom){
   const b=e.target.closest('button[data-c="card"]');
   const id=b?Number(b.dataset.i):null;
   if(id===hoverId)return;
-  hoverId=id;renderMap();renderSide(1);renderCommand();renderFeed();
+  hoverId=id;previewHand();
  });
  $('cards').addEventListener('pointerleave',()=>{
   if(hoverId===null)return;
-  hoverId=null;if(!selected.length){renderMap();renderSide(1);renderCommand();renderFeed()}
+  hoverId=null;if(!selected.length)previewHand()
  });
  $('atlas').addEventListener('pointerover',e=>{
   if(e.pointerType==='touch')return;
@@ -1086,7 +1091,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-c]');
  if(!b||b.disabled||(suppressClick&&b.dataset.c==='card'))return;
  const cmd=b.dataset.c,id=Number(b.dataset.i);
- // 首击重绘后，原按钮已被替换。使用浏览器记下的点击次数并核对实体编号。
+ // 不同结算阶段可能重建按钮。用点击次数和实体编号一起识别双击。
  const repeat=cmd==='card'&&e.detail===2&&lastCardClick===id;
  lastCardClick=cmd==='card'&&e.detail===1?id:null;
  if(repeat){

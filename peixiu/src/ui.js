@@ -393,26 +393,41 @@ function restore(q=initialSpec(),slot=readSlot()){
  }
  setLocalHash();return true
 }
-function renderSide(p){
+function renderSide(p,targetOnly=false){
  const el=$(p?'theirs':'mine'),hp=Math.max(0,g.hp[p]),mh=D.maxHp(g,p);
  const pc=previewCard(),t=convert?'杀':pc?.t;
  const focus=g.phase==='play'&&t&&!D.reason(g,pc,convert)&&(['五谷丰登','桃园结义','铁索连环'].includes(t)||isAttack(t)===!!p)
    ||g.phase==='pair'&&g.pairFrom!=='answer'&&!!p||g.phase==='counter'&&g.pending.target===p;
+ const foeFocusHtml=p?`<em class="lockon foe-focus" aria-label="目标"><span class="focus-diamond">${focusSwordsSvg}</span><b>目标</b></em>`:'<em class="lockon">目标</em>';
+ el.classList.toggle('targeted',!!focus);
+ function updateTarget(){
+  const box=el.querySelector('.portrait'),badge=box.querySelector('.lockon');
+  if(focus&&!badge)box.insertAdjacentHTML('beforeend',foeFocusHtml);
+  else if(!focus&&badge)badge.remove()
+ }
+ if(targetOnly&&hasDom&&el.firstElementChild)return updateTarget();
  const heroKg=document.documentElement.classList.contains('custom-me')?'魏':SkinCatalog.get(document.documentElement.dataset.heroSkin).faction;
  const kg=p?'群':heroKg;
  const label=p?'群 · 士兵':`${kg} · 裴秀`,nm=p?'士兵':'裴秀';
- el.classList.toggle('targeted',!!focus);
  el.classList.toggle('current',g.turn===p&&g.phase!=='end');
  el.classList.toggle('drunk',!p&&!!g.drunk&&!g.turn);
  el.classList.toggle('chained',!!g.chain[p]);
  const foeStatus=p&&g.phase==='ai'?'正在思考':'';
  const tone=hpTone(hp,mh);
  const foeHandTxt=p?(g.turn===1&&g.phase!=='end'?`${g.hand[1].length}/${D.handLimit(g,1)}`:`${g.hand[1].length}`):`${g.hand[0].length}`;
- const foeFocusHtml=p?`<em class="lockon foe-focus" aria-label="目标"><span class="focus-diamond">${focusSwordsSvg}</span><b>目标</b></em>`:'<em class="lockon">目标</em>';
  const gear=p?Object.values(g.equip[p]).map(D.fmt).join('，'):'';
- el.innerHTML=`<button class="portrait" data-c="person" data-i="${p}" aria-label="${label}，体力 ${hp} / ${mh}，手牌 ${g.hand[p].length} 张${gear?'，装备 '+gear:''}" title="${label} · 查看详情">${frameChrome(p)}<span class="ol-frame" aria-hidden="true">${p?foeOlFrameSvg:''}</span>${!p?'<span class="ol-right-cap" aria-hidden="true"></span>':''}
+ const portrait=`<button class="portrait" data-c="person" data-i="${p}" aria-label="${label}，体力 ${hp} / ${mh}，手牌 ${g.hand[p].length} 张${gear?'，装备 '+gear:''}" title="${label} · 查看详情">${frameChrome(p)}<span class="ol-frame" aria-hidden="true">${p?foeOlFrameSvg:''}</span>${!p?'<span class="ol-right-cap" aria-hidden="true"></span>':''}
  <span class="leftpanel"><span class="ribbon">${p?foeRibbonSvg:''}<i>${kg}</i><strong>${nm}</strong></span><span class="hp${mh>4?' many':''}${mh>6?' counted '+tone:''}" aria-label="体力 ${hp} / ${mh}">${mh>6?life(false,tone)+`<b><span class="hp-times">×</span><span>${hp}</span><span class="hp-divider">/</span><span>${mh}</span></b>`:Array.from({length:mh},(_,i)=>life(i+1>hp,tone)).join('')}</span></span>
- <span class="artbox"><span class="rolebadge" aria-hidden="true">${p?'敌方':'主公'}</span><span class="badge${p&&g.turn===1&&g.phase!=='end'?' turn-lim':''}">${backs} ${foeHandTxt}</span><span class="facefoot">${p?'对手':'体力'}<b>${hp}/${mh}</b></span>${g.chain[p]?'<span class="chainsash" aria-hidden="true"></span>':''}${p?foeEquipsView():''}</span>${judgeSideView(p)}${focus?foeFocusHtml:''}</button>${foeStatus?`<div class="foestatus"><span>${foeStatus}</span></div>`:(p?'<span class="foe-seat-no" aria-hidden="true">二</span>':'')}${!p?playerCrest()+`<button type="button" class="skin-shirt" data-c="heroskin" aria-label="更换裴秀皮肤" aria-haspopup="dialog" title="更换裴秀皮肤">${shirtIcon}</button>`:''}`;
+ <span class="artbox"><span class="rolebadge" aria-hidden="true">${p?'敌方':'主公'}</span><span class="badge${p&&g.turn===1&&g.phase!=='end'?' turn-lim':''}">${backs} ${foeHandTxt}</span><span class="facefoot">${p?'对手':'体力'}<b>${hp}/${mh}</b></span>${g.chain[p]?'<span class="chainsash" aria-hidden="true"></span>':''}${p?foeEquipsView():''}</span>${judgeSideView(p)}</button>${foeStatus?`<div class="foestatus"><span>${foeStatus}</span></div>`:(p?'<span class="foe-seat-no" aria-hidden="true">二</span>':'')}${!p?playerCrest()+`<button type="button" class="skin-shirt" data-c="heroskin" aria-label="更换裴秀皮肤" aria-haspopup="dialog" title="更换裴秀皮肤">${shirtIcon}</button>`:''}`;
+ // Keep the live canvas and the opponent's equipment nodes attached when only the target changes.
+ if(!hasDom){
+  el.innerHTML=focus?portrait.replace('</button>',foeFocusHtml+'</button>'):portrait
+ }else{
+  if(el._portrait!==portrait||!el.firstElementChild){
+   el.innerHTML=portrait;el._portrait=portrait
+  }
+  updateTarget()
+ }
  if(!p&&typeof window!=='undefined'&&window.LiveSkin?.sync)window.LiveSkin.sync();
  if(!p){
   const b=g.buff,curMap=D.map(g).name;
@@ -483,6 +498,9 @@ function renderStatusPills(){
  }
  box.innerHTML=pills.join('');
 }
+function routeVector(m,mv,path){
+ return mv&&path.length>1?`<svg class="routevec" viewBox="0 0 ${100*m.w} ${100*m.h}" preserveAspectRatio="none" aria-hidden="true"><path d="${path.map((n,i)=>(i?'L':'M')+(n%m.w*100+50)+' '+(Math.floor(n/m.w)*100+50)).join(' ')}" fill="none" stroke="#c92e18" stroke-width="3.4" opacity=".92" vector-effect="non-scaling-stroke"/><circle cx="${mv.pos%m.w*100+50}" cy="${Math.floor(mv.pos/m.w)*100+50}" r="38" fill="none" stroke="#c92e18" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`:''
+}
 function renderMap(){
  const m=D.map(g),mv=predicted(),path=mv?[g.pos,...mv.path]:g.trail;
  const done=D.count(g),route=hint?Terrain.solve(m,g.pos,g.mask):'';
@@ -508,7 +526,7 @@ function renderMap(){
   if(!c)return `<div class="${cl}" data-pos="${pos+1}" title="第 ${pos+1} 格"></div>`;
   return `<button type="button" data-c="city" data-i="${i}" data-pos="${pos+1}" class="${cl} town ${c.type} ${used?'done':''}" aria-label="${c.name}，第 ${pos+1} 格，${used?'已绘制':cityText(c)}" title="第 ${pos+1} 格 · ${c.name} · ${used?'已绘制':cityText(c)}&#10;城技能：${talents[c.name]?.[0]||''}"><span class="reward">${used?'✓':reward(c)}</span><span class="cityname">${c.name}</span></button>`
  }).join('');
- const seg=mv&&path.length>1?`<svg class="routevec" viewBox="0 0 ${100*m.w} ${100*m.h}" preserveAspectRatio="none" aria-hidden="true"><path d="${path.map((n,i)=>(i?'L':'M')+(n%m.w*100+50)+' '+(Math.floor(n/m.w)*100+50)).join(' ')}" fill="none" stroke="#c92e18" stroke-width="3.4" opacity=".92" vector-effect="non-scaling-stroke"/><circle cx="${mv.pos%m.w*100+50}" cy="${Math.floor(mv.pos/m.w)*100+50}" r="38" fill="none" stroke="#c92e18" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`:'';
+ const seg=routeVector(m,mv,path);
  $('tabletop').classList.toggle('folded',folded);
  $('fold').textContent=folded?'展开地图':'收起地图';
  $('minimap').innerHTML=folded?`<b>${m.name}　${done} / ${m.cities.length} 城</b><label class="check"><input type="checkbox" id="foldwalk" ${plan?'checked':''} ${mayWalk()?'':'disabled'}>出牌走图</label>`:'';
@@ -518,14 +536,53 @@ function renderMap(){
  <div class="mapfooter"><div class="dial">${[...'ULDR'].map(d=>`<span class="dir ${d} ${mv&&(g.phase==='jinlan'?g.pending.s:previewCard()?.s)===d?'mark':''}">${sts(d)}${dir[d]}</span>`).join('')}<i>✧</i></div>
  <label class="check"><input id="walk" type="checkbox" ${plan?'checked':''} ${mayWalk()?'':'disabled'}>走图</label><button data-c="walkmode" class="walkmodebtn" ${soldierTurn()?'disabled':''} aria-pressed="${walkAsk}" title="切换出牌后询问是否走图或自动走图">${walkAsk?'询问走图':'自动走图'}</button><button data-c="hint" aria-expanded="${hint}">${hint?'收起提示':'路线提示'}</button></div>
  ${hint?handHintHtml+`<button data-c="hint" class="hintpanel" title="收起路线提示">${route===null?'当前起点无法走完剩余城市':route?`<b>最短 ${route.length} 步</b>${[...route].map(s=>`<span>${sts(s)}${dir[s]}</span>`).join('')}`:'本州已绘完'}<i aria-hidden="true">×</i></button>`:''}</div>`;
+ renderJourney(m,mv);
+ renderDiscards();
+ renderBeamPreview();
+}
+function renderJourney(m,mv){
  // 走图预览只读，采用实际路径末格，包含城市造成的二次位移。
  const preview=$('journey');
  if(preview){
   const suitKey=g.phase==='jinlan'?g.pending.s:previewCard()?.s;
   preview.innerHTML=mv&&suitKey?`<div class="journey-title">${sts(suitKey)} 向${dir[suitKey]}出发 · ${mv.path.length?'共 '+mv.path.length+' 格':'已到边界'}</div><strong>第 ${g.pos+1} 格 <em>→</em> 第 ${mv.pos+1} 格</strong>${mv.taken.length?`<span>${mv.taken.map(i=>m.cities[i].name+' '+cityText(m.cities[i])).join('　')}</span>`:'<span>不经过未绘城市</span>'}`:'';
  }
- renderDiscards();
- renderBeamPreview();
+}
+// Previewing or selecting one card cannot change the hand or available route. Leave
+// the solver, history and transient movement effects alone until a real render.
+function previewHand(selectionChanged=false){
+ const atlas=$('atlas'),grid=atlas.querySelector('.grid');
+ if(!grid||g.phase!=='play'){
+  if(selectionChanged)return render();
+  renderMap();renderSide(1);renderCommand();renderFeed();return
+ }
+ if(selectionChanged){
+  // Preserve Enter-to-confirm after a pointer click, even when the card node survives.
+  document.activeElement?.closest?.('#cards button')?.blur();
+  for(const btn of $('cards').querySelectorAll('button[data-c="card"]')){
+   const on=selected.includes(Number(btn.dataset.i));
+   btn.classList.toggle('sel',on);
+   if(btn.getAttribute('aria-pressed')!==String(on))btn.setAttribute('aria-pressed',String(on))
+  }
+  renderSide(0,true)
+ }
+ const m=D.map(g),mv=predicted(),path=mv?[g.pos,...mv.path]:g.trail;
+ const active=mv&&previewCard()?.s;
+ for(const tile of grid.querySelectorAll('.tile:not(.rock)')){
+  const pos=Number(tile.dataset.pos)-1;
+  tile.classList.toggle('will',!!mv&&mv.path.includes(pos));
+  tile.classList.toggle('last',!mv&&path.includes(pos));
+  tile.classList.toggle('landing',!!mv?.path.length&&mv.pos===pos)
+ }
+ for(const mark of atlas.querySelectorAll('.pinpoint,.dial .dir')){
+  mark.classList.toggle('mark',!!active&&mark.classList.contains(active))
+ }
+ grid.querySelector('.routevec')?.remove();
+ if(mv?.path.length)grid.insertAdjacentHTML('beforeend',routeVector(m,mv,path));
+ renderJourney(m,mv);
+ renderSide(1,true);renderCommand();renderBrief();
+ renderBeamPreview();syncFeedPosition();
+ if(selectionChanged)renderCardTip()
 }
 function discardSource(c){
  const known=roundHistory.findLast(r=>r.id===c.id||r.virtual&&r.subcards.includes(c.id));
@@ -652,6 +709,9 @@ function renderFeed(){
   events.innerHTML=`<h3>已弃 ${g.bin.length} 张（最新在前）</h3>`+g.bin.slice().reverse().map(c=>`<p><span class="face">${sts(c.s)}${c.r} ${c.t}</span> <small style="opacity:.65">${c.kind}</small>${judgeNote(c)}</p>`).join('');events.scrollTop=scrolled
  }
  syncFeedPosition();
+ renderBrief()
+}
+function renderBrief(){
  const d=previewCard(),b=g.buff,dWhy=d?D.reason(g,d,convert):'';
  $('brief').innerHTML=`<div class="roundline">${d?(first()?(dWhy?'已选牌 · 不可出':'已选牌'):'预览牌'):b?'临时技能':'花色方位 · 手牌'}</div>`+(d?`<p><b>${D.fmt(d)}</b>　向${dir[d.s]}</p>${dWhy?`<p class="brief-lock">${esc(dWhy)}</p>`:''}<p>${info[d.t]}</p>`:b?`<p><b>${b.name}</b>　${talents[b.key][0]}</p>`:`<div class="suitkey">${[...'ULDR'].map(s=>`<span>${sts(s)} ${dir[s]}${arrow[s]} <b>${g.hand[0].filter(c=>c.s===s).length}</b></span>`).join('')}</div>`)+`<button data-c="journal">完整战报</button>`
 }
