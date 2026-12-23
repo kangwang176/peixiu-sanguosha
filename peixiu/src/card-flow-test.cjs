@@ -45,7 +45,7 @@ async function run(browser){
   const box=logicalRect($('cycleTray').getBoundingClientRect());
   const atlas=logicalRect($('atlas').getBoundingClientRect());
   return [count('.flow-ring'),count('.flow-link'),count('.flow-chain'),duration,delay,
-   box.bottom<=atlas.top&&box.left>=logicalRect($('theirs').getBoundingClientRect()).right,
+   box.bottom<=atlas.top&&box.right<=logicalRect($('theirs').getBoundingClientRect()).left,
    [...$('cards').children].some(el=>el.getAnimations().some(a=>a.effect.getKeyframes()[0].translate))]
  });
  assert.deepEqual(link,[2,2,1,213,91,true,true]);
@@ -90,7 +90,7 @@ async function run(browser){
  console.log('PASS 五谷两张明牌分别飞到两位角色，无重复摸牌背面');
  await deal(['桃','铁索连环','酒','闪','杀','闪']);
  await cmd('exchange');await p.locator('#cards button').nth(1).click();await cmd('confirm');
- assert.deepEqual(await centre(),['铁索连环']);assert.equal(await p.locator('.flow-deal').count(),1);
+ assert.deepEqual(await centre(),[]);assert.match(await p.locator('#played .shownCard').last().getAttribute('data-face'),/铁索连环/);assert.equal(await p.locator('.flow-deal').count(),1);
  await settle();await verify();
  await p.emulateMedia({reducedMotion:'reduce'});
  await deal(['酒','闪']);await use(0);assert.equal(await p.locator('.flow-stage>*').count(),0);

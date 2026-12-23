@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 190" preserveAspectRatio="none">
+ <defs>
+  <!-- 象牙纸由四边向中心渐隐，保留原格的墨迹、插图和题签。 -->
+  <linearGradient id="paperX">
+   <stop stop-color="#ebdac4"/>
+   <stop offset=".047" stop-color="#ebdac4"/>
+   <stop offset=".06" stop-color="#ebdac4" stop-opacity=".46"/>
+   <stop offset=".092" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".90" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".94" stop-color="#ebdac4" stop-opacity=".61"/>
+   <stop offset=".95" stop-color="#ebdac4"/>
+   <stop offset="1" stop-color="#ebdac4"/>
+  </linearGradient>
+  <linearGradient id="paperY" x2="0" y2="1">
+   <stop stop-color="#ebdac4"/>
+   <stop offset=".031" stop-color="#ebdac4"/>
+   <stop offset=".042" stop-color="#ebdac4" stop-opacity=".48"/>
+   <stop offset=".062" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".941" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".954" stop-color="#ebdac4" stop-opacity=".61"/>
+   <stop offset=".966" stop-color="#ebdac4"/>
+   <stop offset="1" stop-color="#ebdac4"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".65" y2="1">
+   <stop stop-color="#debe8b"/><stop offset=".42" stop-color="#8b6247"/>
+   <stop offset=".74" stop-color="#a57957"/><stop offset="1" stop-color="#e6c895"/>
+  </linearGradient>
+  <linearGradient id="sides">
+   <stop offset=".066" stop-color="#ebdac4"/>
+   <stop offset=".14" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".87" stop-color="#ebdac4" stop-opacity="0"/>
+   <stop offset=".935" stop-color="#ebdac4"/>
+  </linearGradient>
+  <linearGradient id="keepLabels" x2="0" y2="1">
+   <stop offset=".2" stop-color="white" stop-opacity="0"/>
+   <stop offset=".31" stop-color="white"/>
+   <stop offset=".74" stop-color="white"/>
+   <stop offset=".85" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <mask id="clearSides">
+   <rect width="135" height="190" fill="url(#keepLabels)"/>
+  </mask>
+ </defs>
+ <rect width="135" height="190" fill="url(#paperX)"/>
+ <rect width="135" height="190" fill="url(#paperY)"/>
+ <rect width="135" height="190" fill="url(#sides)" mask="url(#clearSides)"/>
+ <g fill="#bd7337" opacity=".13">
+  <path d="M5 6Q23 10 18 14Q15 16 5 15L42 31Q12 20 5 21ZM5 30C22 31 47 47 25 48C11 49 39 62 64 66C37 65 19 60 14 53C8 45 35 47 24 42Q19 38 5 35Z"/>
+  <path d="M38 5Q94 8 127 26Q123 17 102 12Q122 13 130 19V33Q106 16 38 5ZM130 36C88 21 130 61 130 65C125 49 92 34 130 41Z"/>
+ </g>
+ <g fill="none">
+  <rect x="5" y="5" width="125" height="180" rx=".9" stroke="#955134" stroke-opacity=".07" stroke-width="5"/>
+  <rect x="4.8" y="4.8" width="125.4" height="180.4" rx=".6" stroke="#743b25" stroke-opacity=".26" stroke-width="1.7"/>
+  <rect x="2.5" y="2.5" width="130" height="185" stroke="#30201c" stroke-width="4.2"/>
+  <rect x=".48" y=".48" width="134.04" height="189.04" rx="1.5" stroke="url(#edge)" stroke-width=".96"/>
+ </g>
+</svg>

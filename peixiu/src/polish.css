@@ -12,7 +12,7 @@
  #tabletop:not(.folded) #played .shownCard+.shownCard{margin-left:calc(var(--cw)*-.54)}
 }
 @media(max-width:930px){
- #tabletop:not(.folded) #played .shownCard.dim:nth-last-child(n+3){display:none}
+ html:is(.mob-land,.mob-port) #tabletop:not(.folded) #played .shownCard.dim:nth-last-child(n+3){display:none}
 }
 html.mob-port #tabletop:not(.folded) #played{
  --ch:min(74px,calc(var(--hero-h) - 51px));top:48px;height:calc(var(--hero-h) - 46px);

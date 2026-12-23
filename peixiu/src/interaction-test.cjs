@@ -76,6 +76,7 @@ async function run(browser){
    const tips=await page.locator(selector).evaluateAll(list=>list.map(el=>el.title));
    assert.ok(tips.length&&tips.every(t=>t&&!/单击|双击|上拖/.test(t)),'只读预览不应提示出牌');
   };
+  await page.waitForSelector('#cycleTray',{state:'detached'});
   await readOnly('#played .card');
   const history=await page.locator('#played .shownCard').first().elementHandle();
   assert.match(await history.getAttribute('data-face'),/顺手牵羊/);
@@ -95,8 +96,11 @@ async function run(browser){
   await page.locator('#walk').uncheck();await card(23).click();await cmd('confirm').click();
   await cmd('pair').click();await card(134).click();await card(74).click();await cmd('confirm').click();
   await phase('play');
-  assert.equal(await page.locator('#played .virtual').count(),1);
-  assert.equal(await page.locator('#played .virtual .name').count(),0);
+  assert.equal(await page.locator('#cycleTray .virtual').count(),1);
+  assert.equal(await page.locator('#cycleTray .virtual .name').count(),0);
+  await page.waitForSelector('#cycleTray',{state:'detached'});
+  assert.equal(await page.locator('#played .virtual').count(),0);
+  assert.deepEqual(await page.locator('#played .shownCard').evaluateAll(els=>els.map(el=>+el.dataset.id)),await page.evaluate(()=>g.bin.slice(-4).map(c=>c.id)));
   console.log('PASS 双击一次出牌、桌面与图鉴只读预览、丈八虚拟牌不重字');
 
   await deal(2524,true);

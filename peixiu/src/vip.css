@@ -996,10 +996,10 @@ html:not(.mob-port,.mob-land) .judge-side.foe{
  to{transform:scale(1.04);filter:brightness(1.12)}
 }
 
-/* 思考条与装备栏独立，思考时装备不跳位。 */
+/* 思考提示独立于装备栏，切换回合时不改变装备位置。 */
 #theirs .foestatus{
  position:absolute;left:-3px;right:-3px;bottom:-16px;z-index:9;
- display:flex;flex-direction:column;align-items:center;gap:2px;
+ display:flex;justify-content:center;align-items:center;
  padding:1px 6px 2px;
  background:linear-gradient(90deg,transparent 0%,rgba(6,10,8,.90) 10%,rgba(6,10,8,.94) 90%,transparent 100%);
  pointer-events:none;
@@ -1009,24 +1009,6 @@ html:not(.mob-port,.mob-land) .judge-side.foe{
  color:#fff0a8;letter-spacing:.06em;white-space:nowrap;
  text-shadow:-1px -1px 0 #090b08,1px -1px 0 #090b08,-1px 1px 0 #090b08,1px 1px 0 #090b08,0 1px 3px #000;
 }
-#theirs .foestatus .foe-prog{
- display:block;width:90%;height:4.5px;border-radius:3px;overflow:hidden;
- background:linear-gradient(180deg,#120d0a,#261c15);
- border:1px solid rgba(196,162,102,.65);
- box-shadow:0 1px 4px #000c,inset 0 1px 2px #000;
-}
-#theirs .foestatus .foe-prog b{
- display:block;height:100%;width:68%;border-radius:2px;
- background:linear-gradient(90deg,#c41c12 0%,#ff4d32 62%,#ff9b5c 100%);
- box-shadow:0 0 8px rgba(255,72,42,.85);
- animation:foeThinkBar 2.4s ease-in-out infinite;
-}
-@keyframes foeThinkBar{
- 0%{width:94%}
- 75%{width:34%}
- 100%{width:18%}
-}
-
 /* 实盘同款：卡底静谧古典座次号「二」（对标潘淑「二」/ SP刘备「四」，悬空置于底框与卷轴留白间） */
 #theirs .foe-seat-no{
  position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);z-index:5;
@@ -1037,11 +1019,8 @@ html:not(.mob-port,.mob-land) .judge-side.foe{
 }
 html:is(.mob-port,.mob-land) #theirs .foe-seat-no{display:none}
 html:is(.mob-port,.mob-land) #theirs .foestatus{bottom:-18px;padding:1px 3px 1.5px}
-html:is(.mob-port,.mob-land) #theirs .foestatus .foe-prog{height:3.5px}
 html.mob-port #theirs .foestatus{bottom:-13px;padding:0 2px;gap:1px}
 html.mob-port #theirs .foestatus span{line-height:1}
-#theirs[data-pace="step"] .foestatus .foe-prog{visibility:hidden}
-#theirs[data-pace="fast"] .foestatus .foe-prog b{animation-duration:1.2s}
 html:is(.mob-port,.mob-land) #theirs .portrait .hp:not(.counted){width:14px;padding:3px 1.5px 3px;gap:1.5px}
 html:is(.mob-port,.mob-land) #theirs .portrait{--equip-h:max(43px,39%);container:foe / inline-size}
 html:is(.mob-port,.mob-land) #theirs .foe-equips{left:2px;right:16px;bottom:2px;height:var(--equip-h);gap:1px}

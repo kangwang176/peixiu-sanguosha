@@ -166,15 +166,25 @@ const CardFlow=hasDom?(()=>{
  function empty(){
   clearTimeout(expire);leaving?.cancel();leaving=null;settledAt=lastArrival=null;
   tray.remove();tray.replaceChildren();row=[];
-  $('tabletop').classList.remove('flow-playing')
+  $('tabletop').classList.remove('flow-playing');
+  if(!onCover&&g&&!showingJudgment())renderDiscards()
  }
- // 桌面和竖屏始终停靠在士兵右侧。横屏按当前州实际地块留白选边，
+ // 桌面固定在士兵左侧，竖屏共用右侧空位。横屏按当前州实际地块留白选边，
  // 空间不够时使用顶栏牌序。整个周期（包括最后亮牌）都不回落到地图中央。
  const rect=el=>logicalRect(el.getBoundingClientRect());
  function tableDock(){
   const arena=rect($('tabletop')),atlas=$('atlas'),supply=rect($('supply'));
   const hero=rect(frame(1)),land=root.classList.contains('mob-land');
   const count=row.length;
+  const marker=point($('playDock'));
+  if(marker){
+   const {w,h,x,y}=marker,cardW=h*135/190;
+   // 以相同高度叠放长连锁，保护每张牌的花色点数，不让新增牌挤小整组。
+   const stride=Math.min(cardW+h*.048,(w-cardW-2)/Math.max(1,count-1));
+   if(stride<cardW*.32)return ledger('play',x-w/2,y-h/2,x+w/2,y+h/2);
+   return {dock:'play',cols:count,h,x,y,stride}
+  }
+  const shared=parseFloat(getComputedStyle($('playDock')).height);
   let best=null;
   function fit(dock,l,t,r,b,cap){
    const width=r-l,height=b-t;
@@ -183,7 +193,7 @@ const CardFlow=hasDom?(()=>{
     const lines=Math.ceil(count/cols);
     // 与 CSS 中的牌宽、间距和边距相同。标题只放在有额外空间的大牌上。
     const w=cols*(135/190+.048)+.066,k=lines*1.048+.066;
-    const h=Math.floor(Math.min(cap,(width-7)/w,(height-7)/k));
+    const h=Math.floor(Math.min(cap,shared>=46?shared:cap,(width-7)/w,(height-7)/k));
     if(h<46)continue;
     const label=h>=85&&height>=h*k+29;
     const score=h/(1+.25*(lines-1));
@@ -233,7 +243,7 @@ const CardFlow=hasDom?(()=>{
    const cols=Math.max(1,Math.min(row.length,Math.floor(area/(.76*Math.min(66,maxH)))));
    const lines=Math.ceil(row.length/cols);
    const h=Math.floor(Math.min(maxH,area/(cols*.76),Math.max(maxH,vh*.26)/(lines*1.06)));
-   layout={dock:'dialog',cols,h};
+   layout={dock:'dialog',cols:inJudge?row.length:cols,h};
    tray.style.left='';tray.style.top='';
    const after=host.querySelector(inJudge?'.judge-main':'.sheethead');
    if(after.nextElementSibling!==tray)after.after(tray)
@@ -242,13 +252,14 @@ const CardFlow=hasDom?(()=>{
    if(tray.parentElement!==host)host.appendChild(tray);
    align(tray,layout)
   }
-  const {dock,cols,h,cell,label}=layout;
+  const {dock,cols,h,cell,label,stride}=layout;
+  tray.style.gridTemplateColumns=stride&&cols>1?'repeat('+(cols-1)+','+stride+'px) var(--cw)':'';
   tray.dataset.dock=dock;
   tray.dataset.small=h<79?'1':'0';
   tray.classList.toggle('caption',!!label);
   tray.classList.toggle('ledger',!!cell);
   tray.style.setProperty('--cols',cols);
-  tray.style.setProperty('--height',h+'px');
+  tray.style.setProperty('--height',inJudge?'var(--table-card-h)':h+'px');
   if(cell){
    tray.style.setProperty('--cell',cell+'px');
    for(const {el,card} of row){
@@ -295,7 +306,9 @@ const CardFlow=hasDom?(()=>{
   }
   positionTray(host);
   $('tabletop').classList.add('flow-playing');
-  let arrival=0;
+  $('playDock').dataset.state=tray.dataset.state;
+  if(!showingJudgment())renderDiscards();
+  let arrival=0,delay=0;
   if(moving&&!tray.classList.contains('ledger')){
    row.forEach((item,i)=>{
     const end=point(item.el);if(!end)return;
@@ -303,7 +316,9 @@ const CardFlow=hasDom?(()=>{
      if(sameHost&&positions[i])item.shifting=fly(item.el,positions[i],end,165,0);
      return
     }
-    const delay=(item.linked?91:0)+(i-old)*(aiSpeed==='fast'?155:310);
+    // 同次提交的代价一起到达，只给双方接续的响应留一个短拍。
+    if(i===old)delay=item.linked?91:0;
+    else if(item.card.p!==row[i-1].card.p||!item.label?.endsWith('弃置'))delay+=aiSpeed==='fast'?145:275;
     arrival=Math.max(arrival,delay+213);
     item.shifting=fly(item.el,item.from||end,end,213,delay);
     animate(item.el.querySelector('.flow-tag'),[{opacity:0},{opacity:1}],124,delay+154);
@@ -321,13 +336,13 @@ const CardFlow=hasDom?(()=>{
   const now=performance.now();
   settledAt??=now;
   const fast=aiSpeed==='fast';
-  const until=Math.max(settledAt+(fast?160:280),lastArrival+(fast?390:660));
+  const until=Math.max(settledAt+(fast?155:290),lastArrival+(fast?480:780));
   expire=setTimeout(fade,Math.max(0,until-now))
  }
  function fade(){
   if(!row.length||leaving)return;
   if(quiet()||!stage.animate)return empty();
-  leaving=animate(tray,[{opacity:1},{opacity:0}],125,0,empty)
+  leaving=animate(tray,[{opacity:1},{opacity:0}],110,0,empty)
  }
  function views(cards){return cards.map(card=>({card,label:card.tag}))}
  function judge(box,cards){centre(views(cards||[]),box,true)}
@@ -340,9 +355,13 @@ const CardFlow=hasDom?(()=>{
  function finish(before){
   const animated=!quiet()&&!!stage.animate;
   const used=before.top!==g.top&&g.top;
-  const fresh=currentCycle?.cards||roundHistory.filter(c=>!before.history.has(c));
+  const {batch=[],judgments=[]}=before;
+  const fresh=currentCycle?.cards||roundHistory.filter(c=>!before.history.has(c)&&!batch.length&&!judgments.length);
+  // 判定弹窗已展示过的牌不再重飞一次。仍需响应（例如八卦阵未生效）则保留原链。
+  const replayed=judgments.length&&!currentCycle?.pending&&
+   fresh.every(c=>judgments.some(j=>j.cards?.includes(c)));
   const queue=[];
-  for(const card of fresh){
+  for(const card of replayed?[]:fresh){
    const isPlay=used&&card.p===used.p&&card.id===used.id&&card.t===used.t;
    const linked=isPlay&&D.attack(card.t);
    if(isPlay&&animated)targets(card,before);
@@ -355,14 +374,25 @@ const CardFlow=hasDom?(()=>{
    const raw=before.costs.find(c=>c.id===card.id&&c.t!==card.t);
    queue.push({card,label:card.tag,from,linked,original:raw})
   }
-  if(!currentCycle&&(before.cmd==='reforge'||(before.cmd==='confirm'&&['exchange','discard'].includes(before.phase)))){
+  if(!currentCycle&&!batch.length&&(before.cmd==='reforge'||(before.cmd==='confirm'&&before.phase==='exchange'))){
    const tag=before.cmd==='reforge'?'重铸':before.phase==='exchange'?'采风':'弃置';
    for(const c of before.costs)if(!g.hand[0].some(b=>b.id===c.id))
     queue.push({card:{...c,p:0},label:'裴秀·'+tag,from:before.hand.get(c.id)||point(equipTarget(c))})
   }
   centre(queue);
-  if(animated)adjustHand(before,!!used||!!queue.length)
+  if(animated){
+   // 弃置直接进入弃牌区。使用相同时间轴，移动同一批可见实体牌，不复制牌面。
+   const active=batch.concat(judgments.map(j=>j.card));
+   for(const c of active){
+    const target=$('played').querySelector('[data-id="'+c.id+'"]');
+    const to=point(target);if(!to||!target.querySelector('.card').getClientRects().length)continue;
+    const from=batch.includes(c)?before.hand.get(c.id)||point(frame(before.discarder)):null;
+    const move=from?'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)':'translateY(-8px)';
+    animate(target,[{transform:move,opacity:.5},{transform:'none',opacity:1}],aiSpeed==='fast'?160:230)
+   }
+   adjustHand(before,!!used||!!queue.length)
+  }
  }
  function dismiss(){$('routeRewards')?.remove();if(!currentCycle?.pending)fade()}
- return {capture,finish,clear,retime,judge,sync,dismiss,reposition}
+ return {capture,finish,clear,retime,judge,sync,dismiss,reposition,onTable:()=>row.map(item=>item.card)}
 })():null;

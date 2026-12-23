@@ -53,11 +53,15 @@ function arrange({me=[],foe=[],gear=[[],[]],judge=[[],[]],top,cmd='tick',events,
  const next=structuredClone(g),opts={walk:false,index:0};
  D.act(next,cmd,selected,opts);
  if(!validSave(next))throw Error('invalid expected game '+next.phase);
- const cards=events.map(([p,t,result],i)=>({who:p?'士兵':'裴秀',t,face:D.fmt(deck[i]),result}));
+ const cards=events.map(([p,t,result],i)=>({id:deck[i].id,who:p?'士兵':'裴秀',t,face:D.fmt(deck[i]),result}));
  if(cmd==='tick'&&events[0]?.[1]==='闪电'){
   const el=document.getElementById('judgment'),times={};
   const obs=new MutationObserver(()=>{
-   if(el.open)times[el.dataset.phase]=performance.now();
+   if(el.open){
+    times[el.dataset.phase]=performance.now();
+    if(el.dataset.phase==='turn')times.hidden=!!el.querySelector('.judge-back')&&!el.querySelector('.judge-deck .card')&&
+     !document.querySelector('#played [data-id="'+deck[0].id+'"]')
+   }
    else{times.closed=performance.now();obs.disconnect()}
   });
   obs.observe(el,{attributes:true,attributeFilter:['open','data-phase']});
@@ -89,19 +93,29 @@ async function exercise(p,name){
  const next=()=>p.click('#judgeNext');
  for(const [i,card] of cards.entries()){
   await p.waitForSelector('#judgment[open][data-phase=face]');
-  const face=await p.evaluate(()=>{
+  const face=await p.evaluate(future=>{
    const dialog=document.querySelector('#judgment'),el=s=>dialog.querySelector(s);
+   const rect=e=>logicalRect(e.getBoundingClientRect());
+   const box=rect(dialog),atlas=rect($('atlas')),hero=rect($('theirs').querySelector('.portrait'));
+   const deck=el('.judge-deck'),strip=rect(el('.judge-strip')),card=el('.judge-deck .card');
+   const prior=[...dialog.querySelectorAll('#cycleTray .card')];
+   const sameSize=e=>Math.abs(e.offsetWidth-deck.offsetWidth)<=1&&Math.abs(e.offsetHeight-deck.offsetHeight)<=1;
    const onScreen=e=>{
     const r=e.getBoundingClientRect(),s=getComputedStyle(e);
     return r.width>0&&r.height>0&&r.x>=-1&&r.y>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&s.visibility!=='hidden'&&s.display!=='none'
    };
    return {t:el('.judge-name').textContent,who:el('.judge-who').textContent,
-    face:el('.card').getAttribute('aria-label'),result:el('.judge-result').textContent.trim(),
-    fits:['.card','.judge-name','.judge-who','#judgePause','#judgeNext'].every(s=>onScreen(el(s))),
+    face:card.getAttribute('aria-label'),result:el('.judge-result').textContent.trim(),
+    fits:['.judge-deck .card','.judge-name','.judge-who','.judge-rule','.judge-face','#judgePause','#judgeNext'].every(s=>onScreen(el(s))),
+    clear:box.bottom<=atlas.top&&box.right<=hero.left||box.top>=atlas.bottom,
+    compact:box.height<=Math.max(120,deck.offsetHeight+34)&&rect(deck).left>=strip.left-1&&rect(deck).right<=strip.right+1,
+    sameSize:[card,...prior].every(sameSize)&&Math.abs(deck.offsetWidth-deck.offsetHeight*135/190)<1,
+    leaked:future.some(id=>document.querySelector('#played [data-id="'+id+'"]')),
     sheet:sheet.open}
-  });
+  },cards.slice(i).map(c=>c.id));
   assert(face.t.includes(card.t)&&face.who.includes(card.who)&&face.face.startsWith(card.face),JSON.stringify({face,card}));
   assert(face.fits&&!face.sheet&&!face.result,'covered or premature result '+JSON.stringify(face));
+  assert(face.clear&&face.compact&&face.sameSize&&!face.leaked,'map overlap, mismatched size or early discard '+JSON.stringify(face));
   if(name==='black'){
    await p.reload();await p.click('#continueGame');
    assert(await p.evaluate(raw=>!document.getElementById('judgment').open&&g.phase==='answer'&&JSON.stringify(g)===raw,expected),'reload changed the pending answer');
@@ -118,13 +132,20 @@ async function exercise(p,name){
   }
   await p.waitForSelector('#judgment[open][data-phase=result]');
   assert((await p.locator('#judgment .judge-result').innerText()).includes(card.result),'wrong result '+card.result);
+  assert(await p.locator('#judgment .judge-details').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'clipped result or controls');
   assert(await p.evaluate(raw=>!sheet.open&&JSON.stringify(g)===raw,expected),'state changed behind judgment');
   if(name!=='bolt')await next()
  }
  await p.waitForSelector('#judgment[open]',{state:'detached'});
  if(name==='bolt'){
-  const {turn,face,result,closed}=await p.evaluate(()=>window.flipTimes);
+  const {turn,face,result,closed,hidden}=await p.evaluate(()=>window.flipTimes);
+  assert(hidden,'judgment face exposed during turn');
   assert(face-turn>=150&&result-face>=1100&&closed-result>=800,'card or result disappeared too soon')
+ }
+ if(['bolt','transfer','repeat'].includes(name)){
+  const shown=await p.locator('#played [data-judge="true"]').evaluateAll(list=>list.map(e=>+e.dataset.id));
+  const expectedIds=expectedState.bin.slice(-4).filter(c=>cards.some(j=>j.id===c.id)).map(c=>c.id);
+  assert.deepEqual(shown,expectedIds,'wrong judgment cards in discard pile '+name)
  }
  if(name==='skip')await p.waitForSelector('#sheet[open] [data-c=choose]');
  if(name==='repeat')await p.waitForFunction(()=>g.round===2&&g.phase==='play');
@@ -148,6 +169,13 @@ async function exercise(p,name){
     await exercise(p,name);
     assert.deepEqual(errors,[]);
     console.log('PASS',width+'x'+height,name)
+   }
+   if(mobile){
+    const mode=width>height?'portrait':'landscape';
+    await p.evaluate(mode=>{screenChoice=mode;refreshScreen()},mode);
+    await exercise(p,'transfer');
+    assert.deepEqual(errors,[]);
+    console.log('PASS',width+'x'+height,mode,'transfer')
    }
    await p.close()
   }

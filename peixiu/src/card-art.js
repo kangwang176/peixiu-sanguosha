@@ -12,11 +12,12 @@ const CardArt=(()=>{
   }
   const node=id=>document.querySelector?.('#'+id);
   const action=k=>document.querySelector?.('[data-skin-action="'+k+'"]');
-  const empty=()=>({name:Object.create(null),face:Object.create(null)});
+  const themes={monthly:'月卡',classic:'经典'};
+  const empty=(theme='monthly')=>({theme,name:Object.create(null),face:Object.create(null)});
   const limit=320000;
   let data=empty(),edition='original',pending=false,started=false,message='',progress=0,page=0;
   const busy=()=>pending;
-  const payload=()=>({name:{...data.name},face:{...data.face}});
+  const payload=()=>({theme:data.theme,name:{...data.name},face:{...data.face}});
   function get(c){
     if(!c||c.virtual||typeof c.t!=='string')return null;
     const ref=Number.isInteger(c.id)&&cards[c.id];
@@ -60,7 +61,7 @@ const CardArt=(()=>{
     return format(bytes)===m[1];
   }
   function read(raw){
-    const safe=empty();
+    const safe=empty(raw?.theme==='classic'?'classic':'monthly');
     for(const t of Object.keys(Junzheng.kinds))if(valid(raw?.name?.[t]))safe.name[t]=raw.name[t];
     for(let n=1;n<=cards.length;n++)if(valid(raw?.face?.[n]))safe.face[n]=raw.face[n];
     return safe;
@@ -121,6 +122,11 @@ const CardArt=(()=>{
     if(bar){bar.hidden=!pending;bar.value=progress}
   }
   function refresh(){
+    document.documentElement.dataset.cardTheme=data.theme;
+    for(const theme of Object.keys(themes)){
+      const b=action(theme);
+      if(b){b.disabled=pending;b.setAttribute('aria-pressed',String(data.theme===theme))}
+    }
     const preview=node('skin-preview'),summary=node('skin-summary');
     const names=Object.keys(data.name),faces=Object.keys(data.face);
     const count=names.length+faces.length;
@@ -203,6 +209,12 @@ const CardArt=(()=>{
     const byName=Object.keys(Junzheng.kinds).map(t=>'<option value="name|'+t+'">'+t+' · 通用插画</option>').join('');
     const byNumber=cards.map(c=>'<option value="face|'+(c.id+1)+'">'+String(c.id+1).padStart(3,'0')+' '+Duel.fmt(c)+'</option>').join('');
     return '<section class="skin-panel">'+
+      '<div class="skin-theme"><div class="skin-pair" aria-hidden="true">'+
+      '<span class="card basic" data-skin="builtin" data-blank>'+plateArt('杀')+'</span>'+
+      '<span class="choose-back"><i>行</i></span></div>'+
+      '<div><div class="skin-switch" role="group" aria-label="卡面与牌背">'+
+      Object.entries(themes).map(([key,title])=>'<button type="button" data-skin-action="'+key+'" aria-pressed="'+(data.theme===key)+'">'+title+'</button>').join('')+
+      '</div><small>同时更换卡面与牌背，保留导入的图片。</small></div></div>'+
       '<div class="skin-examples"><div><b>通用插画</b><span>同名牌共用，自动加角标</span><code>顺手牵羊.jpg</code> 或 <code>snatch.png</code></div>'+
       '<div><b>完整牌面</b><span>按 CSV 序号，优先于插画</span><code>001.jpg</code> 或 <code>001-决斗.jpg</code></div></div>'+
       '<p>选取自己的 JPG、PNG 或 WebP 图片，每张不超过 16 MB。完整牌面请用 001 至 160 的三位序号。</p>'+
@@ -243,6 +255,9 @@ const CardArt=(()=>{
       const button=e.target.closest?.('button[data-skin-action]');
       if(!button||button.disabled||pending)return;
       const key=button.dataset.skinAction;
+      if(Object.hasOwn(themes,key)&&key!==data.theme){
+        data.theme=key;start('正在保存卡牌样式…');commit('已换用'+themes[key]+'卡面与牌背。');
+      }
       if(['pick','folder','single','zip'].includes(key))node('skin-'+(key==='pick'?'files':key))?.click();
       if(key==='remove'){
         const [type,id]=chosen();
@@ -252,7 +267,7 @@ const CardArt=(()=>{
       if(key==='prev'||key==='next'){page+=key==='next'?1:-1;refresh()}
       if(key==='export')CustomArt.download();
       if(key==='reset'){
-        data=empty();start('正在恢复默认卡面…');
+        data=empty(data.theme);start('正在恢复默认卡面…');
         commit('已恢复默认卡面。');
       }
     });

@@ -71,7 +71,7 @@ function renderCommand(){
    title='士兵行动';
    const last=roundHistory.at(-1);
    msg=last?.p===1&&g.top?.id===last.id?last.tag+' · '+D.fmt(last):g.journal.at(-1)?.msg||'士兵正在思考出牌…';
-   ops=btn('nextAI','下一步','primary')+btn('journal','查看战报');break
+   ops=btn('journal','查看战报');break
   }
   case 'choice':title='茂著 · 回合结束';msg='选择一项本回合解锁的地图技能（部分技能将在获技后立即询问是否发动）。';ops=btn('again','选择技能','primary');break;
   case 'stargaze':{
@@ -208,12 +208,16 @@ function closeModal(){
   if(limitedPreview&&typeof Dingchuan!=='undefined')Dingchuan.gallery(null);
  }
  if(onCover)return describeSession();renderCardTip();schedule()}
+// 士兵只在牌桌可见且无需玩家响应时自动出牌。返回牌桌后留满一个间隔。
+function canAdvanceSoldier(){
+ return !onCover&&g.phase==='ai'&&!sheet.open&&!showingJudgment()&&(!hasDom||!document.hidden)
+}
 function schedule(){
  clearTimeout(timer);
- if(showingJudgment()||g.phase!=='ai'||sheet.open||aiSpeed==='step'||(hasDom&&document.hidden))return;
- timer=setTimeout(()=>go('tick'),hasDom?pace().delay:840)
+ if(!canAdvanceSoldier())return;
+ timer=setTimeout(()=>{if(canAdvanceSoldier())go('tick')},pace().delay)
 }
-if(hasDom)document.addEventListener('visibilitychange',()=>{if(!onCover)schedule()});
+if(hasDom)document.addEventListener('visibilitychange',schedule);
 function showingJudgment(){return hasDom&&typeof Judgment!=='undefined'&&Judgment?.active}
 function displayPop(){
  if(g.phase==='icepick'){
@@ -333,7 +337,8 @@ function render(pop=false){
  if(showingJudgment())return;
  $('stage').innerHTML=`<b>第 ${g.round} 轮</b><i class="line"></i><strong class="${g.turn?'other':''}">${phaseName[g.phase]}</strong>`;
  syncSpeedButton();
- const ub=$('undobtn');if(ub){ub.disabled=!undoStack.length;ub.textContent=undoStack.length?'撤回('+undoStack.length+')':'撤回'}
+ const ub=$('undobtn');if(ub){ub.disabled=soldierTurn()||!undoStack.length;ub.textContent=undoStack.length?'撤回('+undoStack.length+')':'撤回'}
+ if(hasDom)document.querySelector('[data-c="quicknew"]').disabled=soldierTurn();
  renderSide(0);renderSide(1);renderMap();renderStatusPills();renderCommand();renderHand();speaker();
  if(pop)displayPop();schedule()
 }
@@ -361,10 +366,10 @@ function save(){
  catch{if(!warned){warned=true;toast('浏览器未能存档，关闭前请留意进度。')}}
 }
 function go(cmd,opts={}){
- if(showingJudgment())return;
+ if(showingJudgment()||g.phase==='ai'&&cmd!=='tick')return;
  const flow=hasDom&&typeof CardFlow!=='undefined'?CardFlow?.capture(cmd,opts):null;
  if(sheet.open)sheet.close();
- const before={m:g.m,n:g.cities,steps:g.steps,finished:g.finished,mask:g.mask,hp:[...g.hp],h0:g.hand[0].length,h1:g.hand[1].length,phase:g.phase,sw:g.swapped,binLen:g.bin.length};
+ const before={m:g.m,n:g.cities,steps:g.steps,finished:g.finished,mask:g.mask,hp:[...g.hp],h0:g.hand[0].length,h1:g.hand[1].length,phase:g.phase,sw:g.swapped,skill:g.phase==='skillpick'?g.pending?.t:null,chosen:new Set(selected),bin:new Set(g.bin.map(c=>c.id))};
  const beforeHandIds=new Set(g.hand[0].map(c=>c.id));
  const beforeFoeHand=new Map(g.hand[1].map(c=>[c.id,c]));
  const beforeFoeEquip=new Set(Object.values(g.equip[1]).map(c=>c.id));
@@ -382,7 +387,7 @@ function go(cmd,opts={}){
  if(hasDom&&g.cities>before.n)SealBook.record(before,g);
 
  // 追踪本步对手打出的牌、响应牌、重铸牌和丢入弃牌堆的牌
- const newBinCards=g.bin.length>=before.binLen?g.bin.slice(before.binLen):g.bin.slice();
+ const newBinCards=g.bin.filter(c=>!before.bin.has(c.id));
  const foeToBin=newBinCards.filter(c=>beforeFoeHand.has(c.id));
  const foeToTable=g.table.filter(c=>beforeFoeHand.has(c.id));
  const foeToEquip=Object.values(g.equip[1]).filter(c=>beforeFoeHand.has(c.id)&&!beforeFoeEquip.has(c.id));
@@ -390,20 +395,20 @@ function go(cmd,opts={}){
  if(g.top&&oldTop!==g.top){
   const isEq=['武器','防具','防御马','进攻马','宝物'].includes(Junzheng.kinds[g.top.t]);
   const tag=g.top.p?(isEq?'士兵·装备':'士兵·出牌'):(isEq?'裴秀·装备':'裴秀');
-  roundHistory=[...roundHistory.slice(-3),{...g.top,tag}];
+  roundHistory=[...roundHistory.slice(-11),{...g.top,tag}];
  }
  if(['answer','rescue','counter','borrow'].includes(oldPhase)&&cmd==='confirm'&&response){
-  roundHistory=[...roundHistory.slice(-3),{...response,p:0,tag:'裴秀·响应'}];
+  roundHistory=[...roundHistory.slice(-11),{...response,p:0,tag:'裴秀·响应'}];
  }
 
  // 士兵弃牌、响应（闪/无懈/桃/酒/杀）或重铸：全部纳入可见出牌历史并在桌面中央清晰展示！
  const foePlayedTop=g.top&&oldTop!==g.top&&g.top.p===1;
  const foeDiscarded=oldPhase==='ai'&&g.turn===0&&foeToBin.length>0&&!foePlayedTop;
  if(foeDiscarded){
-  for(const dc of foeToBin)roundHistory=[...roundHistory.slice(-3),{...dc,p:1,tag:'士兵·弃牌'}];
+  for(const dc of foeToBin)roundHistory=[...roundHistory.slice(-11),{...dc,p:1,tag:'士兵·弃牌'}];
   if(!flow)showFoeCards(foeToBin,`士兵弃置 ${foeToBin.length} 张牌（进入弃牌堆）`,2400);
   const foeRect=hasDom?$('theirs')?.getBoundingClientRect?.():null;
-  if(!flow&&foeRect)foeToBin.slice(0,4).forEach((dc,idx)=>flyCardFx(dc,foeRect,$('played'),false,idx*90));
+  if(!flow&&foeRect)foeToBin.slice(0,4).forEach((dc,idx)=>flyCardFx(dc,foeRect,$('played'),false,0));
   sfx('play');
  }else if(!foePlayedTop&&(foeToBin.length||foeToTable.length||foeToEquip.length)){
   const shownFoe=foeToEquip.length?foeToEquip:foeToTable.length?foeToTable:foeToBin;
@@ -413,7 +418,7 @@ function go(cmd,opts={}){
   const isDuelCounter=oldPhase==='answer'&&g.pending?.t==='决斗'&&shownFoe.some(x=>D.isSha(x.t));
   const verb=foeToEquip.length?'装备':isReforge?'重铸':isStripped?'被弃置':isDuelCounter?'反击决斗':'响应';
   const tag=isReforge?'士兵·重铸':isStripped?'士兵·被弃':isDuelCounter?'士兵·决斗':'士兵·'+verb;
-  for(const fc of shownFoe)roundHistory=[...roundHistory.slice(-3),{...fc,p:1,tag}];
+  for(const fc of shownFoe)roundHistory=[...roundHistory.slice(-11),{...fc,p:1,tag}];
   if(!flow)showFoeCards(shownFoe,`士兵${verb} ${shownFoe.map(D.fmt).join('、')}`,isDuelCounter?1800:1500);
   if(isDuelCounter){fireBeam(1,0,'#ff4229');sfx('slash')}
   const foeRect=hasDom?$('theirs')?.getBoundingClientRect?.():null;
@@ -422,7 +427,19 @@ function go(cmd,opts={}){
 
  // 近期记录与临时结算区使用同一条时间线。避免无懈出栈倒序、丈八子牌重复入列。
  const played=actions.filter(e=>e.card&&!e.card.asSkill).map(e=>e.card);
- if(played.length)roundHistory=oldHistory.concat(played).slice(-4);
+ if(played.length)roundHistory=oldHistory.concat(played).slice(-12);
+
+ // 判定牌没有“使用”动作。只标记最终确实进入弃牌堆的实体牌，避免误报鄄城收牌、闪电转移。
+ const judged=judgments.filter(j=>newBinCards.some(c=>c.id===j.card.id));
+ // 弃牌阶段和技能的多张代价是同批变化，保留其实际来源（包括士兵被迫弃装备）。
+ const foeBatch=foeDiscarded||before.skill==='哀牢';
+ const ownBatch=['discard','exchange'].includes(oldPhase)||['弘农','合肥','青州'].includes(before.skill);
+ const batch=newBinCards.filter(c=>foeBatch?beforeFoeHand.has(c.id)||beforeFoeEquip.has(c.id):
+  ownBatch&&(before.skill==='青州'?beforeHandIds:before.chosen).has(c.id));
+ const tags=batch.map(c=>({...c,p:foeBatch?1:0,tag:foeBatch?'士兵·弃牌':oldPhase==='exchange'?'裴秀·采风':'裴秀·弃牌'}));
+ for(const j of judged)tags.push({...j.card,p:j.p,tag:j.t+'·判定'});
+ if(tags.length)roundHistory=roundHistory.filter(c=>!tags.some(t=>t.id===c.id)).concat(tags).slice(-12);
+ if(flow){flow.batch=batch;flow.judgments=judgments;flow.discarder=foeBatch?1:0}
 
  // 真实打牌视听反馈（飞牌、指示线、扣血震动、回血光效、摸牌动画）
  const playedCard=(oldTop!==g.top&&g.top)?g.top:(['answer','rescue','counter','borrow'].includes(oldPhase)&&cmd==='confirm'&&response?{...response,p:0}:null);
@@ -503,6 +520,7 @@ function go(cmd,opts={}){
 }
 function newGame(cfg){if(showingJudgment())Judgment.stop();if(hasDom)document.activeElement?.blur?.();clearTimeout(timer);clearTimeout(foeShowTimer);if(hasDom&&typeof CardFlow!=='undefined')CardFlow?.clear();sheet.close();undoStack=[];g=makeGame(cfg);roundHistory=[];currentCycle=null;folded=false;pane=0;logFilter=0;setLocalHash();resetUI();save();render();if(hasDom&&typeof LiveSkin!=='undefined')LiveSkin.burst('entrance');sfx('start')}
 function pickCard(id){
+ if(g.phase==='ai')return;
  const c=ownCards().find(x=>x.id===id);if(!c)return;
  const why=D.reason(g,c,convert);
  const on=selected.includes(id);
@@ -547,7 +565,7 @@ function showRules(focus=''){
  const c=`<h3>采风</h3><p class="skillbox">${fmtSkill(peixiuOfficial.cai)}</p><p class="skilltip">操作说明：出牌阶段点「采风」，可选取手牌或自己的装备（已装备牌点左下栏，窄屏点「选装备」）。优先从牌堆、不足时从弃牌堆随机获得非本次弃置花色的牌；若同时弃置四种花色则获得 0 张。展开新地图后可再次发动。</p>`;
  const pool=`<h3>本回合已解锁 ${g.pool.length} 项</h3>${g.pool.map(x=>`<p><b>${x.name}</b>　${talents[x.key][0]}</p>`).join('')}`;
  const title=focus==='mao'?'茂著 · 技能说明':focus==='jin'?'尽览 · 采风 · 技能说明':'单挑演练 · 规则';
- const reading='<h3>临时结算区与出牌节奏</h3><p>主动牌和双方的响应按打出顺序排在一起。等你出牌、选牌或决定是否走图时，牌序会一直保留。显示「已结算」后牌框会自动收起。点左上角的速度按钮切换常规、疾速和逐张看。选择逐张看后，点「下一步」才会让士兵继续行动。判定时可以暂停看牌或提前查看结果。</p>';
+ const reading='<h3>临时结算区与出牌节奏</h3><p>电脑端在士兵左侧按顺序显示出牌与响应，右侧显示最近四张弃牌。判定后实际弃掉的牌会标记「判定」。等你出牌、选牌或决定是否走图时，牌序会一直保留。结算完毕后牌框会自动收起。士兵自动行动，需要你响应时会停下等待。士兵回合内暂停撤回和整理手牌。点左上角的速度按钮可切换常规和疾速。判定时可以暂停看牌或提前查看结果。</p>';
  modal(title,focus==='mao'?a+pool:focus==='jin'?b+c:intro+reading+a+b+c+`<details><summary>查看 ${Object.keys(info).length} 种牌的效果</summary>${Object.entries(info).map(([n,d])=>`<p><b>${n}</b>　${d}</p>`).join('')}</details>
  <h3>演练范围</h3><p>默认地图参考十六州路线资料，州技和城技按本练习器的双人规则结算。点「推演」可换起点试算，不会改动牌局。牌堆含 104 张标准牌、4 张 EX 和 52 张军争牌（另含地图专属宝物【虚妄之冕】【螭纹玉佩】）。点右上角「第 N 轮 / 剩余牌」查完整牌表。装备和延时锦囊留在角色区域，点立绘查看。伤害、判定和反制按双人演练规则结算。五谷丰登、桃园结义和铁索连环按目标分别结算无懈。部分装备自动发动。装备丈八蛇矛后，出牌或应对决斗、南蛮入侵、借刀杀人时，点「丈八蛇矛」选两张手牌合杀。可按 Esc 退回。</p><p>FreeKill v0.5.25 的标准与军争牌包在构建时转换，游戏运行时无需安装客户端。上游 Lua 源码及 GPL 许可随源码包提供。</p> <p>允许浏览器存储时，刷新后点「继续游戏」可回到原局。快捷键支持数字 1–9 选牌，回车确认，Esc 取消选牌，<b>Z 撤回上一步</b>，S 整理手牌，H 切换手牌与最短路线提示，E 结束回合；支持双击与上拖出牌。</p>`)
 }
@@ -605,6 +623,9 @@ function atlasList(){
 }
 function click(cmd,i,btnEl=null){
  if(showingJudgment())return;
+ // 快捷键和按钮共用此处，避免在对方行动或等待响应时改变牌局。
+ if(soldierTurn()&&['undo','quicknew','sort','auto','aimode','toggleselfwuxie','walkmode','convert'].includes(cmd))return;
+ if(g.phase==='ai'&&cmd==='clear')return;
  if(extraCalls(cmd,i))return;
  if(cmd==='court')return Court.open();
  if(cmd==='stamps')return SealBook.open();
@@ -655,10 +676,6 @@ function click(cmd,i,btnEl=null){
   return cmd==='screen-exit'?leaveScreen():chooseScreen(cmd.slice(7))
  }
  if(cmd==='quicknew'){newGame({compact:!!g.compact,reference:!!g.reference,start:-1,demo:false,soldierHp:D.maxHp(g,1),aiMode:g.aiMode==='standard'?'standard':'smart'});toast('随机新局 · 展开'+D.map(g).name);return}
- if(cmd==='nextAI'){
-  if(g.phase==='ai'&&!sheet.open){clearTimeout(timer);go('tick')}
-  return
- }
  if(cmd==='aispeed'){
   aiSpeed=pace().next;
   syncSpeedButton();renderSide(1);save();
@@ -715,7 +732,7 @@ function click(cmd,i,btnEl=null){
  if(cmd==='replay')return newGame({compact:!!g.compact,reference:!!g.reference,start:g.requestedMap??g.start,demo:g.demo,seed:g.initial,soldierHp:D.maxHp(g,1),aiMode:g.aiMode==='standard'?'standard':'smart'});
  if(cmd==='journal')return showLog();
  if(cmd==='again')return displayPop();
- if(cmd==='counts')return modal('军争 · 160 张',`<div class="stats"><b>牌堆 ${g.pile.length}</b><b>手牌 ${g.hand.flat().length}</b><b>场上 ${[...D.board(g,0),...D.board(g,1),...g.table].length}</b><b>弃牌 ${g.bin.length}</b></div><div class="buttons">${btn('catalog','查看完整牌表','primary')}</div><h3>弃牌堆 · 最近弃置在前</h3><p>${g.bin.slice().reverse().map(c=>D.fmt(c)).join('　')||'暂无弃牌'}</p>`);
+ if(cmd==='counts')return modal('军争 · 160 张',`<div class="stats"><b>牌堆 ${g.pile.length}</b><b>手牌 ${g.hand.flat().length}</b><b>场上 ${[...D.board(g,0),...D.board(g,1),...g.table].length}</b><b>弃牌 ${g.bin.length}</b></div><div class="buttons">${btn('catalog','查看完整牌表','primary')}</div><h3>弃牌堆 · 最近弃置在前</h3><p>${g.bin.slice().reverse().map(c=>D.fmt(c)+judgeNote(c)).join('　')||'暂无弃牌'}</p>`);
  if(['rules','mao','jin'].includes(cmd))return showRules(cmd==='rules'?'':cmd);
  if(cmd==='city'){
   const c=D.map(g).cities[i],b=D.keys(g.m,i,g.compact,g.reference);
@@ -837,7 +854,7 @@ if(hasDom){
   if(tray.scrollWidth>tray.clientWidth)swipe={...point(e),pid:e.pointerId,scroll:tray.scrollLeft,active:false}
  });
  strip.addEventListener('pointerdown',e=>{
-  if(dragState||e.isPrimary===false||e.button!==0||onCover||sheet.open)return;
+  if(dragState||e.isPrimary===false||e.button!==0||onCover||sheet.open||g.phase==='ai')return;
   const b=e.target.closest('button[data-c="card"]');
   if(!b)return;
   const id=Number(b.dataset.i),card=g.hand[0].find(x=>x.id===id);
@@ -845,7 +862,7 @@ if(hasDom){
   const r=logicalRect(b.getBoundingClientRect()),pt=point(e);
   const st=dragState={id,card,el:b,previous:selected.slice(),pid:e.pointerId,x0:pt.x,y0:pt.y,ox:pt.x-r.left,oy:pt.y-r.top,w:r.width,h:r.height,
    ids:g.hand[0].map(c=>c.id),phase:g.phase,touch:e.pointerType==='touch',active:false,ghost:null,
-   canMove:g.hand[0].length>1&&!['end','ai'].includes(g.phase)};
+   canMove:g.hand[0].length>1&&g.phase!=='end'&&!soldierTurn()};
   if(st.touch&&st.canMove)st.hold=setTimeout(()=>{
    if(st===dragState&&!st.active&&validHand(st)){
     st.ready=true;st.el.classList.add('ready-move')
@@ -1090,7 +1107,10 @@ $('tray').addEventListener('wheel',e=>{
  if(e.deltaY&&tray.scrollWidth>tray.clientWidth&&Math.abs(e.deltaX)<Math.abs(e.deltaY)){tray.scrollLeft+=e.deltaY;e.preventDefault()}
 },{passive:false});
 document.addEventListener('keydown',e=>{
- if(showingJudgment())return;
+ if(showingJudgment()){
+  if(e.repeat&&['Enter','Escape',' '].includes(e.key))e.preventDefault();
+  return
+ }
  if(!sheet.open&&e.key==='Escape'&&screenChoice){e.preventDefault();leaveScreen();return}
  if(onCover||sheet.open||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.repeat){if(e.key==='Enter')e.preventDefault();return}

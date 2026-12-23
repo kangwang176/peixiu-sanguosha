@@ -13,10 +13,10 @@ const steps=[
 ];
 if(process.argv.includes('--browser-only'))steps.splice(0,steps.length,'peixiu/src/build.cjs --extended '+html);
 if(process.argv.includes('--browser')||process.argv.includes('--browser-only')){
- steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
+ steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','monthly','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
   'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact',
   'peixiu/src/equipment-test.cjs '+html,'tests/cycle.cjs '+html,'tests/cycle-seed.cjs index.html','tests/pace.cjs '+html,'tests/tray-layout.cjs '+html,
-  'tests/judgment.cjs '+html,'tests/upgrade.cjs peixiu/peixiu-lite.html '+html+' peixiu/peixiu-dingchuan-beta.html')
+  'tests/discards.cjs '+html,'tests/judgment.cjs '+html,'tests/upgrade.cjs peixiu/peixiu-lite.html '+html+' peixiu/peixiu-dingchuan-beta.html')
 }
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 // Git checkouts carry the data hashes. A local handoff also has an archived HTML snapshot.

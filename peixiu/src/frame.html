@@ -69,12 +69,13 @@
  <div class="tabletools">
   <button data-c="maps" class="album oltool" title="查看十六州图录与路线"><i>图</i><span>十六州</span></button>
   <button data-c="fold" id="fold" class="oltool" title="收起或展开地图">收起地图</button>
-  <button data-c="aispeed" id="speedbtn" class="oltool" title="切换士兵出牌速度（常规 / 疾速 / 逐张看）">常规速</button>
+  <button data-c="aispeed" id="speedbtn" class="oltool" title="切换士兵出牌速度（常规 / 疾速）">常规速</button>
   <button data-c="undo" id="undobtn" class="oltool" disabled title="撤回上一步操作（快捷键 Z）">撤回</button>
  </div>
  <div id="journey" aria-hidden="true"></div>
  <section id="atlas" aria-label="尽览地图"></section>
- <div class="played" id="played"></div>
+ <div id="playDock" aria-hidden="true"></div>
+ <div class="played" id="played" role="group" aria-label="最近弃牌"></div>
  <div id="foeshow" class="foeshow" aria-hidden="true"></div>
  <div id="minimap"></div>
  <div id="statuspills" class="statuspills" aria-live="polite"></div>

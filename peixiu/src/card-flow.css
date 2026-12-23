@@ -125,3 +125,88 @@ html:is(.mob-port,.mob-land) #routeRewards{left:5px;font-size:11px;gap:0;padding
 html.mob-port #routeRewards{top:53px;max-width:calc(50% - var(--hero-w)*.5 - 12px)}
 html.mob-land #routeRewards{top:auto;bottom:4px;max-width:calc(var(--hero-w) + 6px)}
 html:is(.mob-port,.mob-land) #tabletop:has(#routeRewards) #phaseribbon{visibility:hidden}
+
+/* 桌面出牌、判定、弃牌共享同一个牌高，左右区域只占武将两侧。 */
+:root{--table-card-h:clamp(64px,min(8.5vw,15dvh,calc(var(--hero-h) - 88px)),128px)}
+html.mob-port{--table-card-h:clamp(47px,calc(var(--hero-h) - 63px),72px)}
+html.mob-land{--table-card-h:clamp(50px,calc(var(--usable-h)*.19),86px)}
+#cards[data-pick-mode="ai"] .card:disabled{opacity:1}
+#playDock{display:none;height:var(--table-card-h)}
+#tabletop #played .shownCard{transform:none;animation:none}
+#tabletop #played .shownCard.dim{opacity:.85}
+#tabletop #played .shownCard[data-judge="true"] figcaption{visibility:visible;background:#48331aee;color:#ffde97}
+#cycleTray[data-dock="play"]{
+ column-gap:0;padding:0;background:none;border:0;box-shadow:none
+}
+html:not(.mob-port,.mob-land) #tabletop{
+ --lane-top:calc((var(--hero-h) + 89px - var(--table-card-h))*.5);
+ --lane-size:calc(50% - var(--hero-w)*.5 - 45px)
+}
+html:not(.mob-port,.mob-land) #tabletop :is(#playDock,#played){
+ display:flex;position:absolute;align-items:center;justify-content:center;
+ top:var(--lane-top);bottom:auto;width:var(--lane-size);height:var(--table-card-h);
+ --ch:var(--table-card-h);--cw:calc(var(--ch)*var(--face-r));gap:0;
+ pointer-events:none;opacity:1;transition:none
+}
+html:not(.mob-port,.mob-land) #tabletop #playDock{left:15px}
+html:not(.mob-port,.mob-land) #tabletop .played#played{right:15px;left:auto}
+html:not(.mob-port,.mob-land) #tabletop :is(#playDock,#played)::before{
+ position:absolute;bottom:calc(100% + 4px);left:50%;translate:-50% 0;
+ font:700 clamp(12px,1.04vw,16px)/20px var(--song);white-space:nowrap;
+ letter-spacing:.11em;text-align:center;color:#f7db9e;text-shadow:0 1px 2px #000;
+ width:clamp(126px,68%,265px);
+ background:linear-gradient(90deg,transparent,#0a161ac9 31%,#0a161ae6 50%,#0a161ac9 69%,transparent)
+}
+html:not(.mob-port,.mob-land) #playDock::before{content:"出牌区"}
+html:not(.mob-port,.mob-land) .flow-playing #playDock::before{content:"出牌区  ·  " attr(data-state)}
+html:not(.mob-port,.mob-land) #played::before{content:"弃牌区" attr(data-recent)}
+html:not(.mob-port,.mob-land) #tabletop:not(.flow-playing) #playDock::after,
+html:not(.mob-port,.mob-land) #played:empty::after{
+ content:"";width:var(--cw);height:var(--ch);border-radius:4px;border:1px solid #ecd49b45;
+ background:linear-gradient(#0b101c33,#0b152544);box-shadow:inset 0 0 0 3px #0e172631
+}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard{
+ display:block;margin:0;width:var(--cw);height:var(--ch);flex:none;
+ filter:drop-shadow(0 3px 4px #04060580)
+}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard+.shownCard{margin-left:min(5px,calc((50cqw - var(--hero-w)*.5 - 54px - var(--cw)*4)/3))}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard .card{width:100%;height:100%;margin:0;box-shadow:none}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard figcaption{
+ z-index:1;bottom:3%;top:auto;transform:none;left:4%;right:4%;border:0;border-radius:1px;
+ font:700 clamp(9px,calc(var(--cw)*.158),15px)/1.4 var(--song);
+ text-shadow:0 1px 2px #000;overflow:hidden;white-space:nowrap;padding:0
+}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard.dim figcaption{visibility:visible}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard:not([data-judge="true"]) figcaption:not(.foetag){background:#132839e0;color:#daf1fc}
+html:not(.mob-port,.mob-land) #tabletop:not(.flow-playing):has(#journey:not(:empty)) #playDock,
+html:not(.mob-port,.mob-land) #tabletop:not(.flow-playing):has(#routeRewards) #playDock{visibility:hidden}
+html:not(.mob-port,.mob-land) #tabletop.flow-playing:has(#routeRewards) #playDock::before,
+html:not(.mob-port,.mob-land) #tabletop.flow-playing:has(#journey:not(:empty)) #playDock::before{content:none}
+html:not(.mob-port,.mob-land) #tabletop.flow-playing :is(#routeRewards,#journey:not(:empty)){
+ position:absolute;left:15px;top:calc(var(--lane-top) - 24px);bottom:auto;
+ padding:0 4px;border:0;height:21px;max-width:none;width:var(--lane-size);
+ font:700 clamp(11px,1vw,15px)/20px var(--song);text-align:center;
+ display:flex;align-items:center;justify-content:center;gap:.6em;white-space:nowrap;
+ color:#ffe3a3;background:linear-gradient(90deg,transparent,#112320ee 22%,#112320ee 78%,transparent);
+ box-shadow:none;overflow:hidden
+}
+html:not(.mob-port,.mob-land) #tabletop.flow-playing #journey strong{font-size:inherit;line-height:inherit}
+html:not(.mob-port,.mob-land) #tabletop.flow-playing #journey>span{overflow:hidden;text-overflow:ellipsis}
+html:not(.mob-port,.mob-land) #tabletop:has(#routeRewards) #journey{visibility:hidden}
+html.mob-port #tabletop:not(.folded) #played,html:is(.mob-land,.mob-port) #tabletop.folded #played{
+ --ch:var(--table-card-h);--cw:calc(var(--ch)*var(--face-r))
+}
+
+@media(max-width:960px){
+ html:not(.mob-port,.mob-land) .tabletools{gap:4px;left:7px}
+ html:not(.mob-port,.mob-land) .tabletools .oltool{font-size:11px;padding:3px 5px}
+ html:not(.mob-port,.mob-land) .tabletools .album i{display:none}
+}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard .card{vertical-align:top}
+/* 茂著选技由弃牌直接触发。让刚落下的实体牌仍可见。 */
+#sheet:has(.choosegrid)::backdrop{backdrop-filter:none;background:#050b115c}
+html:not(.mob-port,.mob-land) #tabletop #played .shownCard figcaption:empty{display:none}
+html.mob-port #tabletop:not(.folded) #played .shownCard[data-judge=true] figcaption{
+ left:0;transform:none;min-width:0;border-radius:1px;padding:0 2px;font-size:9px;z-index:2
+}
+html.mob-port #tabletop:not(.folded) #played .shownCard+.shownCard{margin-left:calc(var(--cw)*-.24)}

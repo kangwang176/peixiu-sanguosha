@@ -1,65 +1,88 @@
-/* 判定牌在桌面中央停留，沿用实战牌图、武将姓名和牌桌金边。 */
+/* 翻牌和前序出牌共用一行。保留模态焦点与暂停操作，地图保持可见。 */
 #judgment{
- --ch:clamp(126px,min(calc(var(--vh)*.32),calc(var(--vw)*.46)),202px);
- --judge-line:#ae8751;
- position:fixed;inset:50% auto auto 50%;margin:0;translate:-50% -50%;
- width:min(430px,calc(var(--vw) - 22px));max-width:none;max-height:calc(var(--vh) - 16px);
- box-sizing:border-box;color:#f6e7cd;padding:0 17px 13px;
- border:1px solid #ddbb77;border-radius:7px;
+ --ch:var(--table-card-h,clamp(48px,calc(var(--vh)*.15),128px));
+ --cw:calc(var(--ch)*var(--face-r));
+ --judge-x:calc(var(--vw)*.5);--judge-y:calc(var(--vh)*.5);
+ position:fixed;inset:var(--judge-y) auto auto var(--judge-x);translate:-50% -50%;margin:0;
+ width:max-content;max-width:calc(var(--vw) - 12px);max-height:calc(var(--vh) - 8px);
+ align-items:center;gap:8px;padding:6px 10px 7px 6px;
+ border:1px solid #d7b878;border-radius:6px;color:#f6e7cd;
  background:radial-gradient(ellipse at 20% 30%,#3a5046a8,transparent 60%),linear-gradient(135deg,#102628,#081417 76%);
- box-shadow:inset 0 0 0 3px #0a1616,inset 0 0 0 4px #94754499,0 14px 40px #000a;
- font-family:var(--song);overflow:auto;touch-action:manipulation;
+ box-shadow:inset 0 0 0 2px #0a1616,inset 0 0 0 3px #94754499,0 4px 12px #0009;
+ font-family:var(--song);touch-action:manipulation
 }
-#judgment::backdrop{background:#01080d75}
-.turn-right #judgment{rotate:90deg}
-.turn-left #judgment{rotate:-90deg}
-#judgment header,#judgment footer,.judge-main{display:flex;align-items:center}
-#judgment header{
- height:49px;gap:10px;color:#eed2a1;
- border-bottom:1px solid #a9895f6b;font-size:16px;
+#judgment[open]{display:flex}
+#judgment::backdrop{background:transparent}
+.turn-right #judgment{rotate:90deg;left:calc(var(--vh) - var(--judge-y));top:var(--judge-x)}
+.turn-left #judgment{rotate:-90deg;left:var(--judge-y);top:calc(var(--vw) - var(--judge-x))}
+
+/* CardFlow 将前序牌插在 .judge-main 之后。反向排列使最新一张紧邻翻牌，
+   长响应链向左滚动时，判定牌本身始终固定。 */
+.judge-strip{
+ display:flex;flex-direction:row-reverse;align-items:center;min-width:0;gap:7px;
+ overflow:auto hidden;overscroll-behavior:contain;padding:2px;
+ scrollbar-width:thin;scrollbar-color:#bb9c62 #101f21
 }
+#judgment .judge-strip #cycleTray{
+ display:flex;flex:none;margin:0;padding:0;border:0;background:none;box-shadow:none
+}
+#judgment .judge-strip .flow-play{flex:none}
+.judge-main{
+ position:sticky;right:0;z-index:2;flex:none;
+ box-shadow:0 0 0 1px #f4d38f,0 0 0 4px #20312d;background:#20312d
+}
+.judge-deck{width:var(--cw);height:var(--ch);perspective:560px}
+.judge-deck .card{width:100%;height:100%;margin:0}
+.judge-back{
+ display:grid;place-items:center;width:100%;height:100%;border:1px solid #c49b57;
+ border-radius:3px;color:#edc883;box-shadow:inset 0 0 0 2px #51251d,inset 0 0 0 3px #d2a456;
+ background:repeating-linear-gradient(45deg,#522019 0 4px,#5c2821 4px 6px)
+}
+.judge-back i{font:900 calc(var(--ch)*.26)/1.45 KaiTi,var(--song);width:1.45em;border-radius:50%;text-align:center;border:1px solid}
+
+.judge-details{
+ flex:none;min-height:var(--ch);width:clamp(156px,calc(var(--ch)*1.5),188px);
+ display:grid;align-items:center;align-content:space-between;gap:4px;
+ font-size:clamp(14px,calc(var(--ch)*.135),16px);line-height:1.2;white-space:nowrap
+}
+#judgeTitle,#judgment footer{display:flex;align-items:center;gap:6px}
+#judgeTitle{font:inherit;color:#eed2a1}
 .judge-seal{
  background:#892e20;box-shadow:0 0 0 1px #581b0e,0 0 0 2px #cda164;
  color:#ffdf9a;border:1px solid #fcc981;border-radius:2px;
- font:900 19px/24px KaiTi,var(--song);width:24px;text-align:center;rotate:-4deg
+ font:900 1em/1.12 KaiTi,var(--song);width:1.18em;text-align:center;rotate:-4deg
 }
-.judge-name{color:#ffdf97;font:700 22px/1 KaiTi,var(--song);letter-spacing:.08em}
-.judge-count{margin-left:auto;font-size:14px;color:#dfc596;white-space:nowrap}
-.judge-main{gap:clamp(12px,4vw,26px);justify-content:center;padding:18px 0 15px}
-.judge-deck{flex:none;width:calc(var(--ch)*var(--face-r));height:var(--ch);perspective:560px}
-.judge-back{
- display:grid;place-items:center;width:100%;height:100%;border:2px solid #c49b57;
- border-radius:6px;color:#edc883;box-shadow:inset 0 0 0 4px #51251d,inset 0 0 0 5px #d2a456;
- background:repeating-linear-gradient(45deg,#522019 0 4px,#5c2821 4px 6px)
-}
-.judge-back i{font:900 calc(var(--ch)*.26)/1.45 KaiTi,var(--song);width:1.45em;border-radius:50%;text-align:center;border:2px solid}
-.judge-details{width:50%;min-width:0}
-.judge-rule{color:#d4c8ac;font-size:clamp(12px,3.6vw,15px);line-height:1.5}
-.judge-face{font-size:clamp(16px,4.6vw,22px);font-weight:bold;line-height:1.5;margin:7px 0 10px}
-.judge-face b{display:inline-block;background:#f4e4c4;padding:0 .2em;border-radius:3px;color:#171412;font:700 1.06em/1.3 Georgia,"Segoe UI Symbol",serif}
+.judge-name{color:#ffdf97;font:700 1.14em/1.12 KaiTi,var(--song)}
+.judge-count{margin-left:auto;font-size:.85em;color:#dfc596}
+.judge-face{font-size:1.12em;font-weight:bold;line-height:1.28}
+.judge-face b{display:inline-block;background:#f4e4c4;padding:0 .22em;border-radius:3px;color:#171412;font:700 1em/1.28 Georgia,"Segoe UI Symbol",serif}
 .judge-face .heart{color:#ab2113}
-.judge-result{padding-top:9px;border-top:1px solid #a9895f6b;color:#ffa385;min-height:38px;font-weight:bold;font-size:clamp(16px,4.6vw,20px);line-height:1.3}
+.judge-verdict{display:grid;align-items:center;height:1.38em}
+.judge-rule{color:#d4c8ac;font-size:.94em}
+#judgment[data-phase=result] .judge-rule{display:none}
+.judge-result{color:#ffa385;font-weight:bold;font-size:1.12em}
 .judge-result[data-good=true]{color:#91e5c1}
-#judgment footer{justify-content:flex-end;gap:9px}
 #judgment button{
- cursor:pointer;border:1px solid var(--judge-line);border-radius:3px;
- min-width:84px;min-height:34px;color:#eed6a8;background:linear-gradient(#30281d,#19140e);
- font:700 15px/1 var(--song);letter-spacing:.05em;padding:6px 13px
+ flex:1;cursor:pointer;min-height:30px;padding:0 3px;
+ border:1px solid #ae8751;border-radius:3px;color:#eed6a8;
+ background:linear-gradient(#30281d,#19140e);font:700 1em/1 var(--song)
 }
-#judgment #judgeNext{background:linear-gradient(#2b645e,#103933);color:#ffedba;min-width:111px;border-color:#c6a467}
-#judgment button:focus-visible{outline:2px solid #f6d395;outline-offset:2px}
+#judgment #judgeNext{background:linear-gradient(#2b645e,#103933);color:#ffedba;border-color:#c6a467}
+#judgment button:focus-visible{outline:2px solid #f6d395;outline-offset:1px}
 #judgment button:hover{filter:brightness(1.17)}
-.judge-track{position:absolute;bottom:4px;left:5px;right:5px;height:2px;transform-origin:left;background:linear-gradient(90deg,#a17a40,#ffdc9a)}
+.judge-track{position:absolute;bottom:3px;left:5px;right:5px;height:2px;transform-origin:left;background:linear-gradient(90deg,#a17a40,#ffdc9a)}
 #judgment[data-phase=face] .judge-deck .card{animation:judge-flip .19s ease-out both}
-#judgment[data-phase=turn] .judge-back{animation:judge-turn .22s ease-in both}
+#judgment[data-phase=turn] .judge-back{animation:judge-turn var(--judge-turn) ease-in both}
+#judgment:has(#judgePause[aria-pressed=true]) .judge-back{animation:none}
 #judgment[data-phase=result] .judge-result{animation:judge-mark .17s ease-out both}
 @keyframes judge-turn{from{transform:rotateY(0)}to{transform:rotateY(89deg)}}
 @keyframes judge-flip{from{transform:rotateY(-88deg)}to{transform:rotateY(0)}}
 @keyframes judge-mark{from{opacity:.1;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 html.quiet-fx #judgment *{animation:none!important}
 @media(prefers-reduced-motion:reduce){#judgment *{animation:none!important}}
-@media(max-height:400px){
- #judgment header{height:37px}
- .judge-main{padding:8px 0}
- #judgment button{min-height:31px}
-}
+html:is(.mob-port,.mob-land) #judgment{padding:4px 7px 6px 4px;gap:5px}
+html:is(.mob-port,.mob-land) .judge-details{width:142px;font-size:13px;gap:3px}
+html:is(.mob-port,.mob-land) #judgeTitle{gap:5px}
+html.mob-land .judge-details{width:auto;grid-template-columns:142px 74px;column-gap:7px;align-content:space-evenly}
+html.mob-land #judgment footer{grid-area:1/2/4/3;flex-direction:column;align-items:stretch;gap:4px}
+html.mob-land #judgment button{min-height:28px}

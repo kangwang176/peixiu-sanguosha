@@ -21,7 +21,7 @@ function fixture(hash=''){
   assert(code.includes('data-c="'+c+'"'),'按钮不存在 '+c+' '+state().phase);
   document.listeners.click({target:{closest:sel=>sel==='button[data-c]'?{dataset:{c,i}}:null}});
  }
- function tick(){let result=[...timers].find(([k,x])=>x.t===840);assert(result,'无士兵回合计时器');timers.delete(result[0]);result[1].f()}
+ function tick(){const key=vm.runInContext('timer',ctx),action=timers.get(key);assert(action,'无士兵回合计时器');assert.equal(action.t,1800);timers.delete(key);action.f()}
  return {state,click,tick,els:elements,document,here:()=>vm.runInContext('D.map(g).start',ctx)};
 }
 const random=fixture();
@@ -129,7 +129,8 @@ click('exchange');click('card',state().hand[0][0].id);click('confirm');assert(st
 click('end');assert.equal(state().phase,'discard');click('auto');click('confirm');assert.equal(state().phase,'choice');
 assert.equal(state().offers.length,3);click('choose',0);assert.equal(state().phase,'skillpick');
 assert.equal(state().pending.t,'并州');click('pass');assert.equal(state().phase,'ai');
-click('journal');assert(![...timers.values()].some(t=>t.t===840));click('close');
+assert(!els.command.innerHTML.includes('data-c="nextAI"'));
+click('journal');assert(![...timers.values()].some(t=>t.t===1800));click('close');
 for(let n=0;n<50&&state().round===1&&state().phase!=='end';n++){
  if(state().phase==='ai')tick();
  else if(state().phase==='show'){click('card',state().hand[0][0].id);click('confirm')}

@@ -170,12 +170,10 @@ async function run(browser, url, width, height) {
     assert.equal(equipped.treasure,name);
     assert.equal(equipped.cards.length,acquired.cards.length-1);
     assert.equal(equipped.limit,acquired.limit-Number(name==='虚妄之冕'));
-    const history=page.locator('#played .shownCard').last();
-    assert.equal(await history.locator('.card.treasure .name').textContent(),name);
+    assert.equal(await page.locator('#played .card.treasure').count(),0,'装备中的宝物不应显示在弃牌区');
     await reloadGame(page);
     assert.deepEqual(await state(),equipped,'装备宝物后刷新应恢复整局');
-    assert.equal(await history.locator('.card.treasure .name').textContent(),name,'刷新后应区分历史与装备区实体');
-    assert.match(await history.locator('figcaption').textContent(),/裴秀.*装备/);
+    assert.equal(await page.locator('#played .card.treasure').count(),0,'刷新后不得把装备记录当弃牌');
     const slot=page.locator('#handstat .slot.treasure.filled');
     assert(await slot.isVisible());
     assert.equal(await slot.locator('b').textContent(),name);
@@ -529,6 +527,7 @@ async function run(browser, url, width, height) {
     assert.equal((await state()).finished, 1);
     assert.equal((await state()).cities, 4);
     await click('fold');
+    await page.waitForSelector('#cycleTray',{state:'detached'});
     assert.equal(await page.locator('#played .shownCard').count(), 4);
     assert.equal(await page.locator('#played .shownCard.dim').count(), 3);
     assert.match(await page.locator('#played').innerText(), /士兵/);
