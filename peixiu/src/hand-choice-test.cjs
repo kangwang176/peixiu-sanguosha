@@ -37,6 +37,8 @@ async function run(){
   assert(await button('confirm').isDisabled());assert(await button('clear').isDisabled());
   const y=(await first.boundingBox()).y;await first.click();
   await page.mouse.move(0,0);assert(await button('confirm').isEnabled());assert(await button('clear').isEnabled());
+  // 点击后本帧的 transform 可能仍为零，等选中牌的上提过渡结束再量位置。
+  await first.evaluate(el=>Promise.all(el.getAnimations().filter(a=>a.transitionProperty==='transform').map(a=>a.finished)));
   assert((await first.boundingBox()).y<y);await button('confirm').click();
   const backs=page.locator('.blind-row button');
   assert.deepEqual(await heads(),['手牌','装备','判定']);assert.equal(await backs.count(),7);
