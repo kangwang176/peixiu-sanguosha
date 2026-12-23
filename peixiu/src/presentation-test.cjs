@@ -33,7 +33,22 @@ function inspect(kind){
   return issues;
  }
  if(kind==='开局'){
-  reachable('.game-setup select,.game-setup button,.sheethead button');
+  const sheet=document.querySelector('#sheet');
+  if(sheet.scrollWidth>sheet.clientWidth+1)issues.push('开局横向溢出');
+  sheet.scrollTop=0;
+  reachable('.game-setup select,.game-setup button:not(.buttons button),#soldierHp,.sheethead button');
+  // 新增士兵策略和出牌节奏后，矮屏的底部按钮需滚动到达。仅允许用户可操作的纵向滚动。
+  if(sheet.scrollHeight>sheet.clientHeight+1){
+   if(!['auto','scroll'].includes(getComputedStyle(sheet).overflowY))issues.push('开局无法纵向滚动');
+   else sheet.scrollTop=sheet.scrollHeight;
+  }
+  const footer=['close','replay','start'].map(c=>'.buttons [data-c="'+c+'"]');
+  for(const selector of ['#speedselect','#soldierHp',...footer]){
+   const el=sheet.querySelector('.game-setup '+selector);
+   if(!el||!el.getClientRects().length||el.disabled)issues.push(selector+' 缺失或不可用');
+  }
+  reachable('.game-setup .buttons button');
+  sheet.scrollTop=0;
   return issues;
  }
  reachable('.tabletools button,#command button,.mapfooter button,#supply button,#skills button,.maphead button,nav button,#atlas .tile.town,.hintpanel');
