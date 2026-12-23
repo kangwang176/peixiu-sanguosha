@@ -13,8 +13,10 @@ const steps=[
 ];
 if(process.argv.includes('--browser-only'))steps.splice(0,steps.length,'peixiu/src/build.cjs --extended '+html);
 if(process.argv.includes('--browser')||process.argv.includes('--browser-only')){
- steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
-  'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact')
+ steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','monthly','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
+  'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact',
+  'peixiu/src/equipment-test.cjs '+html,'tests/cycle.cjs '+html,'tests/cycle-seed.cjs index.html','tests/pace.cjs '+html,'tests/tray-layout.cjs '+html,
+  'tests/discards.cjs '+html,'tests/judgment.cjs '+html,'tests/upgrade.cjs peixiu/peixiu-lite.html '+html+' peixiu/peixiu-dingchuan-beta.html')
 }
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 // Git checkouts carry the data hashes. A local handoff also has an archived HTML snapshot.
@@ -48,7 +50,8 @@ console.log('\nPASS 原始 data/ 下 '+baseline.length+' 个文件的 SHA-256 �
 for(const target of [html,'peixiu/peixiu-offline.html']){
 const delivered=fs.readFileSync(target,'utf8');
 const meta=JSON.parse(fs.readFileSync('peixiu/src/wide-rig/layers_meta.json','utf8'));
-const files=[...Object.keys(meta).map(k=>'xy-'+k),'xy-bg','scene','portraits','atlasink','peixiuXingyu','ink0','ink1','ink2','ink3','basic-sheet'];
+const files=[...Object.keys(meta).map(k=>'xy-'+k),'xy-bg','scene','portraits','atlasink','peixiuXingyu','ink0','ink1','ink2','ink3','basic-sheet',
+ 'ccHomeStill','ccPose','dcHomeStill','dcPose','dcStill'];
 for(const k of files)assert(delivered.includes(';base64,'+fs.readFileSync('peixiu/src/skin-data/'+k+'.webp').toString('base64')),k);
 assert.equal((delivered.match(/data:image\/jpeg;base64,/g)||[]).length,0);
 assert.equal((delivered.match(/data:image\/webp;base64,/g)||[]).length,files.length+1);
@@ -58,8 +61,7 @@ for(const image of ['zhou-map.webp','ol-jin-flag.png','ol-qun-badge.png','ol-por
  const bytes=fs.readFileSync('peixiu/src/'+image).toString('base64');
  assert(delivered.includes(';base64,'+bytes),image+' 未嵌入成品');
 }
-const components=['zhou-map.js','zhou-map.css'];
-if(target===html)components.push('hand-choice.js','card-flow.js','hand-choice.css','card-flow.css','landscape.css');
+const components=['zhou-map.js','zhou-map.css','judgment.js','judgment.css','hand-choice.js','card-flow.js','hand-choice.css','card-flow.css','landscape.css'];
 for(const file of components){
  const code=fs.readFileSync('peixiu/src/'+file,'utf8').replace(/\r\n/g,'\n').trim();
  assert(code&&delivered.includes(code),file+' 与构建成品不符');

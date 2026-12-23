@@ -79,10 +79,18 @@ async function run(browser, url, width, height) {
     };
   });
   const phase = p => page.waitForFunction(expected => g.phase === expected, p);
+  async function declineSelfCounter(name) {
+    if ((await state()).phase !== 'counter') return;
+    assert(await page.evaluate(t=>g.pending.t===t&&g.pending.p===0&&!g.pending.negated&&
+      !g.pending.judging&&g.hand[0].some(c=>c.t==='无懈可击'),name),'应为己方锦囊的自无懈询问');
+    assert(await btn('noselfwuxie').isVisible(),'自无懈应允许本局免问');
+    await click('pass');
+  }
   async function walkWith(card, reload = false) {
     const before = await state();
     await pick(card.id);
     await click('confirm');
+    await declineSelfCounter(card.t);
     await phase('jinlan');
     const waiting = await state();
     assert.equal(waiting.steps, before.steps);
@@ -129,9 +137,16 @@ async function run(browser, url, width, height) {
     await phase('choice');
     if (skill) {
       const option=page.locator('#sheet [data-c=choose]').filter({hasText:skill});
-      assert.equal(await option.locator('.skilltag.inst').innerText(),'即时');
+      assert.equal(await option.locator('.skilltag.inst').innerText(),'获技即时');
       await option.click();
-    } else await click('choose');
+    } else {
+      // 这组并州局只测士兵出牌与响应，明确放弃回合末的可选决斗。
+      await page.locator('#sheet [data-c=choose]').filter({hasText:'并州'}).click();
+      await phase('skillpick');
+      assert.equal((await state()).pending,'并州');
+      assert.match(await page.locator('#sheet .skillbox').innerText(),/决斗/);
+      await page.locator('#sheet [data-c=pass]').click();
+    }
   }
   // 上图后选择实际解锁的城技，牌局由点击推进。地图宝物独立于军争牌堆。
   async function treasure(seed, province, route, skill, name) {
@@ -155,12 +170,10 @@ async function run(browser, url, width, height) {
     assert.equal(equipped.treasure,name);
     assert.equal(equipped.cards.length,acquired.cards.length-1);
     assert.equal(equipped.limit,acquired.limit-Number(name==='虚妄之冕'));
-    const history=page.locator('#played .shownCard').last();
-    assert.equal(await history.locator('.card.treasure .name').textContent(),name);
+    assert.equal(await page.locator('#played .card.treasure').count(),0,'装备中的宝物不应显示在弃牌区');
     await reloadGame(page);
     assert.deepEqual(await state(),equipped,'装备宝物后刷新应恢复整局');
-    assert.equal(await history.locator('.card.treasure .name').textContent(),name,'刷新后应区分历史与装备区实体');
-    assert.match(await history.locator('figcaption').textContent(),/裴秀.*装备/);
+    assert.equal(await page.locator('#played .card.treasure').count(),0,'刷新后不得把装备记录当弃牌');
     const slot=page.locator('#handstat .slot.treasure.filled');
     assert(await slot.isVisible());
     assert.equal(await slot.locator('b').textContent(),name);
@@ -241,6 +254,7 @@ async function run(browser, url, width, height) {
     await phase(from);
     const before = await state();
     if (type !== '出牌') assert.equal(before.pending, type);
+    assert.equal(before.weapon,'丈八蛇矛','使用或响应前应仍装备丈八蛇矛');
     const [a, b] = before.cards;
     await page.locator('#command [data-c=pair]').click();
     await pick(a.id);
@@ -446,6 +460,7 @@ async function run(browser, url, width, height) {
         else{
           await pick(draw.id);
           await click('confirm');
+          await declineSelfCounter(draw.t);
           assert.equal((await state()).phase,'play','西侧已到边界，应跳过尽览询问');
         }
       }
@@ -512,6 +527,7 @@ async function run(browser, url, width, height) {
     assert.equal((await state()).finished, 1);
     assert.equal((await state()).cities, 4);
     await click('fold');
+    await page.waitForSelector('#cycleTray',{state:'detached'});
     assert.equal(await page.locator('#played .shownCard').count(), 4);
     assert.equal(await page.locator('#played .shownCard.dim').count(), 3);
     assert.match(await page.locator('#played').innerText(), /士兵/);
@@ -551,7 +567,8 @@ async function run(browser, url, width, height) {
     assert.equal(await page.locator('html.custom-me').count(), 0);
     await close();
     console.log('PASS 教学四步并州、收放地图、本地立绘导入、恢复、导出离线重开及重置');
-    for (const [seed, type] of [[5,'出牌'], [409,'决斗'], [55,'借刀杀人'], [384,'南蛮入侵']]) {
+    // 384 的智能士兵现在会先用过河拆桥拆掉武器。1338 保留雷杀后南蛮的次序和丈八响应条件。
+    for (const [seed, type] of [[5,'出牌'], [409,'决斗'], [55,'借刀杀人'], [1338,'南蛮入侵']]) {
       await spear(seed, type);
     }
 

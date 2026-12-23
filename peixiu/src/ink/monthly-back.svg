@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 172" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="lacquer" x2="0" y2="1">
+   <stop stop-color="#83210e"/>
+   <stop offset=".26" stop-color="#bc3a1d"/>
+   <stop offset=".49" stop-color="#d95432"/>
+   <stop offset=".74" stop-color="#e88b4f"/>
+   <stop offset="1" stop-color="#f0be68"/>
+  </linearGradient>
+  <radialGradient id="light" cx=".48" cy=".76" r=".75">
+   <stop stop-color="#ffe6ab" stop-opacity=".65"/>
+   <stop offset=".7" stop-color="#ff975e" stop-opacity=".08"/>
+   <stop offset="1" stop-color="#621603" stop-opacity=".26"/>
+  </radialGradient>
+  <linearGradient id="wire" x1="0" x2=".28" y2="1">
+   <stop stop-color="#f59752" stop-opacity=".48"/>
+   <stop offset=".43" stop-color="#fabb78" stop-opacity=".38"/>
+   <stop offset="1" stop-color="#fff3b0" stop-opacity=".84"/>
+  </linearGradient>
+  <linearGradient id="wax" x2="0" y2="1">
+   <stop stop-color="#93220b" stop-opacity=".2"/>
+   <stop offset=".65" stop-color="#da5930" stop-opacity=".45"/>
+   <stop offset="1" stop-color="#a9421d" stop-opacity=".46"/>
+  </linearGradient>
+  <linearGradient id="moon" x2=".15" y2="1">
+   <stop stop-color="#f69464" stop-opacity=".26"/>
+   <stop offset=".48" stop-color="#ea6546" stop-opacity=".12"/>
+   <stop offset=".74" stop-color="#ffb46d" stop-opacity=".7"/>
+   <stop offset="1" stop-color="#ffde88"/>
+  </linearGradient>
+  <linearGradient id="leaf" x2=".44" y2="1">
+   <stop stop-color="#fff3bb"/>
+   <stop offset=".23" stop-color="#ffce6e"/>
+   <stop offset=".42" stop-color="#fffbe4"/>
+   <stop offset=".67" stop-color="#fff4d0"/>
+   <stop offset="1" stop-color="#ffdd89"/>
+  </linearGradient>
+  <radialGradient id="aura">
+   <stop stop-color="#ffb568" stop-opacity=".04"/>
+   <stop offset=".57" stop-color="#ffe097" stop-opacity=".12"/>
+   <stop offset=".83" stop-color="#ffd895" stop-opacity=".36"/>
+   <stop offset="1" stop-color="#ffc784" stop-opacity="0"/>
+  </radialGradient>
+  <!-- 折角和云头均从一端翻转得到。 -->
+  <path id="fold" d="M3.4 19V8.2L8.2 3.4H19M4.7 13.5h3.2q4 0 4-3.3a2.4 2.4 0 1 0-2.2 2.4V16h-5m8.8-11.3v3.2q0 4-3.3 4M13.5 9.7H16v-5"/>
+  <g id="wish" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M59 5C59 19 44 23 36 16C28 8 42 3 47 10C50 15 41 17 41 12M57 13Q48 21 55 24C61 27 62 18 57 19"/>
+   <path d="M60 6C50 5 54 19 40 19C28 19 25 10 16 17C9 22 12 33 23 32C30 31 32 21 25 20C18 18 16 27 22 27C25 27 25 24 23 24"/>
+   <path d="M11 24C7 32 25 46 37 33C42 27 35 21 32 25Q36 27 31 33C22 42 9 33 6 30M5 36C19 36 16 52 24 49C30 47 24 40 22 45"/>
+   <path d="M6 41C19 45 5 54 20 62C10 61 5 56 6 50Q8 43 12 54M26 41Q39 41 55 28Q51 35 40 38"/>
+   <path d="M13 73C15 58 32 61 39 51Q24 59 20 57M13 68Q8 68 7 64"/>
+  </g>
+  <g id="clouds">
+   <use xlink:href="#wish"/>
+   <use xlink:href="#wish" transform="translate(120 0) scale(-1 1)"/>
+  </g>
+  <path id="petals" d="M60 38C66 46 74 46 81 55L99 57C96 71 105 75 107 86C102 95 96 103 99 115L81 118C78 125 66 127 60 134C53 126 44 127 39 118L21 115C23 101 15 97 13 86C17 76 24 69 21 57L39 55C44 46 53 46 60 38Z"/>
+  <path id="arc" d="M20 78Q30 50 60 41Q89 51 100 78M30 58Q60 74 90 58M60 42Q55 51 37 54M60 42Q65 51 83 54"/>
+  <path id="spark" d="M0-3Q0 0 2 0Q0 0 0 3Q0 0-2 0Q0 0 0-3"/>
+  <!-- 裴秀。保留各笔的起收锋和飞白，避免不同设备的字体改变题字。 -->
+  <g id="signature" transform="translate(3 9.5) scale(.95 .89) rotate(-5 60 86)">
+   <path d="M32 62Q38 63 37 67L34 78Q33 83 29 83L31 73Q33 65 32 62M39 61Q45 63 44 66L40 81Q36 85 37 80L40 65Z"/>
+   <path d="M20 66Q22 68 34 66L34 68Q22 73 20 66M21 72Q24 73 32 71L32 73Q21 78 21 72M15 79Q20 80 32 76L31 78Q17 86 15 79M42 66Q55 59 55 65L42 68M41 71Q51 65 50 71L41 73M40 76Q54 70 55 76L40 78"/>
+   <path d="M34 81Q37 79 40 82L39 85Q36 86 34 81M13 88Q19 90 40 84Q58 79 58 85L53 85Q37 86 19 92Q15 94 13 88"/>
+   <path d="M31 88L38 87C33 96 20 105 7 105Q26 97 31 88M29 94L33 94L30 104Q32 104 43 99L30 110Q27 112 25 107M50 88Q55 90 52 92L42 96Q47 92 50 88"/>
+   <path d="M35 90C42 94 47 100 62 105L56 106L60 107C47 109 41 98 35 90M22 104Q16 107 12 106L16 105Z"/>
+   <path d="M86 62Q94 64 90 67Q83 70 63 71Q82 66 86 62M58 76Q66 77 86 73Q98 69 100 74Q99 75 96 75Q77 75 63 80Q60 80 58 76"/>
+   <path d="M78 68Q84 69 82 73Q81 84 76 89Q74 88 76 82L78 72M74 77L80 77C75 83 66 90 53 93Q67 85 74 77M81 76Q93 84 114 88L109 90H111Q96 94 81 76"/>
+   <path d="M63 91Q66 93 81 89Q86 86 88 91L83 97L91 95Q97 93 97 98L88 111Q84 116 81 112L77 106Q82 109 85 107L92 98L81 101Q77 101 78 98L83 92Q75 95 67 95Q64 95 63 91M71 94L76 94C74 101 65 110 52 114Q67 104 71 94"/>
+   <path d="M86 110L90 104L88 109M58 109L67 102L64 106M98 91L104 92L101 92M10 102L18 99L12 102M90 67L95 66L91 68"/>
+  </g>
+ </defs>
+ <rect width="120" height="172" fill="url(#lacquer)"/>
+ <rect width="120" height="172" fill="url(#light)"/>
+ <g stroke="#742107" stroke-opacity=".125" stroke-width="2">
+  <use xlink:href="#clouds"/>
+  <use xlink:href="#clouds" transform="translate(0 172) scale(1 -1)"/>
+ </g>
+ <g stroke="#ffdc91" stroke-opacity=".145" stroke-width="1">
+  <use xlink:href="#clouds" y="1.5"/>
+  <use xlink:href="#clouds" transform="translate(0 173.5) scale(1 -1)"/>
+ </g>
+ <use xlink:href="#petals" fill="url(#wax)" stroke="url(#wire)" stroke-width=".9"/>
+ <use xlink:href="#petals" transform="translate(3 4.3) scale(.95)" fill="none" stroke="#85230f" stroke-opacity=".32" stroke-width=".7"/>
+ <g stroke="url(#wire)" fill="none" opacity=".65" stroke-width=".8">
+  <use xlink:href="#arc"/>
+  <use xlink:href="#arc" transform="translate(120 172) rotate(180)"/>
+ </g>
+ <circle cx="60" cy="86" r="39" fill="url(#aura)"/>
+ <circle cx="60" cy="86" r="32" fill="url(#moon)" stroke="url(#wire)" stroke-width=".9"/>
+ <path d="M21 81A39 39 0 0 1 91 62Q55 20 21 81M96 89A37 37 0 0 1 31 109Q73 147 96 89" fill="#ffd694" opacity=".5"/>
+ <path d="M29 87A32 32 0 0 0 81 111Q40 122 29 87M91 84A31 31 0 0 0 43 60Q79 47 91 84" fill="#ffeec3" opacity=".46"/>
+ <g stroke-linejoin="round" paint-order="stroke">
+  <use xlink:href="#signature" fill="#77180d" stroke="#8a240e" stroke-width="2.6" opacity=".29" y="1.3"/>
+  <use xlink:href="#signature" fill="url(#leaf)" stroke="#ad3b19" stroke-width="1.3"/>
+ </g>
+ <g fill="#ffecac" opacity=".78">
+  <use xlink:href="#spark" x="85" y="27"/><use xlink:href="#spark" x="19" y="117"/>
+  <use xlink:href="#spark" x="42" y="143"/><use xlink:href="#spark" x="101" y="64"/>
+  <circle cx="82" cy="31" r=".8"/><circle cx="78" cy="28" r=".5"/>
+  <circle cx="45" cy="139" r="1"/><circle cx="51" cy="144" r=".7"/>
+ </g>
+ <g fill="none" stroke="url(#wire)" stroke-width=".8">
+  <rect x=".5" y=".5" width="119" height="171" rx="4"/>
+  <rect x="3.3" y="3.3" width="113.4" height="165.4" rx="3.5" stroke-width="1"/>
+ </g>
+ <g fill="none" stroke="#ffcb7c" stroke-width=".86" opacity=".66">
+  <use xlink:href="#fold"/><use xlink:href="#fold" transform="translate(120 0) scale(-1 1)"/>
+  <use xlink:href="#fold" transform="translate(0 172) scale(1 -1)"/><use xlink:href="#fold" transform="translate(120 172) scale(-1)"/>
+ </g>
+</svg>

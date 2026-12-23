@@ -287,3 +287,48 @@ html.mob-port .compact .field,html.mob-port .reference .field{
  box-shadow:0 0 6px #ffcf44;background:#fff1a8;z-index:14;pointer-events:none;
 }
 @media(prefers-reduced-motion:reduce){#cards.reordering .card{transition:none}}
+
+/* 月卡仅换纸框和牌背。border-image 的填充层位于原图之上、实体角标和交互提示之下。
+   不占用 .card 的伪元素，弃牌标记、转化印和不可响应的遮色仍可独立显示。 */
+:root[data-card-theme=monthly] .card:is([data-skin=builtin],.virtual) .cardart{
+ border-image:var(--monthlyFace) 0 fill;
+}
+/* 实战三张无数量牌直接使用原图集里的月卡格。图鉴保留自带计数的原格。 */
+:root[data-card-theme=monthly] .card:not(.skin-gallery .card) .cardart:is([data-face="杀"],[data-face="闪"],[data-face="青釭剑"]){
+ background-image:var(--ink3)!important;background-position:var(--month-x,0%) 0!important;
+}
+:root[data-card-theme=monthly] .cardart[data-face="闪"]{--month-x:33.333333%}
+:root[data-card-theme=monthly] .cardart[data-face="青釭剑"]{--month-x:66.666667%}
+:root[data-card-theme=monthly] .cardart:is([data-face="杀"],[data-face="闪"],[data-face="青釭剑"]):after{background:none}
+/* 让角标底纸的云纹与整张图案对齐，避免旧图集里代表花色透出。 */
+:root[data-card-theme=monthly] .cardart:before{
+ background:var(--monthlyFace) 5.33% 4.79% / 450.45% 386.1% no-repeat,#ebdac4;
+ mask-image:linear-gradient(90deg,transparent,#000 8% 82%,transparent),linear-gradient(transparent,#000 4% 86%,transparent);
+}
+:root[data-card-theme=monthly] .card:is(.basic,.virtual) .cardart:before{
+ inset:0;width:100%;height:100%;background-position:center;background-size:100% 100%;
+ mask-image:linear-gradient(90deg,#000 21%,transparent 30%),linear-gradient(#000 28%,transparent 39%);
+}
+:root[data-card-theme=monthly] .card:is([data-skin=builtin],.virtual,[data-skin=name]){
+ border-radius:calc(var(--cw)*.016);
+}
+:root[data-card-theme=monthly] .card[data-skin=name]{
+ background:var(--monthlyFace) center/100% 100% no-repeat,#ebdac4;
+}
+:root[data-card-theme=monthly] .card[data-skin=name] .imported{left:4%;width:92%;height:56.76%}
+:root[data-card-theme=monthly] .card[data-skin=name] .corner{left:5%;background:none}
+:root[data-card-theme=monthly] .card:is([data-skin=builtin],.virtual):after{box-shadow:none}
+:root[data-card-theme=monthly] :is(.fx-cardback,.choose-back,.judge-back){
+ border:0;border-radius:3.6% / 2.6%;
+ background:#bb401c var(--monthlyBack) center/100% 100% no-repeat;
+ box-shadow:0 1px 4px #270f07a1;color:transparent;font-size:0;text-shadow:none;
+}
+:root[data-card-theme=monthly] .choose-back:before,
+:root[data-card-theme=monthly] .choose-back:after{content:none}
+:root[data-card-theme=monthly] :is(.choose-back,.judge-back) i{display:none}
+/* 保留余牌按钮的叠牌剪影，只换最上面的一张。 */
+:root[data-card-theme=monthly] #supply .stack i{position:relative}
+:root[data-card-theme=monthly] #supply .stack i:after{
+ content:"";position:absolute;inset:7.5% 28.125% 20% 9.375%;
+ background:var(--monthlyBack) center/100% 100% no-repeat;border-radius:8%;
+}

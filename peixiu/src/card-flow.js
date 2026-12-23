@@ -22,14 +22,15 @@ const CardFlow=hasDom?(()=>{
   return a
  }
  function clear(){
-  clearTimeout(expire);row=[];drag=choice=null;
+  empty();drag=choice=null;$('routeRewards')?.remove();
+  clearTimeout(foeShowTimer);stage.className='flow-stage';
   for(const a of motion)a.cancel();
   motion.clear();stage.replaceChildren();$('tabletop').classList.remove('flow-playing');
  }
- window.addEventListener('resize',clear);
- document.addEventListener('visibilitychange',clear);
- reduce.addEventListener?.('change',clear);
- new MutationObserver(()=>{if(quiet())clear()}).observe(root,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('resize',()=>requestAnimationFrame(sync));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(expire);else retime()});
+ reduce.addEventListener?.('change',sync);
+ new MutationObserver(()=>{if(row.length)sync()}).observe(root,{attributes:true,attributeFilter:['class']});
  // 必须在按钮关闭弹窗、拖影被卸下前读取起点。没有后续确认就释放坐标。
  document.addEventListener('click',e=>{
   const btn=e.target.closest('#sheet [data-c="choose"]');
@@ -41,7 +42,9 @@ const CardFlow=hasDom?(()=>{
   drag=point(dragState.ghost);setTimeout(()=>{drag=null},0)
  },true);
  function capture(cmd,opts){
-  if(onCover||quiet()||!stage.animate){clear();return null}
+  $('routeRewards')?.remove();
+  if(onCover){clear();return null}
+  if(!stage.classList.contains('flow-stage'))clear();
   const hand=new Map();
   for(const el of $('cards').querySelectorAll('button[data-i]'))hand.set(+el.dataset.i,point(el));
   const costs=selectedCards();
@@ -64,7 +67,7 @@ const CardFlow=hasDom?(()=>{
  }
  function fly(el,from,to,duration,delay,remove=false){
   const ratio=Math.min(1.35,Math.max(.48,from.h/to.h));
-  align(el,to);
+  if(!el.classList.contains('flow-play'))align(el,to);
   return animate(el,[
    {transform:'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px) scale('+ratio+')'},
    {transform:'translate(0,0) scale(1)'}
@@ -72,7 +75,7 @@ const CardFlow=hasDom?(()=>{
  }
  function equipTarget(card){
   const selector=card.p?'#theirs .feq.filled':'#handstat .slot.filled';
-  return [...document.querySelectorAll(selector)].find(el=>el.querySelector('b')?.textContent===card.t)
+  return document.querySelector(selector+'[data-equip-id="'+card.id+'"]')
  }
  function toSlot(card,from,slot){
   const end=point(slot);if(!end)return;
@@ -155,87 +158,241 @@ const CardFlow=hasDom?(()=>{
   animate(chains,[{opacity:0,transform:'scale(1.55)'},{opacity:1,transform:'scale(1)',offset:.36},
    {opacity:.92,transform:'scale(1.07)',offset:.67},{opacity:0,transform:'scale(.92)'}],504,313,()=>chains.remove(),'linear')
  }
- function centre(incoming){
-  if(!incoming.length)return;
-  clearTimeout(expire);
-  // 最多保留四张，旧牌左移，新牌从刚才所在的区域加入。
-  const arena=logicalRect($('tabletop').getBoundingClientRect());
-  const high=point(frame(1)),low=logicalRect($('command').getBoundingClientRect()).top;
-  const top=Math.min(arena.top+arena.height*.45,high?high.y+high.h/2:arena.top);
-  const handH=$('cards').querySelector('.card')?.offsetHeight;
-  const h=Math.floor(Math.min(170,Math.max(62,(low-top)*.57),Number.isFinite(handH)?handH:arena.height*.265,arena.width*.31));
-  const gap=h*.749,cy=Math.max(arena.top+h*.54,Math.min(low-h*.52,(top+low)/2));
-  for(const old of row){old.from=point(old.el);old.shifting?.cancel()}
-  row.push(...incoming);
-  for(const old of row.splice(0,Math.max(0,row.length-4)))old.el?.remove();
-  const base=arena.left+arena.width*.5-(row.length-1)*gap*.5;
-  let n=0;
-  row.forEach((item,i)=>{
-   const end={x:base+gap*i,y:cy,h};
-   if(item.el){
-    item.shifting=fly(item.el,item.from||end,end,165,0);
-    return
+ // 结算区持有的只是公开牌的视图。换弹窗、调速度、旋转或换肤都不改变牌序。
+ const tray=document.createElement('div');
+ tray.id='cycleTray';tray.inert=true;
+ tray.setAttribute('aria-label','临时结算区');
+ let leaving=null,settledAt=null,lastArrival=null;
+ function empty(){
+  clearTimeout(expire);leaving?.cancel();leaving=null;settledAt=lastArrival=null;
+  tray.remove();tray.replaceChildren();row=[];
+  $('tabletop').classList.remove('flow-playing');
+  if(!onCover&&g&&!showingJudgment())renderDiscards()
+ }
+ // 桌面固定在士兵左侧，竖屏共用右侧空位。横屏按当前州实际地块留白选边，
+ // 空间不够时使用顶栏牌序。整个周期（包括最后亮牌）都不回落到地图中央。
+ const rect=el=>logicalRect(el.getBoundingClientRect());
+ function tableDock(){
+  const arena=rect($('tabletop')),atlas=$('atlas'),supply=rect($('supply'));
+  const hero=rect(frame(1)),land=root.classList.contains('mob-land');
+  const count=row.length;
+  const marker=point($('playDock'));
+  if(marker){
+   const {w,h,x,y}=marker,cardW=h*135/190;
+   // 以相同高度叠放长连锁，保护每张牌的花色点数，不让新增牌挤小整组。
+   const stride=Math.min(cardW+h*.048,(w-cardW-2)/Math.max(1,count-1));
+   if(stride<cardW*.32)return ledger('play',x-w/2,y-h/2,x+w/2,y+h/2);
+   return {dock:'play',cols:count,h,x,y,stride}
+  }
+  const shared=parseFloat(getComputedStyle($('playDock')).height);
+  let best=null;
+  function fit(dock,l,t,r,b,cap){
+   const width=r-l,height=b-t;
+   if(width<40||height<48)return;
+   for(let cols=count;cols>=1;cols--){
+    const lines=Math.ceil(count/cols);
+    // 与 CSS 中的牌宽、间距和边距相同。标题只放在有额外空间的大牌上。
+    const w=cols*(135/190+.048)+.066,k=lines*1.048+.066;
+    const h=Math.floor(Math.min(cap,shared>=46?shared:cap,(width-7)/w,(height-7)/k));
+    if(h<46)continue;
+    const label=h>=85&&height>=h*k+29;
+    const score=h/(1+.25*(lines-1));
+    if(!best||score>best.score+1)best={dock,cols,h,label,score,x:(l+r)/2,y:(t+b+(label?20:0))/2}
    }
-   const {card,from,label,original,linked}=item;
-   const el=item.el=face(original||card,h,end,'flow-play');
+  }
+  if(!land){
+   // offsetTop 不受卷轴开合时 scaleY 的影响。
+   const top=arena.top+4,bottom=arena.top+atlas.offsetTop-4;
+   const tokens=[...$('theirs').querySelectorAll('.judge-side .jtok')].map(rect);
+   const l=Math.max(hero.right,...tokens.map(q=>q.right))+6,r=arena.right-5;
+   fit('foe',l,top,supply.left-5,bottom,138);
+   fit('foe',l,supply.bottom+3,r,bottom,138);
+   return best||ledger('foe',l,supply.bottom+3,r,bottom)
+  }
+  const tools=rect(document.querySelector('.tabletools'));
+  if(folded){
+   fit('fold',tools.right+5,arena.top+4,supply.left-5,rect($('minimap')).top-4,126)
+  }else{
+   const head=rect(atlas.querySelector('.maphead')),foot=rect(atlas.querySelector('.mapfooter'));
+   const tiles=[...atlas.querySelectorAll('.tile:not(.rock),.hintpanel,.handhint')].map(rect);
+   const bottom=arena.top+atlas.offsetTop+atlas.offsetHeight-8;
+   const top=tools.bottom+4;
+   fit('east',Math.max(...tiles.map(q=>q.right))+5,Math.max(top,supply.bottom+3),foot.left-4,bottom,96);
+   fit('west',head.right+4,top,Math.min(...tiles.map(q=>q.left))-5,bottom,96)
+  }
+  if(best)return best;
+  const bar=rect(document.querySelector('.world>header'));
+  return ledger('bar',rect(document.querySelector('.court-seal')).right+5,bar.top+1,
+   rect(document.querySelector('.world>header nav')).left-5,bar.bottom-1)
+ }
+ // 小屏长连锁不把牌面压成难辨的小图。颜色及「裴 / 兵」标出来源，依序排版。
+ function ledger(dock,l,t,r,b){
+  const w=Math.max(36,Math.floor(r-l)),height=Math.max(18,Math.floor(b-t));
+  const n=row.length,lines=Math.max(1,Math.min(Math.floor((height-4)/17),Math.ceil(n*54/w)));
+  const cols=Math.ceil(n/lines),cell=Math.floor((w-4)/cols);
+  const h=Math.max(12,Math.min(23,Math.floor((height-4)/lines)));
+  return {dock,cols,cell,h,x:(l+r)/2,y:(t+b)/2}
+ }
+ function positionTray(host){
+  const inJudge=host.id==='judgment',dialog=host===sheet||inJudge;
+  tray.dataset.state=currentCycle?.pending||inJudge?'结算中':'已结算';
+  let layout;
+  if(dialog){
+   const area=host.clientWidth-64,vh=worldRoot().clientHeight;
+   const maxH=Math.min(100,Math.max(49,vh*.142));
+   const cols=Math.max(1,Math.min(row.length,Math.floor(area/(.76*Math.min(66,maxH)))));
+   const lines=Math.ceil(row.length/cols);
+   const h=Math.floor(Math.min(maxH,area/(cols*.76),Math.max(maxH,vh*.26)/(lines*1.06)));
+   layout={dock:'dialog',cols:inJudge?row.length:cols,h};
+   tray.style.left='';tray.style.top='';
+   const after=host.querySelector(inJudge?'.judge-main':'.sheethead');
+   if(after.nextElementSibling!==tray)after.after(tray)
+  }else{
+   layout=tableDock();
+   if(tray.parentElement!==host)host.appendChild(tray);
+   align(tray,layout)
+  }
+  const {dock,cols,h,cell,label,stride}=layout;
+  tray.style.gridTemplateColumns=stride&&cols>1?'repeat('+(cols-1)+','+stride+'px) var(--cw)':'';
+  tray.dataset.dock=dock;
+  tray.dataset.small=h<79?'1':'0';
+  tray.classList.toggle('caption',!!label);
+  tray.classList.toggle('ledger',!!cell);
+  tray.style.setProperty('--cols',cols);
+  tray.style.setProperty('--height',inJudge?'var(--table-card-h)':h+'px');
+  if(cell){
+   tray.style.setProperty('--cell',cell+'px');
+   for(const {el,card} of row){
+    const name=card.t,who=card.p?'兵':'裴',rank=card.s&&card.r?suit[card.s]+card.r:'';
+    const short=({顺手牵羊:'顺手',过河拆桥:'过拆',无懈可击:'无懈',借刀杀人:'借刀',万箭齐发:'万箭',南蛮入侵:'南蛮',无中生有:'无中'})[name]||name;
+    const full=who+' '+(rank?rank+' ':'')+name;
+    const brief=who+' '+short;
+    const text=cell>=full.length*10+4?full:cell>=brief.length*10+3?brief:short;
+    el.dataset.face=text;
+    el.style.setProperty('--ink-size',Math.min(13,h-3,Math.floor((cell-3)/text.length))+'px')
+   }
+  }
+ }
+ // 只重新排版，不重新计时。路线提示可能改变横屏可用的左右空白。
+ function reposition(){
+  if(row.length&&tray.isConnected&&!showingJudgment())positionTray(tray.parentElement)
+ }
+ function centre(items,host=null,instant=false){
+  if(!items.length){empty();return}
+  clearTimeout(expire);
+  const modal=sheet.open&&sheet.dataset.lock==='1'&&currentCycle?.pending;
+  host=host||(modal?sheet:quiet()?worldRoot():stage);
+  const inDialog=host===sheet||host.id==='judgment';
+  const moving=!instant&&!quiet()&&!inDialog&&!!stage.animate;
+  if(leaving||row[0]?.card!==items[0].card)empty();
+  const positions=row.map(item=>point(item.el));
+  const sameHost=tray.parentElement===host&&!tray.classList.contains('ledger');
+  for(const item of row)item.shifting?.cancel();
+  while(row.length>items.length)row.pop().el.remove();
+  const old=row.length;
+  for(const item of items.slice(old)){
+   const {card,label,original}=item;
+   const el=item.el=document.createElement('div');
+   el.className='flow-face flow-play';
+   el.innerHTML=card.asSkill?'<div class="card virtual" role="img" aria-label="视为'+esc(card.t)+'">'+plateArt(card.t)+'</div>':cardView(original||card,-1);
    el.dataset.player=String(card.p);el.dataset.card=card.t;
-   const tag=document.createElement('span');tag.className='flow-tag';tag.textContent=h<72?label.replace('裴秀·','裴·').replace('士兵·','士·'):label;
-   el.appendChild(tag);
+   const tag=document.createElement('span');tag.className='flow-tag';tag.textContent=label;
+   tag.dataset.short=card.p?'士兵':'裴秀';el.appendChild(tag);
    if(original){
     const result=document.createElement('span');result.className='flow-as';result.textContent=card.t;
     el.appendChild(result)
    }
-   const delay=(linked?91:0)+n++*83;
-   item.shifting=fly(el,from||end,end,213,delay);
-   animate(tag,[{opacity:0},{opacity:1}],124,delay+154);
-   if(linked&&card.t==='铁索连环')chain(el)
-  });
+   tray.appendChild(el);row.push(item)
+  }
+  positionTray(host);
   $('tabletop').classList.add('flow-playing');
-  // 等玩家完成选牌后再一起淡出，点击选择时无需等待任何动画。
-  if(['target','harvest'].includes(g.phase))return;
-  expire=setTimeout(fade,1030+Math.min(480,n*100))
+  $('playDock').dataset.state=tray.dataset.state;
+  if(!showingJudgment())renderDiscards();
+  let arrival=0,delay=0;
+  if(moving&&!tray.classList.contains('ledger')){
+   row.forEach((item,i)=>{
+    const end=point(item.el);if(!end)return;
+    if(i<old){
+     if(sameHost&&positions[i])item.shifting=fly(item.el,positions[i],end,165,0);
+     return
+    }
+    // 同次提交的代价一起到达，只给双方接续的响应留一个短拍。
+    if(i===old)delay=item.linked?91:0;
+    else if(item.card.p!==row[i-1].card.p||!item.label?.endsWith('弃置'))delay+=aiSpeed==='fast'?145:275;
+    arrival=Math.max(arrival,delay+213);
+    item.shifting=fly(item.el,item.from||end,end,213,delay);
+    animate(item.el.querySelector('.flow-tag'),[{opacity:0},{opacity:1}],124,delay+154);
+    if(item.linked&&item.card.t==='铁索连环')chain(item.el)
+   })
+  }
+  if(row.length>old)lastArrival=performance.now()+arrival;
+  if(host.id!=='judgment')retime()
+ }
+ function retime(){
+  clearTimeout(expire);
+  if(!row.length||leaving||currentCycle?.pending||holdsCards()||document.hidden||showingJudgment())return;
+  // 只对最后一张新牌留阅读时间。已经看过的牌在选牌或尽览结束后迅速收起。
+  // AI 的思考间隔保持独立，调速、重排和旋转不会重新获得整段展示时间。
+  const now=performance.now();
+  settledAt??=now;
+  const fast=aiSpeed==='fast';
+  const until=Math.max(settledAt+(fast?155:290),lastArrival+(fast?480:780));
+  expire=setTimeout(fade,Math.max(0,until-now))
  }
  function fade(){
-  for(const card of row)animate(card.el,[{opacity:1},{opacity:0}],410,0,()=>card.el.remove());
-  row=[];$('tabletop').classList.remove('flow-playing')
+  if(!row.length||leaving)return;
+  if(quiet()||!stage.animate)return empty();
+  leaving=animate(tray,[{opacity:1},{opacity:0}],110,0,empty)
+ }
+ function views(cards){return cards.map(card=>({card,label:card.tag}))}
+ function judge(box,cards){centre(views(cards||[]),box,true)}
+ function sync(){
+  if(onCover||showingJudgment())return;
+  if(currentCycle?.pending)centre(views(currentCycle.cards),null,true);
+  else if(row.length&&!leaving)centre(row.slice(),null,true);
+  else if(leaving)reposition()
  }
  function finish(before){
-  if(!before||quiet())return;
-  const fresh=roundHistory.filter(c=>!before.history.has(c));
+  const animated=!quiet()&&!!stage.animate;
   const used=before.top!==g.top&&g.top;
+  const {batch=[],judgments=[]}=before;
+  const fresh=currentCycle?.cards||roundHistory.filter(c=>!before.history.has(c)&&!batch.length&&!judgments.length);
+  // 判定弹窗已展示过的牌不再重飞一次。仍需响应（例如八卦阵未生效）则保留原链。
+  const replayed=judgments.length&&!currentCycle?.pending&&
+   fresh.every(c=>judgments.some(j=>j.cards?.includes(c)));
   const queue=[];
-  const actor=p=>point(frame(p));
-  const put=(card,label,from,linked=false,original=null)=>queue.push({card,label,from:from||actor(card.p),linked,original});
-  for(const card of fresh){
+  for(const card of replayed?[]:fresh){
    const isPlay=used&&card.p===used.p&&card.id===used.id&&card.t===used.t;
-   if(isPlay)targets(card,before);
+   const linked=isPlay&&D.attack(card.t);
+   if(isPlay&&animated)targets(card,before);
    const zone=before.phase==='target'&&card.p&&before.choice;
-   const from=zone||before.hand.get(card.virtual?card.subcards?.[0]:card.id)||actor(card.p);
-   if(isPlay&&D.gear(card.t)&&from){
+   const from=zone||before.hand.get(card.virtual?card.subcards?.[0]:card.id)||point(frame(card.p));
+   if(isPlay&&D.gear(card.t)&&from&&animated){
     const slot=equipTarget(card);
-    if(slot&&point(slot)){toSlot(card,from,slot);continue}
+    if(slot&&point(slot))toSlot(card,from,slot)
    }
    const raw=before.costs.find(c=>c.id===card.id&&c.t!==card.t);
-   put(card,card.tag,from,isPlay&&D.attack(card.t),raw)
+   queue.push({card,label:card.tag,from,linked,original:raw})
   }
-  if(before.phase==='target'&&before.cmd==='choose'){
-   // 弃置装备和延时锦囊会直接进入弃牌堆，未必写入出牌历史。
-   for(const c of before.foeZone)if(!fresh.some(f=>f.id===c.id)&&g.bin.some(b=>b.id===c.id))
-    put({...c,p:1},'士兵·被弃',before.choice)
+  if(!currentCycle&&!batch.length&&(before.cmd==='reforge'||(before.cmd==='confirm'&&before.phase==='exchange'))){
+   const tag=before.cmd==='reforge'?'重铸':before.phase==='exchange'?'采风':'弃置';
+   for(const c of before.costs)if(!g.hand[0].some(b=>b.id===c.id))
+    queue.push({card:{...c,p:0},label:'裴秀·'+tag,from:before.hand.get(c.id)||point(equipTarget(c))})
   }
-  if(before.cmd==='reforge'||(before.cmd==='confirm'&&['axe','exchange','discard','fire','show'].includes(before.phase))){
-   const tag=before.cmd==='reforge'?'重铸':before.phase==='show'?'展示':before.phase==='exchange'?'采风':'弃置';
-   for(const c of before.costs)if(before.phase==='show'||!g.hand[0].some(b=>b.id===c.id))
-    put({...c,p:0},'裴秀·'+tag,before.hand.get(c.id)||point(equipTarget(c)))
-  }
-  if(g.phase==='fire'&&g.pending.target===1&&g.pending.shown!==before.reveal){
-   const c=g.hand[1].find(card=>D.fmt(card)===g.pending.shown);
-   if(c)put({...c,p:1},'士兵·展示',actor(1))
-  }
-  if(['target','harvest'].includes(before.phase)&&!queue.length&&row.length)expire=setTimeout(fade,715);
   centre(queue);
-  adjustHand(before,!!used||!!queue.length)
+  if(animated){
+   // 弃置直接进入弃牌区。使用相同时间轴，移动同一批可见实体牌，不复制牌面。
+   const active=batch.concat(judgments.map(j=>j.card));
+   for(const c of active){
+    const target=$('played').querySelector('[data-id="'+c.id+'"]');
+    const to=point(target);if(!to||!target.querySelector('.card').getClientRects().length)continue;
+    const from=batch.includes(c)?before.hand.get(c.id)||point(frame(before.discarder)):null;
+    const move=from?'translate('+(from.x-to.x)+'px,'+(from.y-to.y)+'px)':'translateY(-8px)';
+    animate(target,[{transform:move,opacity:.5},{transform:'none',opacity:1}],aiSpeed==='fast'?160:230)
+   }
+   adjustHand(before,!!used||!!queue.length)
+  }
  }
- return {capture,finish,clear}
+ function dismiss(){$('routeRewards')?.remove();if(!currentCycle?.pending)fade()}
+ return {capture,finish,clear,retime,judge,sync,dismiss,reposition,onTable:()=>row.map(item=>item.card)}
 })():null;
-

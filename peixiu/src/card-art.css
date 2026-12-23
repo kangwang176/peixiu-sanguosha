@@ -1,4 +1,24 @@
 /* 仅供本地卡面设置对话框使用。 */
+.skin-theme{
+ display:flex;align-items:center;gap:clamp(12px,3vw,22px);margin:0 0 14px;line-height:1.4;
+}
+.skin-pair{
+ --ch:clamp(72px,min(14dvh,22vw),112px);--cw:calc(var(--ch)*var(--face-r));
+ display:flex;flex-shrink:0;gap:5px;
+}
+.skin-pair .choose-back{--choice-w:var(--cw);position:relative;width:var(--cw);height:var(--ch)}
+.skin-switch{
+ display:flex;max-width:218px;margin-bottom:7px;border:1px solid #ab884e;border-radius:5px;
+ background:#120e0bb0;padding:3px;gap:3px;
+}
+.skin-switch button{
+ flex:1;min-width:44px;font:700 clamp(14px,2.6vw,17px)/1 var(--song);padding:9px 0;
+ border-radius:3px;color:var(--gold);
+}
+.skin-switch button[aria-pressed=true]{
+ color:#3a200e;background:linear-gradient(#ffe2a0,#c59555);box-shadow:inset 0 0 0 1px #f1cc8c;
+}
+.skin-theme small{display:block;font:13px/1.5 var(--font);color:#dec5a1}
 .skin-panel .skin-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .skin-panel .skin-examples>div{border:1px solid #9d794b;border-radius:4px;background:linear-gradient(140deg,#59412a75,#1c100986);padding:12px 14px;font-size:13px;line-height:1.6}
 .skin-panel .skin-examples b{display:block;font:700 19px var(--song);letter-spacing:.08em;color:var(--gold)}

@@ -76,6 +76,7 @@ async function run(browser){
    const tips=await page.locator(selector).evaluateAll(list=>list.map(el=>el.title));
    assert.ok(tips.length&&tips.every(t=>t&&!/单击|双击|上拖/.test(t)),'只读预览不应提示出牌');
   };
+  await page.waitForSelector('#cycleTray',{state:'detached'});
   await readOnly('#played .card');
   const history=await page.locator('#played .shownCard').first().elementHandle();
   assert.match(await history.getAttribute('data-face'),/顺手牵羊/);
@@ -95,13 +96,26 @@ async function run(browser){
   await page.locator('#walk').uncheck();await card(23).click();await cmd('confirm').click();
   await cmd('pair').click();await card(134).click();await card(74).click();await cmd('confirm').click();
   await phase('play');
-  assert.equal(await page.locator('#played .virtual').count(),1);
-  assert.equal(await page.locator('#played .virtual .name').count(),0);
+  assert.equal(await page.locator('#cycleTray .virtual').count(),1);
+  assert.equal(await page.locator('#cycleTray .virtual .name').count(),0);
+  await page.waitForSelector('#cycleTray',{state:'detached'});
+  assert.equal(await page.locator('#played .virtual').count(),0);
+  assert.deepEqual(await page.locator('#played .shownCard').evaluateAll(els=>els.map(el=>+el.dataset.id)),await page.evaluate(()=>g.bin.slice(-4).map(c=>c.id)));
   console.log('PASS 双击一次出牌、桌面与图鉴只读预览、丈八虚拟牌不重字');
 
   await deal(2524,true);
-  await page.evaluate(()=>{g.buff={name:'广陵',key:'广陵',used:false};render()});
-  await cmd('buff').click();await cmd('active').click();await phase('harvest');
+  // 广陵改为获得时发动。仅指定候选城技，弃牌、选技与两张转化牌均走真实界面。
+  await page.evaluate(()=>{g.pool=[{name:'广陵',key:'广陵'}];render()});
+  await cmd('end').click();await phase('discard');
+  await cmd('auto').click();await cmd('confirm').click();await phase('choice');
+  await page.locator('#sheet [data-c=choose]').filter({hasText:'广陵'}).click();
+  await phase('skillpick');
+  const costs=await page.evaluate(()=>g.hand[0].filter(c=>c.t!=='无懈可击').slice(0,2).map(c=>c.id));
+  assert.equal(costs.length,2);
+  for(const id of costs)await card(id).click();
+  await cmd('confirm').click();await phase('harvest');
+  assert.equal(await page.evaluate(()=>D.harvestBase(g)),2);
+  assert.deepEqual(await page.evaluate(()=>g.table.slice(0,2).map(c=>c.id)),costs);
   const reveal=await page.evaluate(()=>g.table.slice(2).map(c=>D.fmt(c)));
   assert.equal(reveal.length,2);
   assert.deepEqual(await page.locator('#sheet [data-c=choose] b').allTextContents(),reveal);

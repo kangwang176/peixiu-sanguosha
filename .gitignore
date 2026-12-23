@@ -17,3 +17,17 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# 内测分支发布游戏单文件，排除参考影片、备份和独立预览构建产物。
+backup/
+peixiu/src/*.mp4
+peixiu/src/*.webm
+
+/peixiu-realtime.html
+/tests/.tmp/
+/tests/parallel/
+/tests/results/
+/tests/breakout/
+/tests/control/
+/tests/rig-*/*
+!/tests/rig-*/*.cjs

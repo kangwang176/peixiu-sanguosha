@@ -42,9 +42,10 @@ async function run(browser){
   const count=s=>document.querySelectorAll(s).length;
   const el=document.querySelector('.flow-play'),a=el.getAnimations()[0];
   const {duration,delay}=a.effect.getTiming();
-  const base=logicalRect($('tabletop').getBoundingClientRect());
+  const box=logicalRect($('cycleTray').getBoundingClientRect());
+  const atlas=logicalRect($('atlas').getBoundingClientRect());
   return [count('.flow-ring'),count('.flow-link'),count('.flow-chain'),duration,delay,
-   Math.abs(parseFloat(el.style.left)-(base.left+base.width*.5))<1,
+   box.bottom<=atlas.top&&box.right<=logicalRect($('theirs').getBoundingClientRect()).left,
    [...$('cards').children].some(el=>el.getAnimations().some(a=>a.effect.getKeyframes()[0].translate))]
  });
  assert.deepEqual(link,[2,2,1,213,91,true,true]);
@@ -69,7 +70,7 @@ async function run(browser){
  assert.equal(await p.locator('#handstat .slot.filled b').textContent(),'八卦阵');
  await settle();
  await use(0);assert.deepEqual(await centre(),['杀','闪']);
- await p.waitForTimeout(350);await shot('响应并排');
+ await p.waitForTimeout(680);await shot('响应并排');
  await settle();await verify();
  console.log('PASS 无中生有净增一张时两张牌入手，装备入栏，杀、闪依次并排');
  await deal(['过河拆桥','顺手牵羊','杀'],['闪','酒'],true);
@@ -89,7 +90,7 @@ async function run(browser){
  console.log('PASS 五谷两张明牌分别飞到两位角色，无重复摸牌背面');
  await deal(['桃','铁索连环','酒','闪','杀','闪']);
  await cmd('exchange');await p.locator('#cards button').nth(1).click();await cmd('confirm');
- assert.deepEqual(await centre(),['铁索连环']);assert.equal(await p.locator('.flow-deal').count(),1);
+ assert.deepEqual(await centre(),[]);assert.match(await p.locator('#played .shownCard').last().getAttribute('data-face'),/铁索连环/);assert.equal(await p.locator('.flow-deal').count(),1);
  await settle();await verify();
  await p.emulateMedia({reducedMotion:'reduce'});
  await deal(['酒','闪']);await use(0);assert.equal(await p.locator('.flow-stage>*').count(),0);
@@ -103,12 +104,16 @@ async function run(browser){
   await p.evaluate(m=>{screenChoice=m;refreshScreen()},mode);
   await deal(['杀','酒','闪']);
   await use(0);
-  await p.waitForTimeout(350);await shot('出牌'+width+'-'+height+mode);
+  await p.waitForTimeout(680);await shot('出牌'+width+'-'+height+mode);
   const result=await p.evaluate(()=>{
    const a=logicalRect($('tabletop').getBoundingClientRect());
    return [...document.querySelectorAll('.flow-play')].map(el=>{
     const r=logicalRect(el.getBoundingClientRect());
-    return r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
+    const clear=[...document.querySelectorAll('#atlas .tile:not(.rock)')].every(t=>{
+     const b=logicalRect(t.getBoundingClientRect());
+     return r.left>=b.right||r.right<=b.left||r.top>=b.bottom||r.bottom<=b.top
+    });
+    return clear&&r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom
    })
   });
   assert.deepEqual(result,[true,true],JSON.stringify([width,height,mode]));

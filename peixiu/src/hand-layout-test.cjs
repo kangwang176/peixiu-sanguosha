@@ -36,7 +36,10 @@ async function run(){
       if(first.left<tr.left-1||first.top<tr.top-1||first.bottom>tr.bottom+1)throw Error('第一张越界 '+innerWidth+'/'+n);
       if(strip.classList.contains('lapped')!==(step<first.width-.01))throw Error('叠放状态异常 '+innerWidth+'/'+n);
       const dense=strip.classList.contains('dense');
-      if(step<39.96)throw Error('点选区域不够 '+innerWidth+'/'+n);
+      // 窄横屏允许更密的叠放，同时保证六张起手牌无需滚动即可点到。
+      const tight=document.documentElement.matches('.mob-land.mob-tight');
+      if(step<(tight?25.96:39.96))throw Error('点选区域不够 '+innerWidth+'/'+n);
+      if(tight&&n===6&&last.right>tr.right+1)throw Error('六张起手牌未全部露出');
       for(const [i,c] of cards.entries()){
        const label=c.querySelector('.name'),image=c.querySelector('.cardart');
        if(c.dataset.skin==='builtin'&&image){

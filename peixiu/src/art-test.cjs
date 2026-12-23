@@ -4,18 +4,19 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f,'utf8').replace(/\r\n?/g,'\n');
-const mod=read(path.join(__dirname,'custom-art.js'));
+const mod=read(path.join(__dirname,'skin-catalog.js'))+'\n'+read(path.join(__dirname,'custom-art.js'));
 const live='FAKE_CURRENT_HAND_AND_BATTLE_LOG';
 const save='FAKE_PRIVATE_SAVE_NOT_FOR_EXPORT';
 const png='data:image/png;base64,iVBORw0KGgo=';
 const out='data:image/webp;base64,UklGRgAAAABXRUJQ';
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const scripts=html=>[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-const program=html=>scripts(html).find(m=>!m[1].includes('application/json'));
+const program=html=>scripts(html).find(m=>!m[1].includes('application/'));
 let main={id:'game-script',textContent:mod+'\nCustomArt.init();'};
 if(process.argv[2]){
   const html=read(process.argv[2]),script=program(html);
-  assert(script?.[2].includes(mod.trim()),'构建文件没有包含同目录的最新立绘模块');
+  const bundled=html.includes('data-channel="release"')?mod.replace("'dc-beta-river-atlas-portraits-v2:","'river-atlas-portraits-v2:"):mod;
+  assert(script?.[2].includes(bundled.trim()),'构建文件没有包含同目录的最新立绘模块');
   main={id:script[1].includes('game-script')?'game-script':'',textContent:script[2]};
 }
 function fixture(builtin={},storage={},script=main,blocked=false){

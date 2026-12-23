@@ -11,17 +11,17 @@ function fixture(hash=''){
  const make=()=>({listeners:{},dataset:{},style:{setProperty(){},removeProperty(){}},classList:{toggle(){},contains(){return false}},innerHTML:'',scrollLeft:0,clientWidth:816,setAttribute(){},querySelectorAll(){return []},querySelector(s){return s==='.card'?{offsetWidth:102}:null},addEventListener(k,fn){const prior=this.listeners[k];this.listeners[k]=e=>{prior?.(e);fn(e)}},showModal(){this.open=true},close(){this.open=false}});
  for(const a of html.matchAll(/\bid="(\w+)"/g))elements[a[1]]=make();
  const document={...make(),documentElement:make(),getElementById(s){assert(s in elements,'缺少元素 '+s);return elements[s]}};
- const fixture={document,performance,window:make(),getComputedStyle:el=>({width:el.offsetWidth+'px',paddingLeft:'8px',paddingRight:'8px'}),localStorage:{getItem:k=>store[k],setItem(k,v){store[k]=v}},setTimeout(f,t){timers.set(++idx,{f,t});return idx},clearTimeout:i=>timers.delete(i)};
+ const fixture={document,performance,window:make(),getComputedStyle:el=>({width:el.offsetWidth+'px',paddingLeft:'8px',paddingRight:'8px',getPropertyValue:()=>''}),localStorage:{getItem:k=>store[k],setItem(k,v){store[k]=v}},setTimeout(f,t){timers.set(++idx,{f,t});return idx},clearTimeout:i=>timers.delete(i)};
  fixture.URLSearchParams=URLSearchParams;fixture.window.location={hash};
  fixture.window.history={replaceState(a,b,val){fixture.window.location.hash=val}};
  const ctx=vm.createContext(fixture);vm.runInContext(source,ctx);
  const state=()=>vm.runInContext('g',ctx);
  function click(c,i){
-  const code=html.slice(html.indexOf('<body>'),html.indexOf('<script>'))+Object.values(elements).map(x=>x.innerHTML).join('');
+  const code=html.slice(html.indexOf('<body>'),html.indexOf('<script id="builtin-art"'))+Object.values(elements).map(x=>x.innerHTML).join('');
   assert(code.includes('data-c="'+c+'"'),'按钮不存在 '+c+' '+state().phase);
-  document.listeners.click({target:{closest:()=>({dataset:{c,i}})}});
+  document.listeners.click({target:{closest:sel=>sel==='button[data-c]'?{dataset:{c,i}}:null}});
  }
- function tick(){let result=[...timers].find(([k,x])=>x.t===840);assert(result,'无士兵回合计时器');timers.delete(result[0]);result[1].f()}
+ function tick(){const key=vm.runInContext('timer',ctx),action=timers.get(key);assert(action,'无士兵回合计时器');assert.equal(action.t,1800);timers.delete(key);action.f()}
  return {state,click,tick,els:elements,document,here:()=>vm.runInContext('D.map(g).start',ctx)};
 }
 const random=fixture();
@@ -54,7 +54,7 @@ oldMap.click('new');oldMap.click('replay');assert.equal(oldMap.state().compact,f
 oldMap.click('card',oldMap.state().hand[0][0].id);oldMap.click('confirm');
 if(oldMap.state().phase==='jinlan')oldMap.click('confirm');
 assert.equal(oldMap.state().steps,1);
-const saveKey='peixiu-table-fk160-v4',legacy=JSON.parse(store[saveKey]);
+const saveKey=(html.includes('data-channel="beta"')?'dc-beta-':'')+'peixiu-table-fk160-v4',legacy=JSON.parse(store[saveKey]);
 delete legacy.g.compact;store[saveKey]=JSON.stringify(legacy);
 const resumed=fixture('#map=并州&demo=1&seed=2524');
 assert.equal(JSON.stringify(resumed.state()),JSON.stringify(legacy.g));
@@ -129,7 +129,8 @@ click('exchange');click('card',state().hand[0][0].id);click('confirm');assert(st
 click('end');assert.equal(state().phase,'discard');click('auto');click('confirm');assert.equal(state().phase,'choice');
 assert.equal(state().offers.length,3);click('choose',0);assert.equal(state().phase,'skillpick');
 assert.equal(state().pending.t,'并州');click('pass');assert.equal(state().phase,'ai');
-click('journal');assert(![...timers.values()].some(t=>t.t===840));click('close');
+assert(!els.command.innerHTML.includes('data-c="nextAI"'));
+click('journal');assert(![...timers.values()].some(t=>t.t===1800));click('close');
 for(let n=0;n<50&&state().round===1&&state().phase!=='end';n++){
  if(state().phase==='ai')tick();
  else if(state().phase==='show'){click('card',state().hand[0][0].id);click('confirm')}
