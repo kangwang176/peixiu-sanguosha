@@ -1146,9 +1146,40 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',refreshScreen);
 let onCover=hasDom&&!!$('welcome');
+// 等首帧完成布局后再放卷。重绘地图仅替换内页，不重置正在运行的卷轴。
+function unrollAtlas(){
+ const atlas=$('atlas'),edge=atlas.querySelector('.map-edge');
+ const enabled=()=>!$('tabletop').classList.contains('folded')&&!document.documentElement.classList.contains('quiet-fx')&&
+  window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+ if(!edge||!enabled())return;
+ function settle(e){
+  if(e&&(e.target!==edge||e.animationName!=='spread-map'))return;
+  delete atlas.dataset.unroll;
+  edge.removeEventListener('animationend',settle);
+  edge.removeEventListener('animationcancel',settle)
+ }
+ edge.addEventListener('animationend',settle);
+ edge.addEventListener('animationcancel',settle);
+ atlas.dataset.unroll='ready';
+ // 首次绘制整张牌桌时浏览器可能停顿，暂停态不消耗开卷时间。
+ // 正常约等三帧；慢设备最多采样十次，期间对局照常响应。
+ let first,last,steady=0,frames=0;
+ requestAnimationFrame(function launch(){
+  if(atlas.dataset.unroll!=='ready')return;
+  if(!enabled()){settle();return}
+  const now=performance.now();
+  first??=now;
+  steady=now-last<=40?steady+1:0;last=now;
+  if(++frames<10&&(now-first<48||steady<2)){requestAnimationFrame(launch);return}
+  atlas.dataset.unroll='running'
+ })
+}
 function leaveCover(){
  onCover=false;
- if(hasDom&&$('welcome'))$('welcome').hidden=true;
+ if(hasDom&&$('welcome')){
+  $('welcome').hidden=true;
+  unrollAtlas()
+ }
  syncOrientation();
 }
 function playable(slot){

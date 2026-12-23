@@ -88,6 +88,18 @@ const LimitedRigs=(()=>{
    const results=await Promise.allSettled([load(),load()]);
    for(const r of results)if(r.status==='rejected')throw r.reason;
    if(stale()){dispose();return null}
+   // Decode during the reveal, but keep the synchronous silk filters off the
+   // map's moving frames. A cancelled reveal (fold, reduced motion) also releases it.
+   if(reduced&&id==='cc'){
+    const edge=document.querySelector('#atlas[data-unroll] > .map-edge');
+    const reveal=edge?.getAnimations?.().find(a=>a.animationName==='spread-map');
+    if(reveal){
+     await reveal.finished.catch(()=>{});
+     // Let animationend retire the temporary layers before processing pixels.
+     await new Promise(resolve=>setTimeout(resolve,0));
+     if(stale()){dispose();return null}
+    }
+   }
    model=id==='dc'?DCModel(assets):waterModel(assets);
    return {skin,bytes,count:files.length,reduced,dispose,
     get backend(){return model?.backend||'canvas2d'},

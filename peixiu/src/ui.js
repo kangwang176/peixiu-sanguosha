@@ -530,7 +530,8 @@ function renderMap(){
  $('tabletop').classList.toggle('folded',folded);
  $('fold').textContent=folded?'展开地图':'收起地图';
  $('minimap').innerHTML=folded?`<b>${m.name}　${done} / ${m.cities.length} 城</b><label class="check"><input type="checkbox" id="foldwalk" ${plan?'checked':''} ${mayWalk()?'':'disabled'}>出牌走图</label>`:'';
- $('atlas').innerHTML=`<div class="scroll${g.compact?' compact':''}${g.reference?' reference':''}"><i class="roller"></i><i class="roller r"></i>
+ const atlas=$('atlas');
+ (atlas.querySelector('.map-paper')||atlas).innerHTML=`<div class="scroll${g.compact?' compact':''}${g.reference?' reference':''}">
  <div class="maphead"><button class="chop" title="查看十六州图录" data-c="maps">${m.name}</button><b>已绘 ${done}/${m.cities.length}</b>${g.reference?`<button data-c="study" class="study-button" title="自由点格，独立试算路线">第 ${g.pos+1} 格 · 推演</button>`:'<button data-c="new" class="study-button">旧图 · 换新版</button>'}</div>
  <div class="field"><div class="grid" style="--cols:${m.w};--rows:${m.h};--balance:${balance}%">${tiles}${seg}</div></div>
  <div class="mapfooter"><div class="dial">${[...'ULDR'].map(d=>`<span class="dir ${d} ${mv&&(g.phase==='jinlan'?g.pending.s:previewCard()?.s)===d?'mark':''}">${sts(d)}${dir[d]}</span>`).join('')}<i>✧</i></div>
