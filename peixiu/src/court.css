@@ -223,11 +223,37 @@ html:not([data-scene=classic]) #sheet .game-setup option{background-color:var(--
  .studio-stamps,.preferences button{font-size:13px;padding:8px 6px}
  .studio-stamps strong{font-size:17px}
 }
+/* 两个裁切窗口相向平移，纸面反向补偿。格子、文字和按钮始终保持原大小和坐标。
+   卷轴独立于裁切窗口，最后一小段只逐渐放开纸边的投影。 */
+.map-edge,.map-paper{width:100%;height:100%}
+.map-spindle{position:absolute;inset:2px 0;pointer-events:none;z-index:3}
+/* 窄屏的卷轴各贴一侧，不占用城格和操作栏。 */
+html:is(.mob-land,.mob-port) #atlas{--rod-radius:5px}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller{
+ display:block;width:calc(2 * var(--rod-radius));left:calc(-1 * var(--rod-radius));box-shadow:1px 2px 6px #0008
+}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller.r{left:auto;right:calc(-1 * var(--rod-radius))}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller:before,html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller:after{left:-1px;right:-1px}
 @media(prefers-reduced-motion:no-preference){
  html:not(.quiet-fx) #welcome .welcome-copy{animation:open-volume .63s ease-out}
- html:not(.quiet-fx) .world:not(#welcome:not([hidden])~.world) #atlas{animation:spread-map .55s ease-out}
  @keyframes open-volume{from{opacity:.2;translate:0 8px}}
- @keyframes spread-map{from{clip-path:inset(0 49%)}to{clip-path:inset(0 0)}}
+ #atlas{--travel:calc(50% - var(--rod-radius));--roll-time:760ms}
+ html:is(.mob-land,.mob-port) #atlas{--roll-time:625ms}
+ .map-edge,.map-paper{--roll-from:var(--travel);--roll-tail:-40px}
+ .map-edge.map-right{--roll-from:calc(-2 * var(--travel));--roll-tail:80px}
+ .map-spindle{--roll-from:var(--travel);--roll-tail:0px}
+ .map-spindle.map-right{--roll-from:calc(-1 * var(--travel))}
+ html:not(.quiet-fx) #tabletop:not(.folded) #atlas[data-unroll] .map-edge{overflow-x:clip}
+ html:not(.quiet-fx) #tabletop:not(.folded) #atlas[data-unroll] :is(.map-edge,.map-paper,.map-spindle){
+  animation:spread-map var(--roll-time) cubic-bezier(.26,.09,.23,1) both;
+  will-change:transform;
+ }
+ #atlas[data-unroll=ready] :is(.map-edge,.map-paper,.map-spindle){animation-play-state:paused!important}
+ @keyframes spread-map{
+  from{transform:translate3d(var(--roll-from),0,0)}
+  89%{transform:translate3d(0,0,0)}
+  to{transform:translate3d(var(--roll-tail),0,0)}
+ }
 }
 .quiet-fx .celestial *,.quiet-fx .welcome-actions button:after{animation:none}
 @media(prefers-reduced-motion:reduce){.celestial *,.welcome-actions button:after{animation:none}}

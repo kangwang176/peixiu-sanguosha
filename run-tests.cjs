@@ -13,7 +13,7 @@ const steps=[
 ];
 if(process.argv.includes('--browser-only'))steps.splice(0,steps.length,'peixiu/src/build.cjs --extended '+html);
 if(process.argv.includes('--browser')||process.argv.includes('--browser-only')){
- steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','recovery','interaction','presentation','welcome','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
+ steps.push('peixiu/src/webp-export-test.cjs',...['browser','card-art','recovery','interaction','presentation','welcome','unroll','zhou-map','face','hand-layout','card-frame','crest','soldier','court','reorder','hand-choice','card-flow','landscape'].map(test=>'peixiu/src/'+test+'-test.cjs '+html),
   'peixiu/src/map-browser-test.cjs','peixiu/src/map-browser-test.cjs compact')
 }
 const hash=f=>createHash('sha256').update(fs.readFileSync(f)).digest('hex');

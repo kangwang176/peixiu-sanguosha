@@ -313,9 +313,10 @@ html[data-scene=classic] #tabletop .scroll{
  outline-offset:3px;
 }
 
-/* 左侧玉漆鎏金主卷轴 + 桌面端右侧对称收边玉轴 */
+/* 两根卷轴对齐各自纸边，宽度与开卷的起始间距共用同一尺寸。 */
+#atlas{--rod-radius:clamp(8px,.95cqw,12px)}
 #tabletop .roller{
- left:-14px;width:clamp(18px,2.1cqw,28px);
+ left:calc(-1 * var(--rod-radius));width:calc(2 * var(--rod-radius));
  background:linear-gradient(90deg,#09141b,#224952 24%,#79a8a0 39%,#e8cf8a 46%,#356368 56%,#132830 78%,#071016);
  border:1px solid #10161a;border-radius:4px;
  box-shadow:4px 4px 14px #000000a8,inset 0 0 0 1px #ffe7a826;
@@ -334,11 +335,10 @@ html[data-scene=classic] #tabletop .roller{
 }
 #tabletop .roller:after{top:auto;bottom:0.5%}
 html:not(.mob-port):not(.mob-land) #tabletop .roller.r{
- display:block;left:auto;right:-10px;
- width:clamp(12px,1.3cqw,17px);
+ display:block;left:auto;right:calc(-1 * var(--rod-radius));
  box-shadow:-3px 4px 12px #00000088,inset 0 0 0 1px #ffe7a824;
 }
-@media(max-width:790px){html:not(.mob-port):not(.mob-land) #tabletop .roller.r{display:none}}
+
 
 /* 左侧朱砂鎏金州印与推演玉牌 */
 #tabletop .chop{

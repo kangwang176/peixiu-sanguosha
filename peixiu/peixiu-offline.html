@@ -3271,11 +3271,37 @@ html:not([data-scene=classic]) #sheet .game-setup option{background-color:var(--
  .studio-stamps,.preferences button{font-size:13px;padding:8px 6px}
  .studio-stamps strong{font-size:17px}
 }
+/* 两个裁切窗口相向平移，纸面反向补偿。格子、文字和按钮始终保持原大小和坐标。
+   卷轴独立于裁切窗口，最后一小段只逐渐放开纸边的投影。 */
+.map-edge,.map-paper{width:100%;height:100%}
+.map-spindle{position:absolute;inset:2px 0;pointer-events:none;z-index:3}
+/* 窄屏的卷轴各贴一侧，不占用城格和操作栏。 */
+html:is(.mob-land,.mob-port) #atlas{--rod-radius:5px}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller{
+ display:block;width:calc(2 * var(--rod-radius));left:calc(-1 * var(--rod-radius));box-shadow:1px 2px 6px #0008
+}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller.r{left:auto;right:calc(-1 * var(--rod-radius))}
+html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller:before,html:is(.mob-land,.mob-port) #tabletop .map-spindle .roller:after{left:-1px;right:-1px}
 @media(prefers-reduced-motion:no-preference){
  html:not(.quiet-fx) #welcome .welcome-copy{animation:open-volume .63s ease-out}
- html:not(.quiet-fx) .world:not(#welcome:not([hidden])~.world) #atlas{animation:spread-map .55s ease-out}
  @keyframes open-volume{from{opacity:.2;translate:0 8px}}
- @keyframes spread-map{from{clip-path:inset(0 49%)}to{clip-path:inset(0 0)}}
+ #atlas{--travel:calc(50% - var(--rod-radius));--roll-time:760ms}
+ html:is(.mob-land,.mob-port) #atlas{--roll-time:625ms}
+ .map-edge,.map-paper{--roll-from:var(--travel);--roll-tail:-40px}
+ .map-edge.map-right{--roll-from:calc(-2 * var(--travel));--roll-tail:80px}
+ .map-spindle{--roll-from:var(--travel);--roll-tail:0px}
+ .map-spindle.map-right{--roll-from:calc(-1 * var(--travel))}
+ html:not(.quiet-fx) #tabletop:not(.folded) #atlas[data-unroll] .map-edge{overflow-x:clip}
+ html:not(.quiet-fx) #tabletop:not(.folded) #atlas[data-unroll] :is(.map-edge,.map-paper,.map-spindle){
+  animation:spread-map var(--roll-time) cubic-bezier(.26,.09,.23,1) both;
+  will-change:transform;
+ }
+ #atlas[data-unroll=ready] :is(.map-edge,.map-paper,.map-spindle){animation-play-state:paused!important}
+ @keyframes spread-map{
+  from{transform:translate3d(var(--roll-from),0,0)}
+  89%{transform:translate3d(0,0,0)}
+  to{transform:translate3d(var(--roll-tail),0,0)}
+ }
 }
 .quiet-fx .celestial *,.quiet-fx .welcome-actions button:after{animation:none}
 @media(prefers-reduced-motion:reduce){.celestial *,.welcome-actions button:after{animation:none}}
@@ -3844,9 +3870,10 @@ html[data-scene=classic] #tabletop .scroll{
  outline-offset:3px;
 }
 
-/* 左侧玉漆鎏金主卷轴 + 桌面端右侧对称收边玉轴 */
+/* 两根卷轴对齐各自纸边，宽度与开卷的起始间距共用同一尺寸。 */
+#atlas{--rod-radius:clamp(8px,.95cqw,12px)}
 #tabletop .roller{
- left:-14px;width:clamp(18px,2.1cqw,28px);
+ left:calc(-1 * var(--rod-radius));width:calc(2 * var(--rod-radius));
  background:linear-gradient(90deg,#09141b,#224952 24%,#79a8a0 39%,#e8cf8a 46%,#356368 56%,#132830 78%,#071016);
  border:1px solid #10161a;border-radius:4px;
  box-shadow:4px 4px 14px #000000a8,inset 0 0 0 1px #ffe7a826;
@@ -3865,11 +3892,10 @@ html[data-scene=classic] #tabletop .roller{
 }
 #tabletop .roller:after{top:auto;bottom:0.5%}
 html:not(.mob-port):not(.mob-land) #tabletop .roller.r{
- display:block;left:auto;right:-10px;
- width:clamp(12px,1.3cqw,17px);
+ display:block;left:auto;right:calc(-1 * var(--rod-radius));
  box-shadow:-3px 4px 12px #00000088,inset 0 0 0 1px #ffe7a824;
 }
-@media(max-width:790px){html:not(.mob-port):not(.mob-land) #tabletop .roller.r{display:none}}
+
 
 /* 左侧朱砂鎏金州印与推演玉牌 */
 #tabletop .chop{
@@ -5841,7 +5867,11 @@ html.quiet-fx .world .skillset .exchange:after{animation:none!important}
   <button data-c="undo" id="undobtn" class="oltool" disabled title="撤回上一步操作（快捷键 Z）">撤回</button>
  </div>
  <div id="journey" aria-hidden="true"></div>
- <section id="atlas" aria-label="尽览地图"></section>
+ <section id="atlas" aria-label="尽览地图">
+  <div class="map-edge"><div class="map-edge map-right"><div class="map-paper"></div></div></div>
+  <div class="map-spindle" aria-hidden="true"><i class="roller"></i></div>
+  <div class="map-spindle map-right" aria-hidden="true"><i class="roller r"></i></div>
+ </section>
  <div class="played" id="played"></div>
  <div id="foeshow" class="foeshow" aria-hidden="true"></div>
  <div id="minimap"></div>
@@ -9080,7 +9110,8 @@ function renderMap(){
  $('tabletop').classList.toggle('folded',folded);
  $('fold').textContent=folded?'展开地图':'收起地图';
  $('minimap').innerHTML=folded?`<b>${m.name}　${done} / ${m.cities.length} 城</b><label class="check"><input type="checkbox" id="foldwalk" ${plan?'checked':''} ${mayWalk()?'':'disabled'}>出牌走图</label>`:'';
- $('atlas').innerHTML=`<div class="scroll${g.compact?' compact':''}${g.reference?' reference':''}"><i class="roller"></i><i class="roller r"></i>
+ const atlas=$('atlas');
+ (atlas.querySelector('.map-paper')||atlas).innerHTML=`<div class="scroll${g.compact?' compact':''}${g.reference?' reference':''}">
  <div class="maphead"><button class="chop" title="查看十六州图录" data-c="maps">${m.name}</button><b>已绘 ${done}/${m.cities.length}</b>${g.reference?`<button data-c="study" class="study-button" title="自由点格，独立试算路线">第 ${g.pos+1} 格 · 推演</button>`:'<button data-c="new" class="study-button">旧图 · 换新版</button>'}</div>
  <div class="field"><div class="grid" style="--cols:${m.w};--rows:${m.h};--balance:${balance}%">${tiles}${seg}</div></div>
  <div class="mapfooter"><div class="dial">${[...'ULDR'].map(d=>`<span class="dir ${d} ${mv&&(g.phase==='jinlan'?g.pending.s:previewCard()?.s)===d?'mark':''}">${sts(d)}${dir[d]}</span>`).join('')}<i>✧</i></div>
@@ -11004,9 +11035,40 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',refreshScreen);
 let onCover=hasDom&&!!$('welcome');
+// 等首帧完成布局后再放卷。重绘地图仅替换内页，不重置正在运行的卷轴。
+function unrollAtlas(){
+ const atlas=$('atlas'),edge=atlas.querySelector('.map-edge');
+ const enabled=()=>!$('tabletop').classList.contains('folded')&&!document.documentElement.classList.contains('quiet-fx')&&
+  window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+ if(!edge||!enabled())return;
+ function settle(e){
+  if(e&&(e.target!==edge||e.animationName!=='spread-map'))return;
+  delete atlas.dataset.unroll;
+  edge.removeEventListener('animationend',settle);
+  edge.removeEventListener('animationcancel',settle)
+ }
+ edge.addEventListener('animationend',settle);
+ edge.addEventListener('animationcancel',settle);
+ atlas.dataset.unroll='ready';
+ // 首次绘制整张牌桌时浏览器可能停顿，暂停态不消耗开卷时间。
+ // 正常约等三帧；慢设备最多采样十次，期间对局照常响应。
+ let first,last,steady=0,frames=0;
+ requestAnimationFrame(function launch(){
+  if(atlas.dataset.unroll!=='ready')return;
+  if(!enabled()){settle();return}
+  const now=performance.now();
+  first??=now;
+  steady=now-last<=40?steady+1:0;last=now;
+  if(++frames<10&&(now-first<48||steady<2)){requestAnimationFrame(launch);return}
+  atlas.dataset.unroll='running'
+ })
+}
 function leaveCover(){
  onCover=false;
- if(hasDom&&$('welcome'))$('welcome').hidden=true;
+ if(hasDom&&$('welcome')){
+  $('welcome').hidden=true;
+  unrollAtlas()
+ }
  syncOrientation();
 }
 function playable(slot){
