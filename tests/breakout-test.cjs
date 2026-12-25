@@ -1,7 +1,10 @@
 'use strict'
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
-const url=pathToFileURL(path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.html')).href+'#map=1&seed=2524&demo=1&layout=reference'
+const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../peixiu/peixiu-dingchuan-beta.html'))).href+'#map=1&seed=2524&demo=1&layout=reference'
+const {limited,timeline}=require('./limited.cjs')
+const samples={canglong:[125,205,306],dingchuan:[174,423,296],buzhang:[140,411,495]}
+assert.deepEqual(Object.keys(samples).sort(),limited.slice().sort())
 const dir=__dirname+'/breakout/'
 fs.mkdirSync(dir,{recursive:true})
 ;(async()=>{
@@ -14,10 +17,12 @@ fs.mkdirSync(dir,{recursive:true})
   await p.goto(url)
   await p.click('#startGame');await p.click('#sheet [data-c=start]')
   await p.waitForFunction(()=>g.phase==='play')
-  for(const [id,frames] of [['canglong',[125,205,306]],['dingchuan',[174,423,296]]]){
+  for(const [id,frames] of Object.entries(samples)){
    await p.evaluate(x=>Court.setHeroSkin(x),id)
    await p.waitForFunction(x=>{const v=document.querySelector('#dcPortrait');return v&&v.dataset.skin===x&&v.dataset.ready==='1'},id)
    for(const [i,action] of ['idle','attack','skill'].entries()){
+    const [start,end]=timeline(id).cuts[action]
+    assert(frames[i]>=start&&frames[i]<end,id+' '+action+' sample outside action')
     await p.evaluate(a=>Dingchuan.burst(a),action)
     await p.waitForFunction(([a,n])=>{
      const v=document.getElementById('dcPortrait')

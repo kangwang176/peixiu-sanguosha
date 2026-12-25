@@ -1,10 +1,10 @@
 # 裴秀行记 · 十六州军争对局
 
-## [▶ 直接进入正式版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=rc2-scroll-1)
+## [▶ 直接进入正式版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=buzhang-1)
 
-在浏览器中直接游玩，或从[豫州演练 · 无懈连锁与杀闪](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=rc2-scroll-1#map=4&demo=0&seed=1351&layout=reference&hp=4)开始。确认新局会替换当前进度，想保留旧局可在隐私窗口里演练。
+在浏览器中直接游玩，或从[豫州演练 · 无懈连锁与杀闪](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=buzhang-1#map=4&demo=0&seed=1351&layout=reference&hp=4)开始。确认新局会替换当前进度，想保留旧局可在隐私窗口里演练。
 
-[下载正式版单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/main/peixiu/peixiu-offline.html?v=rc2-scroll-1&download=1)　·　[操作说明](peixiu/使用说明.md)　·　[游戏主页](https://kangwang176.github.io/peixiu-sanguosha/)　·　[独立内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc2-scroll-1)　·　[构建与验收](README-beta.md)
+[下载正式版单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/main/peixiu/peixiu-offline.html?v=buzhang-1&download=1)　·　[操作说明](peixiu/使用说明.md)　·　[游戏主页](https://kangwang176.github.io/peixiu-sanguosha/)　·　[独立内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=buzhang-1)　·　[构建与验收](README-beta.md)
 
 正式版下载取自 `main`。在线入口随 GitHub Pages 部署更新。若要在发布前体验本分支，请在本地打开 [peixiu-offline.html](peixiu/peixiu-offline.html)。
 
@@ -29,22 +29,24 @@
 
 ### 连续试两组出牌
 
-1. 打开[豫州演练](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=rc2-scroll-1#map=4&demo=0&seed=1351&layout=reference&hp=4)，点「开始游戏」，保留豫州、种子 1351、士兵 4 点体力，开始对局。
+1. 打开[豫州演练](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=buzhang-1#map=4&demo=0&seed=1351&layout=reference&hp=4)，点「开始游戏」，保留豫州、种子 1351、士兵 4 点体力，开始对局。
 2. 打出【♠4 顺手牵羊】，等士兵出【无懈可击】，点「无懈·不走」。你会获得【♣2 仁王盾】。结算区按出牌顺序保留三张牌，直到你回答「尽览」。选「不移动」。
 3. 打出【♠10 杀】，士兵用【♥2 闪】响应。此时结算区只显示这两张牌。再选「不移动」，牌框会在原位收起。
 
-## 最新实机演示
+## 限定皮肤与实机演示
+
+新增魏势力限定皮肤《步丈山河》。在开始页点标题上方的皮肤名，进入「鉴赏阁」后选最后一款，即可预览裴秀行舟、飞鸟掠江的场景。局内点武将旁的衣服按钮也能换装，武将框上会显示蓝色「魏」字。
 
 | 一笔定川 · 普攻唤龙 | 笔引苍龙 · 普攻龙吼 |
 | :---: | :---: |
 | ![一笔定川，裴秀挥笔，青龙腾起](docs/images/dual-limited/dingchuan-attack.webp) | ![笔引苍龙，水龙随裴秀出杀向前扑出](docs/images/dual-limited/canglong-attack.webp) |
 
-两段动图展示两款限定皮的横屏演出。想看完整动作，点开始页标题上方的皮肤名进入「鉴赏阁」，选择登场、待机、普攻或技能。局内点武将旁的衣服按钮即可换装。
+上图展示《一笔定川》和《笔引苍龙》的横屏普攻。三款限定皮肤均可在鉴赏阁按「登场」「待机」「普攻」「技能」分别预览。
 
-| 实战操作 | 一笔定川 | 笔引苍龙 |
-| --- | --- | --- |
-| 使用【杀】 | 唤龙 | 龙吼 |
-| 确认并结算【采风】 | 挥笔 | 水滴 |
+| 实战操作 | 一笔定川 | 笔引苍龙 | 步丈山河 |
+| --- | --- | --- | --- |
+| 使用【杀】 | 唤龙 | 龙吼 | 起卷，金光涌出 |
+| 确认并结算【采风】 | 挥笔 | 水滴 | 展卷引水，山河成图 |
 
 **只有【采风】结算才播放限定皮技能动画。** 取消采风、尽览走图、茂著选技和绵竹取牌均不触发。普攻和技能演出会延伸至武将框外，收招后恢复待机。
 
@@ -62,7 +64,7 @@
 
 ![绵竹选牌窗口，牌堆顶是仁王盾、闪电和酒，三种类别各一张](docs/images/dual-limited/mianzhu.jpg)
 
-1. 打开[梁州教学局](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=rc2-scroll-1#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference)，点「开始游戏」，保留预设并点「开始对局」。确认新局会替换当前进度。
+1. 打开[梁州教学局](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=buzhang-1#map=%E6%A2%81%E5%B7%9E&seed=2524&demo=1&layout=reference)，点「开始游戏」，保留预设并点「开始对局」。确认新局会替换当前进度。
 2. 使用红桃【无中生有】，确认「尽览」向西走一步，抵达绵竹。
 3. 点「结束」，完成弃牌后选择「绵竹」。在选牌窗口刷新，返回开始页点「继续游戏」，可以接着选牌。
 
@@ -74,9 +76,9 @@
 
 ## 开始游玩
 
-- **在线游玩**　[进入正式版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=rc2-scroll-1)。点「开始游戏」设置新对局，有未完成的存档时可点「继续游戏」。
-- **内测续局**　此前在内测版开始的对局，请回到[独立内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=rc2-scroll-1)继续。正式版与内测版各自保存进度、外观设置和导入素材。
-- **离线游玩**　[下载正式版单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/main/peixiu/peixiu-offline.html?v=rc2-scroll-1&download=1)，保存为 `peixiu-offline.html` 后用浏览器打开。在线版和本地文件的存档相互独立。续局时请沿用原浏览器、用户配置和文件路径。复制 HTML 不会复制存档。
+- **在线游玩**　[进入正式版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-offline.html?v=buzhang-1)。点「开始游戏」设置新对局，有未完成的存档时可点「继续游戏」。
+- **内测续局**　此前在内测版开始的对局，请回到[独立内测版](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-dingchuan-beta.html?v=buzhang-1)继续。正式版与内测版各自保存进度、外观设置和导入素材。
+- **离线游玩**　[下载正式版单文件](https://github.com/kangwang176/peixiu-sanguosha/raw/main/peixiu/peixiu-offline.html?v=buzhang-1&download=1)，保存为 `peixiu-offline.html` 后用浏览器打开。在线版和本地文件的存档相互独立。续局时请沿用原浏览器、用户配置和文件路径。复制 HTML 不会复制存档。
 - **旧版备份**　`peixiu-lite.html` 保留更新前的双皮肤版本，供回退和升级测试使用。在同一网站打开时，旧版与正式版共用存档。试用旧版请另开浏览器配置，以免改写进度。
 - **手机全屏**　开始页和牌桌均可切换横屏与竖屏。
 
@@ -101,9 +103,9 @@
 
 </details>
 
-### 四款皮肤
+### 五款皮肤
 
-原皮《地载十六州》、传说《行舆开秘》、限定《一笔定川》和《笔引苍龙》均可在游戏内切换。正式版默认穿戴《地载十六州》，内测版默认穿戴《一笔定川》。已有选择会继续沿用。
+原皮《地载十六州》、传说《行舆开秘》、限定《一笔定川》《笔引苍龙》《步丈山河》均可在游戏内切换。正式版默认穿戴《地载十六州》，内测版默认穿戴《一笔定川》。已有选择会继续沿用。
 
 [单独欣赏传说皮肤《行舆开秘》](https://kangwang176.github.io/peixiu-sanguosha/peixiu/peixiu-xingyu-wide-live.html)　·　[查看传说皮肤截图](docs/images/legendary-xingyu-v7.png)
 
@@ -118,9 +120,9 @@ node peixiu/src/build.cjs
 | 文件或目录 | 用途 |
 | --- | --- |
 | [peixiu/peixiu-offline.html](peixiu/peixiu-offline.html) | 正式版单文件，沿用原有进度 |
-| [peixiu/peixiu-dingchuan-beta.html](peixiu/peixiu-dingchuan-beta.html) | 双限定内测游戏，直接打开即可游玩 |
+| [peixiu/peixiu-dingchuan-beta.html](peixiu/peixiu-dingchuan-beta.html) | 内测版单文件，存档与正式版分开 |
 | `peixiu/peixiu-lite.html` | 旧版快照，仅供回退和升级测试，不随构建更新 |
-| `peixiu-realtime.html` | 构建时生成的双限定独立鉴赏页，支持慢放、暂停和逐帧查看 |
+| `peixiu-realtime.html` | 构建时生成的三款限定皮肤鉴赏页，支持慢放、暂停和逐帧查看 |
 | [peixiu/src](peixiu/src/) | 对局逻辑、画面渲染、卡面及皮肤资源 |
 | [data](data/) · [军争牌表](peixiu/Junzheng-160.csv) | 地图、技能和牌堆数据 |
 | [tests](tests/) · [verify.cjs](verify.cjs) | 浏览器验收和数据核验 |

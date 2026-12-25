@@ -1,10 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {timeline,limited}=require('./limited.cjs');
+const {timeline,limited,faction}=require('./limited.cjs');
 const portrait='#dcPortrait',gal='#dcGallery';
 module.exports=({page,device,click,shot,mark,result,skin})=>{
  const desktop=device==='desktop';
- const {cuts,prefix,name}=timeline(skin);
+ const {cuts,prefix,name,homeFrames}=timeline(skin);
  result.motion=[];
  async function observe(selector,action,nearStart=true,expected=skin){
    const [a,b]=timeline(expected).cuts[action];
@@ -57,12 +57,13 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
    mark('自定义导出保持内嵌贴图和音频完整');
  }
  async function gallery(){
-   // Switch between both models without leaving the gallery.
+   // Switch models without leaving the gallery.
    const other=limited.find(id=>id!==skin);
    await click('#sheet [data-gal-tab="'+other+'"]');
    await click(effect('idle'));await observe(gal,'idle',true,other);
    await click('#sheet [data-gal-tab="'+skin+'"]');
    assert((await page.locator('.gal-skin-title').innerText()).includes(name));
+   assert((await page.locator('.gal-skin-title small').textContent()).startsWith(faction(skin)),'鉴赏阁势力有误');
    assert.deepEqual((await page.locator('#sheet [data-gal-fx]:visible').evaluateAll(xs=>xs.map(x=>x.dataset.galFx))).sort(),Object.keys(cuts).sort());
    for(const name of Object.keys(cuts)){
      if(skin==='canglong'&&['attack','skill'].includes(name)){
@@ -85,7 +86,7 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
    assert.equal(await page.locator('#theirs video').count(),0);
    if(desktop){
      // Let a full idle cycle elapse and check that it wraps to idle, not attack.
-     await page.waitForFunction(end=>Number(document.querySelector('#dcPortrait').dataset.frame)/30>end-.45,cuts.idle[1]/30,{timeout:7000});
+     await page.waitForFunction(end=>Number(document.querySelector('#dcPortrait').dataset.frame)/30>end-.45,cuts.idle[1]/30,{timeout:3000+Math.ceil(homeFrames*1000/30)});
      await observe(portrait,'idle');
    }
    mark('开局登场、自动回待机、武将框等比显示');

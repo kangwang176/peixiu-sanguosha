@@ -1,4 +1,4 @@
-# 裴秀行记 · RC2 验收
+# 裴秀行记 · 构建与回归测试
 
 先在根目录运行 `node peixiu/src/build.cjs`。命令在独立浏览器配置中验收单文件，使用可用的 Playwright、sharp 和本机 Edge。Windows PowerShell 可以这样执行。
 
@@ -7,8 +7,10 @@ $env:PEIXIU_BROWSER='msedge'
 node run-tests.cjs
 node run-tests.cjs --browser-only
 node tests/accept.cjs --parallel
+node tests/accept.cjs --release --parallel
 node tests/export.cjs
 node tests/breakout-test.cjs
+node tests/breakout-test.cjs peixiu/peixiu-offline.html
 node tests/factions.cjs
 node tests/viewer.cjs
 node tests/rig-cc/test-tracks.cjs
@@ -60,11 +62,11 @@ node tests/upgrade.cjs peixiu/peixiu-lite.html peixiu/peixiu-offline.html peixiu
 - discards.cjs 按实体编号核对弃牌区，覆盖双方批量弃牌、技能弃牌、连续判定、闪电转移、八卦阵、读档与洗牌。
 - peixiu/src/monthly-test.cjs 检查月卡及经典样式、角标、明暗牌、导入图片、离线导出和刷新恢复。
 - equipment-test.cjs 检查 12 种窗口的槽位、空格和缩写。upgrade.cjs 在同一网址更换两个版本，核对旧存档、备份、本地素材和正式与内测渠道隔离。
-- `accept.cjs` 覆盖两款限定和桌面、模拟手机横竖屏共六种组合。验证出杀触发普攻，仅确认采风触发技能动画，取消采风、尽览走图和桌面端回合末茂著选技均不触发。通过打开鉴赏阁、换装、刷新续局，验证画布内容持续更新，检查正式版存储隔离。
-- `export.cjs` 比较两个内嵌资源包的 SHA-256，离线重开实际导出文件。验收导出不携带牌局进度。
-- `breakout-test.cjs` 对两款限定的待机、普攻和技能抽取 18 个画面，检查出框像素、手牌数遮挡、透明区域、指针穿透和清理。截图在 `tests/breakout`。
-- `factions.cjs` 将武将框素材与正式版逐一比对。四款皮肤、三种屏幕各自验证对应的魏或晋、士兵群徽及高体力状态。
-- `viewer.cjs` 检查两份成品没有视频和远程依赖，验证独立鉴赏页的八段动作、单帧步进、进度条、倍速、快速换肤和四档尺寸。
+- `accept.cjs` 在桌面、模拟手机横屏和竖屏上分别测试三款限定皮肤，共九种组合。验证出杀触发普攻，仅确认采风触发技能动画，取消采风、尽览走图和桌面端回合末茂著选技均不触发。通过打开鉴赏阁、换装、刷新续局，验证画布内容持续更新，检查正式版存储隔离。
+- `export.cjs` 逐一比较三款限定皮肤资源包在导出前后的 SHA-256，离线重开实际导出文件。验收导出不携带牌局进度。
+- `breakout-test.cjs` 在三种屏幕上分别抽查三款限定皮肤的待机、普攻和技能，共 27 个画面，检查出框像素、手牌数遮挡、透明区域、指针穿透和清理。截图在 `tests/breakout`。
+- `factions.cjs` 将武将框素材与正式版逐一比对。在三种屏幕上检查五款皮肤的势力标记、士兵群徽和高体力状态。《地载十六州》和《步丈山河》显示魏，其余三款显示晋。
+- `viewer.cjs` 检查成品没有视频和远程依赖，验证独立鉴赏页中三款限定皮肤的十二段动作、单帧步进、进度条、倍速、快速换肤和四档尺寸。
 - `rig-memory.cjs` 在 Windows 的独立 Edge 中执行，取 1440 × 900 下封面、两套牌局、技能、鉴赏与返回六个采样点。在垃圾回收后统计本次浏览器渲染进程的私有提交量、工作集及 JS 堆，不计 GPU 进程，也不代表整机峰值。通过 `--baseline` 测本地 `backup/pre-realtime/peixiu-dingchuan-beta.html`，旧版备份不随 Git 分发。
 - `rig-cc/test-tracks.cjs` 检查 268 个原始姿态关键点，并核对新动作中笔尖运动的范围与连续性。若同级目录下有四皮合集原工程，还会核对原始笔尖位置。
 - `rig-cc/test-both-arms.cjs` 和 `rig-cc/test-lining.cjs` 需要 `@napi-rs/canvas`。前者按半帧检查 719 个姿势的关节、手臂连续性和握笔位置。后者以四倍比例检查 360 帧肩袖区域的封闭透明缺口，排除发丝与领口间的自然留白。另在鉴赏阁慢放普攻，观察抬笔和落笔时肩甲与袖褶的遮挡关系。

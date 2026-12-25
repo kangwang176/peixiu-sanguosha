@@ -11,7 +11,9 @@ const SkinCatalog=(()=>{
   {id:'dingchuan',name:'一笔定川',tier:'限定',description:'限定 · 四式',faction:'晋',
    prefix:'dc',cuts:dcCuts},
   {id:'canglong',name:'笔引苍龙',tier:'限定',description:'限定 · 四式',faction:'晋',
-   prefix:'cc',effects:{attack:'龙吼',skill:'水滴'},cuts:{entrance:[0,90],idle:[90,180],attack:[180,252],skill:[252,360]}}
+   prefix:'cc',effects:{attack:'龙吼',skill:'水滴'},cuts:{entrance:[0,90],idle:[90,180],attack:[180,252],skill:[252,360]}},
+  {id:'buzhang',name:'步丈山河',tier:'限定',description:'限定 · 四式',faction:'魏',
+   prefix:'bz',cuts:{entrance:[0,101],idle:[101,382],attack:[382,451],skill:[451,517]}}
  ];
  const find=id=>list.find(s=>s.id===id);
  const get=id=>find(id)||list[0];

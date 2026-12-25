@@ -11,7 +11,7 @@ function dimensions(b){
 }
 function bundle(){
  const map={},tags=[];
- for(const [id,paths] of [['dc',['rig-dc']],['cc',['rig-cc','rig-water']]]){
+ for(const [id,paths] of [['dc',['rig-dc']],['cc',['rig-cc','rig-water']],['bz',['rig-bz']]]){
   let body='';
   const files=map[id]={};
   function add(name,file){
@@ -23,15 +23,18 @@ function bundle(){
   }
   for(const folder of paths){
    const dir=folder+'/art/';
-   const imgs=fs.readdirSync(path.join(__dirname,dir)).filter(f=>f.endsWith('.webp')&&!/^(hem-|pose-|cc-sleeve\.)/.test(f)).sort();
+   // The legacy Canglong sheets are unused. Buzhang's hem-cloth is a live layer.
+   const imgs=fs.readdirSync(path.join(__dirname,dir)).filter(f=>
+    f.endsWith('.webp')&&!(id==='cc'&&/^(hem-|pose-|cc-sleeve\.)/.test(f))).sort();
    if(!imgs.length)throw Error('No textures in '+dir);
    for(const file of imgs)add(file,dir+file);
   }
-  for(const action of ['entrance','attack','skill'])add(action+'.mp3','skin-data/'+id+'-'+action+'.mp3');
+  // 步丈山河的风、水和纸声由 Web Audio 实时合成。
+  if(id!=='bz')for(const action of ['entrance','attack','skill'])add(action+'.mp3','skin-data/'+id+'-'+action+'.mp3');
   tags.push('<script type="application/octet-stream" id="'+id+'Rig">'+body+'</script>');
  }
- const core=['rig-dc/rig.js','rig-cc/rig.js','rig-water/rig.js','limited-rigs.js']
-   .map(f=>read(f).toString('utf8').replace(/\r\n/g,'\n')).join('\n;\n')
+ const core=['rig-dc/rig.js','rig-cc/rig.js','rig-water/rig.js','rig-bz/sound.js','limited-rigs.js']
+   .map(f=>read(f).toString('utf8')).concat(require('./rig-bz/bundle.cjs')()).join('\n;\n').replace(/\r\n/g,'\n')
    .replace('/*RIG_INDEX*/{}',()=>JSON.stringify(map));
  if(/<\/script\b/i.test(core))throw Error('Invalid script boundary');
  return {core,tags:tags.join('')};

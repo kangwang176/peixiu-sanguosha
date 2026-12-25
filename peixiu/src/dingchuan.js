@@ -97,9 +97,9 @@ const Dingchuan=(()=>{
    const w=Math.min(1600,Math.round(rect.width*dpr));size(v,w,w*9/16);
   }
   const q=Math.max(v.width/1600,v.height/900);
-  const anchor=rect.width>rect.height?(cc?.34:.38):(cc?.49:.46);
+  const anchor=skin==='buzhang'?.5:rect.width>rect.height?(cc?.34:.38):(cc?.49:.46);
   c.setTransform(q,0,0,q,(v.width-1600*q)*anchor,(v.height-900*q)*.5);
-  if(cover&&!cc){
+  if(cover&&skin==='dingchuan'){
    model.paint(c,frame,'back',q);
    c.translate(750,136);c.scale(.85,.85);c.translate(-750,0);
    model.paint(c,frame,'front',q);
@@ -119,6 +119,19 @@ const Dingchuan=(()=>{
   }
   const clip=SkinCatalog.sourceAction(p.skin,p.action);
   const hit=clip==='attack',t=frame-p.cuts[p.action][0],len=p.cuts[p.action][1]-p.cuts[p.action][0];
+  if(p.skin==='buzhang'){
+   // Follow the original day camera into the idle crop, then let the raised
+   // scroll and the brush of light extend past the portrait on both strikes.
+   const view=(cx,top,height,amount=0)=>({cx:cx*10/9,top:top*10/9,height:height*10/9,amount});
+   if(!hit&&clip!=='skill'){
+    const settle=clip==='idle'?1:smooth(58,100,t);
+    return view(743,30+50*settle,733-47*settle);
+   }
+   const lift=smooth(0,hit?18:29,t)*smooth(len-1,len-14,t);
+   const amount=smooth(0,10,t)*smooth(len-1,len-12,t);
+   if(hit)return view(763+47*lift,69+113*lift,683-105*lift,amount);
+   return view(675+94*smooth(25,39,t),85+87*lift,680-76*lift,amount);
+  }
   let zoom=1,dx=0,amount=0;
   if(hit||clip==='skill'){
    const curve=(a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t);

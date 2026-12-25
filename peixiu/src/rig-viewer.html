@@ -3,19 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>裴秀行记 · 双限定鉴赏</title>
+<title>裴秀行记 · 限定鉴赏</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0,#223d41,transparent 75%),#050e14;color:#fae6b5;font:16px 'STKaiti','KaiTi','Songti SC',serif}
 main{width:min(95vw,1600px,calc((100dvh - 184px)*16/9));padding:8px 0}
 header,footer,nav,.controls{display:flex;align-items:center;gap:10px;justify-content:space-between}
 header{margin-bottom:13px}h1{font-size:clamp(20px,2vw,30px);margin:0;display:flex;align-items:center;gap:.55em;letter-spacing:.14em;font-weight:500}
-h1 i{font-style:normal;font-size:.8em;padding:1px 2px;border:1px solid #e1c495;outline:1px solid #823c26;outline-offset:1px;color:#fff1ca;background:#93351e;letter-spacing:0}
+h1 i{font-style:normal;font-size:.8em;padding:1px 2px;border:1px solid #e1c495;outline:1px solid #704370;outline-offset:1px;color:#fff1ca;background:#532d67;letter-spacing:0}
+main[data-faction=魏] h1 i{outline-color:#3277ad;background:#154c88}
 h1 small{font-size:.56em;color:#baaa8d}
 button{background:#0b1d22;border:1px solid #8a7856;box-shadow:0 0 0 2px #08202a inset;color:#ebddc2;padding:8px 1.12em;cursor:pointer;font:inherit;letter-spacing:.06em;border-radius:3px;white-space:nowrap}
 button:hover,button:focus-visible{color:#fff8e6;border-color:#fff1bd}
 button[aria-pressed=true]{background:linear-gradient(#3d6969,#113b44);box-shadow:0 0 0 2px #113237 inset,0 0 14px #ffdc7e23;border-color:#f9d38a;color:#ffedba}
 nav button[aria-pressed=true]{background:linear-gradient(#704370,#3b2353);box-shadow:0 0 0 2px #351c35 inset}
+main[data-faction=魏] nav button[aria-pressed=true]{background:linear-gradient(#316fa5,#123961);box-shadow:0 0 0 2px #0b294c inset}
 section{position:relative;outline:1px solid #b3915c;outline-offset:3px;aspect-ratio:16/9;background:#06151b;box-shadow:0 0 28px #0009}
 canvas{display:block;width:100%;height:100%}
 section::after{content:"";pointer-events:none;position:absolute;inset:0;border:1px solid #e3d3a4c9;box-shadow:inset 0 0 18px #14111236}
@@ -25,12 +27,15 @@ p{position:absolute;inset:45% 5% auto;text-align:center;text-shadow:0 2px 4px bl
 #pos{flex:auto;min-width:40px;accent-color:#d8b675;cursor:pointer}
 output{min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
 footer{display:grid;grid-template-columns:repeat(4,1fr)}footer button{font-size:17px}footer kbd{color:#998970;margin-right:12px;font:12px Georgia,serif}
-@media(max-width:720px),(max-height:525px){
+@media(max-width:760px),(max-height:610px){
 main{width:94vw;padding:6px 0}h1 small,kbd{display:none}header{margin-bottom:10px}button,footer button{padding:8px 5px;font-size:14px;letter-spacing:0}nav{gap:5px}
 .controls{gap:4px}.controls button{padding:7px 6px}
 footer{gap:5px;grid-template-columns:repeat(2,1fr)}
 }
-@media(orientation:landscape) and (max-height:525px){
+@media(max-width:410px) and (orientation:portrait){
+header{flex-direction:column;gap:8px}nav{width:100%}nav button{flex:1}
+}
+@media(orientation:landscape) and (max-height:610px){
 main{width:min(96vw,calc(100dvh * 16/9));padding:0}
 header,.controls,footer{position:absolute;z-index:2;left:50%;transform:translateX(-50%);width:min(95vw,calc(100dvh * 16/9 - 16px));transition:opacity .25s}
 header{top:7px}h1{font-size:16px;text-shadow:1px 1px 4px #142630}
@@ -44,7 +49,7 @@ section{outline:none}
 <body><main>
 <header><h1><i>晋</i>裴秀行记 <small>限定鉴赏</small></h1>
 <nav aria-label="选择皮肤">
-<button data-skin="dingchuan">一笔定川</button><button data-skin="canglong">笔引苍龙</button>
+<button data-skin="dingchuan">一笔定川</button><button data-skin="canglong">笔引苍龙</button><button data-skin="buzhang">步丈山河</button>
 </nav></header>
 <section><canvas id="art" width="960" height="540" aria-label="皮肤动作画面"></canvas><p role="status" id="status">正在展卷…</p></section>
 <div class="controls">
@@ -80,6 +85,8 @@ section{outline:none}
  async function load(id){
   const t=++ticket;
   model?.dispose();model=null;skin=SkinCatalog.get(id);
+  $('main').dataset.faction=skin.faction;
+  $('h1 i').textContent=skin.faction;
   for(const b of document.querySelectorAll('[data-skin]'))b.setAttribute('aria-pressed',b.dataset.skin===id);
   status.hidden=false;status.textContent='正在展卷…';
   $('footer').replaceChildren(...moves.map((move,i)=>{
@@ -143,6 +150,7 @@ section{outline:none}
    e.preventDefault();running=false;offset=Math.min(duration()-.01,Math.max(0,offset+(e.key==='ArrowLeft'?-1:1)));reset();
   }
  };
- reveal();load(location.hash==='#dingchuan'?'dingchuan':'canglong');
+ const initial=SkinCatalog.find(location.hash.slice(1));
+ reveal();load(initial?.cuts?initial.id:'canglong');
 })();
 </script></body></html>

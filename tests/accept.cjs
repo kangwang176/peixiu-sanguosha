@@ -1,14 +1,16 @@
 'use strict';
 // Run offline with Node 22+, Playwright and local Chrome (or PEIXIU_BROWSER=msedge).
-// node tests/accept.cjs [file.html] [--control] [--desktop | --mobile] [--parallel]
+// node tests/accept.cjs [file.html] [--control | --release] [--desktop | --mobile] [--parallel]
 // --control checks the deterministic route against a supplied unmodified two-skin file.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {createHash}=require('node:crypto');
-const args=process.argv.slice(2),control=args.includes('--control');
-const target=path.resolve(args.find(k=>!k.startsWith('--'))||path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.html'));
+const args=process.argv.slice(2),control=args.includes('--control'),release=args.includes('--release');
+assert(!(control&&release),'旧版对照与正式版验收不可同时指定');
+const target=path.resolve(args.find(k=>!k.startsWith('--'))||path.resolve(__dirname,'../peixiu/',release?'peixiu-offline.html':'peixiu-dingchuan-beta.html'));
+const local=release?'':'dc-beta-',otherChannel=release?'dc-beta-':'';
 const url=pathToFileURL(target).href;
-const tmp=path.resolve(__dirname,'.tmp'),out=path.resolve(__dirname,control?'control':args.includes('--parallel')?'parallel':'results');
+const tmp=path.resolve(__dirname,'.tmp'),out=path.resolve(__dirname,control?'control':args.includes('--parallel')?'parallel':'results',release?'release':'.');
 for(const f of [tmp,out])fs.mkdirSync(f,{recursive:true});
 for(const k of ['TMP','TEMP','TMPDIR'])process.env[k]=tmp;
 const {chromium}=require('playwright');
@@ -21,7 +23,7 @@ const card=id=>'#cards .card[data-i="'+id+'"]';
 const hero=id=>'#sheet [data-hero-skin="'+id+'"]';
 const tab=id=>'#sheet [data-gal-tab="'+id+'"]';
 const expectedSkins=control?['default','xingyu']:Object.keys(skins);
-const protect={
+const protect=Object.fromEntries(Object.entries({
  'peixiu-table-fk160-v4':'original-current',
  'peixiu-table-fk160-v4-previous':'original-backup',
  'peixiu-table-fk160-v4-unreadable':'original-rejected',
@@ -29,7 +31,7 @@ const protect={
  'peixiu-atlas-seals-v1':'ffffffffffffffff',
  'river-atlas-portraits-v2:original:me':'original-image',
  'river-atlas-portraits-v2:original:bot':'original-image'
-};
+}).map(([k,v])=>[otherChannel+k,v]));
 async function exercise(browser,device,width,height,skin){
  const phone=device!=='desktop';
  // Each case has an empty incognito origin in a fresh temporary browser profile.
@@ -45,7 +47,7 @@ async function exercise(browser,device,width,height,skin){
  const close=()=>click('#sheet [data-c=close]');
  const phase=w=>page.waitForFunction(q=>g.phase===q&&Junzheng.valid(g),w);
  const state=()=>page.evaluate(()=>JSON.stringify([g,selected,localStorage.getItem(scriptKey)]));
- const prefix=device+(skin==='canglong'?'-canglong':'');
+ const prefix=device+(control||skin==='dingchuan'?'':'-'+skin);
  const shot=label=>page.screenshot({path:path.join(out,prefix+'-'+label+'.jpg'),quality:88,type:'jpeg',timeout:12000});
  async function checkMenu(attr){
    const rows=await page.locator('#sheet [data-'+attr+']').evaluateAll((items,attr)=>
@@ -57,10 +59,10 @@ async function exercise(browser,device,width,height,skin){
  const safety=async()=>{
    const saved=await page.evaluate(keys=>({values:keys.map(k=>localStorage.getItem(k)),keys:[scriptKey,previousKey,rejectedKey],db:window.__betaDb||[]}),Object.keys(protect));
    if(!control){
-    assert.deepEqual(saved.values,Object.values(protect),'内测版不得改写正式版存储');
-    assert.deepEqual(saved.keys,['','-previous','-unreadable'].map(s=>'dc-beta-peixiu-table-fk160-v4'+s),'内测原有存档键必须保持可读');
-    assert(saved.keys.every(k=>!(k in protect)),'内测版必须有独立的存档、备份和损坏记录');
-    assert(!saved.db.includes('river-atlas-card-art-v1'),'内测版的卡面库不应打开正式版数据库');
+    assert.deepEqual(saved.values,Object.values(protect),'不得改写另一渠道的存储');
+    assert.deepEqual(saved.keys,['','-previous','-unreadable'].map(s=>local+'peixiu-table-fk160-v4'+s),'原有存档键必须保持可读');
+    assert(saved.keys.every(k=>!(k in protect)),'两版必须有独立的存档、备份和损坏记录');
+    assert(!saved.db.includes(otherChannel+'river-atlas-card-art-v1'),'不得打开另一渠道的卡面库');
    }
    result.storage={keys:saved.keys,db:saved.db};
  };
@@ -73,7 +75,7 @@ async function exercise(browser,device,width,height,skin){
  const calls=()=>page.evaluate(()=>window.__calls);
  const animations=control?null:require('./motion.cjs')({page,device,click,shot,mark,result,skin});
  try{
-   // Pre-seed production keys in *this context only*, once. Never open a real
+   // Pre-seed the other channel in *this context only*, once. Never open a real
    // profile or modify the user's localStorage. A reload must not reset sentinels.
    await page.addInitScript(values=>{
      if(location.protocol!=='file:')return;
@@ -90,12 +92,12 @@ async function exercise(browser,device,width,height,skin){
    await page.locator('#startGame').waitFor();
    assert(await page.locator('#continueGame').isHidden());
    assert.deepEqual(await page.evaluate(()=>[localStorage.getItem(scriptKey),SealBook.summary().count]),[null,0]);
-   if(!control)assert.equal(await active(),'dingchuan','无偏好时仍默认穿戴一笔定川');
+   if(!control)assert.equal(await active(),release?'default':'dingchuan','无偏好时默认皮肤有误');
    await safety();await click(studio);
    await checkMenu('hero-skin');
    for(const k of [...expectedSkins.filter(id=>id!==skin),skin])await choose(k);
    await close();
-   if(!control)assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('dc-beta-peixiu-studio-v1')).heroSkin),skin);
+   if(!control)assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).heroSkin,local+'peixiu-studio-v1'),skin);
    await page.reload();await page.locator('#startGame').waitFor();
    assert.equal(await active(),skin);assert(await page.locator('#continueGame').isHidden());
    if(animations){await animations.cover();await shot('cover')}

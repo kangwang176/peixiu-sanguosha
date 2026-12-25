@@ -1403,6 +1403,13 @@ const LiveSkin=(()=>{
 
  // ==================== 9. 16:9 「典藏皮肤鉴赏阁」双品阶挂载控制器 ====================
  const SKIN_INFO={
+  buzhang:{
+   id:'buzhang',name:'步丈山河 · 裴秀',shortName:'步丈山河',
+   badge:'限定',badgeCls:'limited',subtitle:'魏 · 限定动态皮肤',
+   bio:'白鸟掠过舟头，红叶随水而下。裴秀停桨展图，循着岸线，细看两山之间的水路。',
+   rigNote:'开局时乘舟登场。出【杀】时金光掠过图卷，确认【采风】换牌后，山水从卷中展开。',
+   hasXray:false
+  },
   canglong:{
    id:'canglong',name:'笔引苍龙 · 裴秀',shortName:'笔引苍龙',
    badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',

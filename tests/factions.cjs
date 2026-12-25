@@ -1,6 +1,6 @@
 'use strict';
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url'),assert=require('node:assert/strict'),sharp=require('sharp'),crypto=require('node:crypto');
-const {limited,skins,timeline}=require('./limited.cjs');
+const {limited,skins,timeline,faction}=require('./limited.cjs');
 const out=path.resolve(__dirname,'results'),base=fs.readFileSync(path.resolve(__dirname,'../peixiu/peixiu-offline.html'),'utf8'),target=path.resolve(process.argv[2]||path.join(__dirname,'../peixiu/peixiu-dingchuan-beta.html')),html=fs.readFileSync(target,'utf8');
 fs.mkdirSync(out,{recursive:true});
 const evidence={sha256:crypto.createHash('sha256').update(html).digest('hex'),assets:[],runs:[]};
@@ -19,7 +19,7 @@ assert.equal(evidence.assets.length,6);
   await p.waitForFunction(()=>g.phase==='play'&&document.getElementById('dcPortrait')?.dataset.action==='idle');
   assert.equal(await p.evaluate(()=>Court.heroSkin),'dingchuan');
   for(const id of [...limited,'default','xingyu']){
-   const [name,key]=id==='default'?['魏','olWeiFlag']:['晋','olJinFlag'];
+   const name=faction(id),key=name==='魏'?'olWeiFlag':'olJinFlag';
    if(id!=='dingchuan')await p.evaluate(x=>Court.setHeroSkin(x),id);
    let media=null;
    if(limited.includes(id)){
@@ -56,7 +56,7 @@ assert.equal(evidence.assets.length,6);
    evidence.runs.push({mode,id,media,...info});
    assert(info.me.matches&&info.foe.matches&&info.me.visible&&info.foe.visible);
    assert.deepEqual(info.text,[name,'群'].sort());assert.equal(info.hp,8);
-   if(media)await p.screenshot({path:path.join(out,mode+(id==='canglong'?'-canglong':'')+'-factions.jpg'),quality:92});
+   if(media)await p.screenshot({path:path.join(out,mode+(id==='dingchuan'?'':'-'+id)+'-factions.jpg'),quality:92});
    if(mode==='desktop'){
     for(let [j,sel] of ['#theirs .portrait','#mine'].entries()){
      const r=await p.locator(sel).boundingBox();

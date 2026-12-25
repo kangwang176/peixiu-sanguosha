@@ -1,17 +1,18 @@
 html[data-hero-skin=dingchuan]{--limitCover:var(--dcHomeStill);--limitPose:var(--dcPose)}
 html[data-hero-skin=canglong]{--limitCover:var(--ccHomeStill);--limitPose:var(--ccPose)}
-/* 限定内测皮肤，所有改动限制在新入口与新皮肤。 */
+html[data-hero-skin=buzhang]{--limitCover:var(--bzHomeStill);--limitPose:var(--bzPose)}
+/* 限定皮肤的封面、牌桌与鉴赏阁共用静态后备图。 */
 #welcome .dc-preview{
  color:#f8dfad;background:none;padding:.26em 0;cursor:pointer;
  font:inherit;letter-spacing:.22em;text-shadow:0 2px 6px #181025;border:none;box-shadow:none
 }
 #welcome .dc-preview:hover{color:#fff7db;text-shadow:0 0 14px #f8d579}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #welcome .welcome-art{
+html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
  background:var(--limitCover) 46% top/cover no-repeat!important;overflow:hidden;
  filter:contrast(1.04) saturate(1.04);pointer-events:none
 }
 @media (min-aspect-ratio:6/5) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #welcome .welcome-art{
+ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
   top:0;right:0;bottom:0;aspect-ratio:auto;height:100dvh;width:min(77vw,177.77dvh);
   background-position:38% center!important;
   mask-image:linear-gradient(90deg,transparent 0%,#0003 24%,#000 49%);
@@ -19,26 +20,26 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #w
  }
 }
 /* Keep the four characters and the seal on one line, also with a fallback font. */
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]) #welcomeTitle{white-space:nowrap}
+html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcomeTitle{white-space:nowrap}
 @media(orientation:landscape) and (min-height:691px) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]) #welcomeTitle{font-size:min(9.45vw,13.4dvh,146px)}
+ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcomeTitle{font-size:min(9.45vw,13.4dvh,146px)}
 }
 @media(orientation:landscape) and (max-height:525px) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]) #welcome .welcome-bio{width:78%}
+ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcome .welcome-bio{width:78%}
 }
 #dcPortrait,#dcCover,#dcGallery{
  position:absolute;inset:0;width:100%;height:100%;
  pointer-events:none;display:block;z-index:0;max-width:none
 }
 #dcPortrait[hidden],#dcCover[hidden],#dcGallery[hidden]{display:none!important}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #mine .artbox{
+html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #mine .artbox{
  background:var(--limitPose) center top/cover no-repeat,#1e1b28!important;overflow:hidden
 }
 html[data-hero-skin=canglong]:not(.custom-me) #mine .artbox{
  background-size:auto 141.5%!important;background-position:44% 29%!important
 }
 #dcPortrait{height:100%;transform:none}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .art-preview.me{background:var(--limitPose) center top/cover no-repeat!important}
+html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) .art-preview.me{background:var(--limitPose) center top/cover no-repeat!important}
 #dcGallery{object-fit:contain;object-position:center;z-index:1}
 .dc-exhibit .gal-stage-frame{background:var(--dcStill) center/cover no-repeat}
 .dc-exhibit :is(.gal-main-canvas,.gal-breakout-canvas,.gal-limited-seal){visibility:hidden}
@@ -59,14 +60,22 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
 .gal-tab-thumb.canglong,.hero-skin-pick .skin-thumb.canglong{
  background:var(--ccPose) 47% 12%/cover no-repeat
 }
+.gal-tab-thumb.buzhang,.hero-skin-pick .skin-thumb.buzhang{
+ background:var(--bzPose) center top/cover no-repeat
+}
+.dc-exhibit[data-preview-skin=buzhang] .gal-stage-frame{background-image:var(--bzHomeStill)}
+.gal-tab[data-gal-tab=buzhang] .dc-tag{background:#164780}
+.dc-exhibit[data-preview-skin=buzhang] .gal-state-pill.burst{background:linear-gradient(105deg,#1a5283df,#0d2547cc)}
+.dc-exhibit[data-preview-skin=buzhang] .gal-fx-btn.active{background:linear-gradient(#316fa5,#123961)}
 .dc-exhibit[data-preview-skin=canglong] .gal-stage-frame{background-image:var(--ccStill)}
 #dcBreakout{position:fixed;display:block;z-index:120;max-width:none;max-height:none;pointer-events:none}
 @media (min-aspect-ratio:6/5){
  html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{background-position:34% center!important}
 }
-.skin-cabinet .gal-tabs{flex-wrap:nowrap}
+html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{background-position:center!important}
+.skin-cabinet .gal-tabs{flex-wrap:nowrap;min-width:0}
 .skin-cabinet .gal-tab small{white-space:nowrap}
-@media(max-width:1100px){
+@media(max-width:1180px){
  .skin-cabinet .gal-tab{gap:6px;padding:5px 7px}
  .skin-cabinet .gal-tabs{gap:6px}
  .skin-cabinet .gal-tab .gal-lim-tag{display:none}
@@ -75,10 +84,14 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
  .skin-cabinet .gal-tab small,.skin-cabinet .gal-tab.equipped .gal-eq-tag{display:none}
  .skin-cabinet .gal-tab.equipped b:after{content:' ✓';color:#ffdf8a;font-size:11px}
 }
+/* 给五字原皮多留一字宽，窄屏的五款皮肤仍在同一行。 */
+@media(max-width:620px), (orientation:portrait){
+ .skin-cabinet .gal-tabs{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr));flex:auto}
+}
 @media(max-width:620px){
- .skin-cabinet .gal-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:auto}
+ .skin-cabinet .gal-tabs{gap:3px}
  .skin-cabinet .gal-tab{justify-content:center;padding:7px 2px}
- .skin-cabinet .gal-tab b{font-size:clamp(10.5px,3.1vw,13px);letter-spacing:0}
+ .skin-cabinet .gal-tabs .gal-tab b{font-size:clamp(11px,3.4vw,13px);letter-spacing:0}
  .skin-cabinet .gal-tab-thumb{display:none}
  .skin-cabinet .gal-custom-btn{font-size:11px;padding:3px 8px}
 }
@@ -93,7 +106,12 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
 @media(max-width:620px){
  .skin-cabinet .gal-tab.equipped b:after{position:absolute;top:-6px;right:0;background:#482453;border-radius:50%;line-height:13px;width:13px;text-align:center}
 }
-@media(min-width:621px) and (max-width:744px){
+@media(max-width:520px) and (orientation:landscape){
+ html.mob-land .gal-topbar{flex-wrap:wrap}
+ html.mob-land .gal-tabs{gap:3px}
+ html.mob-land .gal-tab{padding-inline:2px}
+}
+@media(min-width:621px) and (max-width:840px){
  .skin-cabinet .gal-tab-thumb{display:none}
 }
 @media(min-width:621px) and (max-width:900px){
@@ -102,10 +120,11 @@ html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) .a
 }
 /* 窄屏时把笔锋和龙首一并留在封面内，水面向下融入标题背景。 */
 @media(orientation:portrait) and (max-aspect-ratio:3/5){
- html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{
-  height:min(105vw,51dvh);background-position:49% top!important;
+ html:is([data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
+  height:min(105vw,51dvh);
   mask-image:linear-gradient(transparent,#000 7%,#000 42%,transparent 95%)
  }
+ html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{background-position:49% top!important}
 }
 @media(max-height:435px){
  html.mob-land .dc-exhibit .gal-bio-box{display:none}
@@ -120,7 +139,7 @@ html.mob-port #sheet:has(.skin-cabinet){
  width:min(94vw,724px);max-height:94dvh;overflow-x:hidden
 }
 @media (orientation:portrait) and (min-width:521px){
- .skin-cabinet .gal-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-basis:100%}
+ .skin-cabinet .gal-tabs{flex-basis:100%}
  .skin-cabinet .gal-tab{justify-content:center;padding:5px}
  .skin-cabinet .gal-custom-btn{width:100%}
  .skin-cabinet .gal-tab .gal-lim-tag,.skin-cabinet .gal-tab.equipped .gal-eq-tag{display:none}
@@ -138,4 +157,4 @@ html.mob-port #sheet:has(.skin-cabinet){
  html.mob-land #sheet .dc-exhibit .gal-skin-title small{display:none}
 }
 
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong]):not(.custom-me) #mine .artbox:after{animation:none!important;content:none}
+html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #mine .artbox:after{animation:none!important;content:none}

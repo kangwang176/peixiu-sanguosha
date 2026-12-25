@@ -20,7 +20,7 @@ function installTileScale(assets,index){
 // source so that a second copy of the base64 is not kept alive in V8.
 const LimitedRigs=(()=>{
  const index=/*RIG_INDEX*/{};
- const idOf=skin=>skin==='dingchuan'?'dc':'cc';
+ const idOf=skin=>SkinCatalog.get(skin).prefix;
  const bin=(id,name)=>{
   const [offset,count]=index[id][name],el=document.getElementById(id+'Rig');
   const text=el.firstChild?.length>=offset+count?el.firstChild.substringData(offset,count):el.textContent.slice(offset,offset+count);
@@ -100,7 +100,7 @@ const LimitedRigs=(()=>{
      if(stale()){dispose();return null}
     }
    }
-   model=id==='dc'?DCModel(assets):waterModel(assets);
+   model=id==='dc'?DCModel(assets):id==='bz'?BZModel(assets,SkinCatalog.get(skin).cuts):waterModel(assets);
    return {skin,bytes,count:files.length,reduced,dispose,
     get backend(){return model?.backend||'canvas2d'},
     paint(ctx,frame,pass='scene',q=1){
@@ -111,15 +111,22 @@ const LimitedRigs=(()=>{
  }
  // Action-length audio only. There is no muted soundtrack or decoder at idle.
  function effects(){
-  let current=null;
+  let current=null,foley;
   function stop(){
+   foley?.stop();
    if(!current)return;
    const {url,player}=current;current=null;
    player.onended=player.onerror=null;player.pause();player.removeAttribute('src');player.load();URL.revokeObjectURL(url);
   }
   function play(skin,action,offset=0,speed=1){
    stop();
-   if(action==='idle'||typeof Audio==='undefined')return;
+   if(action==='idle')return;
+   if(skin==='buzhang'){
+    foley??=BZSound();
+    foley.play(action,offset,speed);
+    return;
+   }
+   if(typeof Audio==='undefined')return;
    const clip=SkinCatalog.sourceAction(skin,action);
    const blob=new Blob([bin(idOf(skin),clip+'.mp3')],{type:'audio/mpeg'});
    const url=URL.createObjectURL(blob),player=new Audio(url);

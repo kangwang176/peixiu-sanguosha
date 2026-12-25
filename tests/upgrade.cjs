@@ -2,6 +2,7 @@
 // node tests/upgrade.cjs previous-main.html candidate.html [beta.html]
 // Use a fresh offline browser context. A route swaps local builds at the SAME URL.
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
+const {skins}=require('./limited.cjs');
 const [before,release,beta]=process.argv.slice(2);
 assert(before&&release,'node tests/upgrade.cjs previous-main.html candidate.html [beta.html]');
 const old=fs.readFileSync(before),next=fs.readFileSync(release);
@@ -108,9 +109,9 @@ async function run(){
   await clean.route('**/*',r=>r.request().url()===url?r.fulfill({body:next,contentType:'text/html; charset=utf-8'}):r.abort());
   const q=await clean.newPage();q.on('pageerror',e=>errors.push(e.message));
   await q.goto(url);
-  assert.deepEqual(await q.evaluate(()=>[Court.heroSkin,document.getElementById('continueGame').hidden,SkinCatalog.list.map(s=>s.id)]),['default',true,['default','xingyu','dingchuan','canglong']]);
+  assert.deepEqual(await q.evaluate(()=>[Court.heroSkin,document.getElementById('continueGame').hidden,SkinCatalog.list.map(s=>s.id)]),['default',true,Object.keys(skins)]);
   assert.deepEqual(errors,[]);
-  console.log('PASS 正式版新玩家默认原皮、四款皮肤顺序与无档首页');
+  console.log('PASS 正式版新玩家默认原皮、皮肤顺序与无档首页');
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

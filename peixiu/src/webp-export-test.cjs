@@ -56,7 +56,7 @@ async function run(browser,id,fp,fixture){
    const dst=fs.readFileSync(r.out,'utf8'),all=getImages(dst),expected=getImages(src)
    r.exportSize=Buffer.byteLength(dst);r.originalWebPs=expected.length
    for(const sha of expected)assert(all.includes(sha))
-   assert.equal(r.originalWebPs,28) // 含两张苍龙和三张定川封面、静态立绘
+   assert.equal(r.originalWebPs,30) // 含苍龙 2 张、定川 3 张、步丈山河 2 张封面和静态立绘
    await click('#sheet [data-c=close]')
    mark(r,'导入立绘、实际下载、校验内嵌 WebP')
   }

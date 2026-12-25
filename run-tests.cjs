@@ -51,8 +51,14 @@ for(const target of [html,'peixiu/peixiu-offline.html']){
 const delivered=fs.readFileSync(target,'utf8');
 const meta=JSON.parse(fs.readFileSync('peixiu/src/wide-rig/layers_meta.json','utf8'));
 const files=[...Object.keys(meta).map(k=>'xy-'+k),'xy-bg','scene','portraits','atlasink','peixiuXingyu','ink0','ink1','ink2','ink3','basic-sheet',
- 'ccHomeStill','ccPose','dcHomeStill','dcPose','dcStill'];
+ 'ccHomeStill','ccPose','dcHomeStill','dcPose','dcStill','bzHomeStill','bzPose'];
 for(const k of files)assert(delivered.includes(';base64,'+fs.readFileSync('peixiu/src/skin-data/'+k+'.webp').toString('base64')),k);
+const bzDir='peixiu/src/rig-bz/art';
+const bzPack=delivered.match(/id="bzRig">([^<]+)</)?.[1];
+assert(bzPack,'步丈山河资源包缺失');
+for(const file of fs.readdirSync(bzDir).filter(f=>f.endsWith('.webp'))){
+ assert(bzPack.includes(fs.readFileSync(path.join(bzDir,file)).toString('base64')),file+' 未打包到步丈山河');
+}
 assert.equal((delivered.match(/data:image\/jpeg;base64,/g)||[]).length,0);
 assert.equal((delivered.match(/data:image\/webp;base64,/g)||[]).length,files.length+1);
 assert.equal((delivered.match(/data:image\/png;base64,/g)||[]).length,9);

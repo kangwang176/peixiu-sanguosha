@@ -22,7 +22,7 @@ function checksums(exported){
    assert(data.length>0);assert.equal(sha256,sum(asset(source,key)),key+' 贴图包导出不完整');
    bySkin[id]={bytes:data.length,sha256};
  }
- assert.notEqual(bySkin.dingchuan.sha256,bySkin.canglong.sha256);
+ assert.equal(new Set(Object.values(bySkin).map(v=>v.sha256)).size,limited.length,'限定皮贴图包应互不相同');
  return bySkin;
 }
 async function playing(p,id,element,action){
