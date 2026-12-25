@@ -32,7 +32,7 @@ const Dingchuan=(()=>{
   if(!p||!Object.hasOwn(p.cuts,action))return;
   retract(p);p.action=action;p.start=null;p.frame=p.cuts[action][0];
   const data=p.v.dataset;
-  data.action=action;data.ready='0';data.effect=SkinCatalog.get(p.skin).effects?.[action]||action;
+  data.action=action;data.ready='0';data.effect=action;
   if(p.cab){p.cab.state=action;p.cab.updateHud()}
   if(p===active){soundFX.stop();last=0}
  }
@@ -59,18 +59,17 @@ const Dingchuan=(()=>{
    if(raf)cancelAnimationFrame(raf);raf=0;
    release();return;
   }
-  const reduced=!p.cab&&!p.cover;
-  const key=p.skin+(reduced?'-small':'');
-  if(model?.key!==key&&loading!==key&&!p.failed){
+  const key=p.skin;
+  if(model?.skin!==key&&loading!==key&&!p.failed){
    release();loading=key;
    const ticket=epoch;
-   LimitedRigs.open(p.skin,reduced,()=>ticket!==epoch).then(rig=>{
+   LimitedRigs.open(p.skin,()=>ticket!==epoch).then(rig=>{
     if(ticket!==epoch){rig?.dispose();return}
-    loading=null;model=rig;model.key=key;
+    loading=null;model=rig;
     if(active&&!raf)raf=requestAnimationFrame(tick);
    }).catch(e=>{if(ticket===epoch)fail(active,e)});
   }
-  if(model?.key===key&&!raf)raf=requestAnimationFrame(tick);
+  if(model?.skin===key&&!raf)raf=requestAnimationFrame(tick);
  }
  function fail(p,e){
   release();soundFX.stop();retract(p);
@@ -86,7 +85,7 @@ const Dingchuan=(()=>{
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  }
  function full(p,frame,rect){
-  const {ctx:c,v,cover,skin}=p,cc=skin==='canglong';
+  const {ctx:c,v,cover}=p;
   // The gallery always shows all of the 16:9 stage. On the cover, crop
   // around the character without allocating pixels outside its visible box.
   const dpr=Math.min(window.devicePixelRatio||1,1.65);
@@ -97,60 +96,24 @@ const Dingchuan=(()=>{
    const w=Math.min(1600,Math.round(rect.width*dpr));size(v,w,w*9/16);
   }
   const q=Math.max(v.width/1600,v.height/900);
-  const anchor=skin==='buzhang'?.5:rect.width>rect.height?(cc?.34:.38):(cc?.49:.46);
-  c.setTransform(q,0,0,q,(v.width-1600*q)*anchor,(v.height-900*q)*.5);
-  if(cover&&skin==='dingchuan'){
-   model.paint(c,frame,'back',q);
-   c.translate(750,136);c.scale(.85,.85);c.translate(-750,0);
-   model.paint(c,frame,'front',q);
-  }else model.paint(c,frame,'scene',q);
+  c.setTransform(q,0,0,q,(v.width-1600*q)*.5,(v.height-900*q)*.5);
+  model.paint(c,frame,'scene',q);
   c.resetTransform();
  }
- const pan=[[0,830,280,620],[12,830,280,620],[17,854,257,598],[21,856,198,570],[26,837,173,548],
-  [30,806,160,542],[33,777,138,540],[37,750,49,540],[42,742,0,543],[48,745,0,551],[56,738,18,574],
-  [66,735,97,567],[67,984,0,842]];
  function camera(p,frame){
-  const cc=p.skin==='canglong';
-  if(cc&&frame<68.15){
-   if(frame>=67)return {cx:984,top:0,height:842,amount:0};
-   let i=1;while(i<pan.length-1&&frame>pan[i][0])i++;
-   const a=pan[i-1],b=pan[i],k=(frame-a[0])/(b[0]-a[0]);
-   return {cx:a[1]+(b[1]-a[1])*k,top:a[2]+(b[2]-a[2])*k,height:a[3]+(b[3]-a[3])*k,amount:0};
-  }
-  const clip=SkinCatalog.sourceAction(p.skin,p.action);
+  const clip=p.action;
   const hit=clip==='attack',t=frame-p.cuts[p.action][0],len=p.cuts[p.action][1]-p.cuts[p.action][0];
-  if(p.skin==='buzhang'){
-   // Follow the original day camera into the idle crop, then let the raised
-   // scroll and the brush of light extend past the portrait on both strikes.
-   const view=(cx,top,height,amount=0)=>({cx:cx*10/9,top:top*10/9,height:height*10/9,amount});
-   if(!hit&&clip!=='skill'){
-    const settle=clip==='idle'?1:smooth(58,100,t);
-    return view(743,30+50*settle,733-47*settle);
-   }
-   const lift=smooth(0,hit?18:29,t)*smooth(len-1,len-14,t);
-   const amount=smooth(0,10,t)*smooth(len-1,len-12,t);
-   if(hit)return view(763+47*lift,69+113*lift,683-105*lift,amount);
-   return view(675+94*smooth(25,39,t),85+87*lift,680-76*lift,amount);
+  // Follow the original day camera into the idle crop, then let the raised
+  // scroll and the brush of light extend past the portrait on both strikes.
+  const view=(cx,top,height,amount=0)=>({cx:cx*10/9,top:top*10/9,height:height*10/9,amount});
+  if(!hit&&clip!=='skill'){
+   const settle=clip==='idle'?1:smooth(58,100,t);
+   return view(743,30+50*settle,733-47*settle);
   }
-  let zoom=1,dx=0,amount=0;
-  if(hit||clip==='skill'){
-   const curve=(a,b,c,d)=>smooth(a,b,t)*smooth(d,c,t);
-   const rise=cc?(hit?curve(0,21,37,71):curve(0,32,68,107)):(hit?curve(0,26,48,89):curve(0,43,95,149));
-   const punch=cc?(hit?curve(16,26,32,57):curve(34,49,60,90)):(hit?curve(20,40,48,79):curve(40,69,85,124));
-   amount=curve(0,cc?14:19,len-(hit?19:26),len-1);
-   if(cc){
-    // Hold room for the right whiskers while the coil is visible. The cast
-    // comes back in towards the brush as the coil dissolves into droplets.
-    const arc=curve(0,11,hit?60:93,len-1)*(hit?1:1-curve(31,45,60,74));
-    return {cx:757+294*arc+17*punch,top:31+59*rise+45*punch,height:636+318*arc+12*rise,amount};
-   }
-   zoom+=.15*rise+.12*punch;
-   dx=7*rise+14*punch;
-  }
-  // The cropped card camera places the eye line near 1/6 and belt near 1/2.
-  if(cc)return {cx:757,top:31,height:636,amount};
-  const height=900/zoom;
-  return {cx:742+dx*height/450,top:900-height,height,amount};
+  const lift=smooth(0,hit?18:29,t)*smooth(len-1,len-14,t);
+  const amount=smooth(0,10,t)*smooth(len-1,len-12,t);
+  if(hit)return view(763+47*lift,69+113*lift,683-105*lift,amount);
+  return view(675+94*smooth(25,39,t),85+87*lift,680-76*lift,amount);
  }
  // 出框画布和遮罩跟随已旋转的 body，武将框、手牌数和名牌须在同一逻辑坐标系内。
  function skinBounds(el){
@@ -164,10 +127,7 @@ const Dingchuan=(()=>{
    document.body.append(canvas);
   }
   const e=p.edge,{canvas,trim:c}=e;
-  const height=box.height,scale=height/450,cc=p.skin==='canglong';
-  // Let the expanding rings and the cast droplets finish beyond the old
-  // stage. Grow only up and left, keeping the portrait and badges anchored.
-  const W=cc?1000:832,H=cc?732:640,cx=W-257;
+  const scale=box.height/450,W=832,H=640,cx=W-257;
   const left=box.left+box.width*.5-cx*scale,top=box.bottom-H*scale;
   const badge=skinBounds(document.querySelector('#mine .handpill'));
   const title=skinBounds(p.v.closest('.portrait')?.querySelector('.ribbon'));
@@ -197,7 +157,7 @@ const Dingchuan=(()=>{
   }
   // Soften the outside limit of the available artwork.
   c.globalCompositeOperation='source-over';
-  for(const [dx,dy,a,b] of [[1,0,0,cc?89:135],[0,1,0,50],[0,-1,-H,(cc?128:178)-H],[-1,0,-W,35-W]]){
+  for(const [dx,dy,a,b] of [[1,0,0,135],[0,1,0,50],[0,-1,-H,178-H],[-1,0,-W,35-W]]){
    const g=c.createLinearGradient(a*dx,a*dy,b*dx,b*dy);
    g.addColorStop(0,'#000');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,0,W,H);
   }
@@ -210,12 +170,10 @@ const Dingchuan=(()=>{
   const q=v.height/cam.height;
   const ox=v.width*.5-cam.cx*q,oy=-cam.top*q;
   c.setTransform(q,0,0,q,ox,oy);
-  if(p.skin==='canglong'&&cam.top+cam.height>900)c.scale(1,(cam.top+cam.height)/900);
   model.paint(c,frame,'back',q);
   c.resetTransform();
   const paintActor=(ctx,x,y)=>{
    ctx.setTransform(q,0,0,q,x+ox,y+oy);
-   if(p.skin==='dingchuan'){ctx.translate(742,88);ctx.scale(.975,.975);ctx.translate(-742,0)}
    model.paint(ctx,frame,'front',q);ctx.resetTransform();
   };
   if(cam.amount<=0){retract(p);paintActor(c,0,0);return}

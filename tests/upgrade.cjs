@@ -85,6 +85,7 @@ async function run(){
    await load(fs.readFileSync(beta));await checkArt(betaArt.original);
    assert(!await visible(),'beta opened a formal game');
    assert.equal(await p.evaluate(()=>scriptKey),prefix+oldKey);
+   assert.equal(await p.evaluate(()=>Court.heroSkin),'default','旧内测限定皮应回退至原皮');
    await p.click('#startGame');await p.fill('#soldierHp','13');await p.click('#sheet [data-c=start]');
    await p.waitForFunction(()=>g.phase==='play'&&localStorage.getItem(scriptKey));
    assert.deepEqual(await snapshot(false),primary,'beta edited formal data');
@@ -110,8 +111,37 @@ async function run(){
   const q=await clean.newPage();q.on('pageerror',e=>errors.push(e.message));
   await q.goto(url);
   assert.deepEqual(await q.evaluate(()=>[Court.heroSkin,document.getElementById('continueGame').hidden,SkinCatalog.list.map(s=>s.id)]),['default',true,Object.keys(skins)]);
-  assert.deepEqual(errors,[]);
   console.log('PASS 正式版新玩家默认原皮、皮肤顺序与无档首页');
+  // Replay the previous build's saved game with each historical appearance.
+  // Use isolated storage so that a custom portrait cannot mask the selected skin.
+  for(const [namespace,bytes] of [['',next],...(beta?[[prefix,fs.readFileSync(beta)]]:[])]){
+   const c=await browser.newContext({offline:true,serviceWorkers:'block'});
+   await c.route('**/*',r=>r.request().url()===url?r.fulfill({body:bytes,contentType:'text/html; charset=utf-8'}):r.abort());
+   const page=await c.newPage();
+   page.on('pageerror',e=>errors.push(e.message));
+   const key=namespace+'peixiu-studio-v1',gameKey=namespace+oldKey;
+   await page.goto(url);
+   assert.equal(await page.evaluate(()=>Court.heroSkin),namespace?'buzhang':'default');
+   for(const [id,expected] of Object.entries({dingchuan:'default',canglong:'default',chisu:'xingyu',xingyu:'xingyu',buzhang:'buzhang',default:'default'})){
+    const pref=JSON.stringify({heroSkin:id,scene:'ember',quiet:true,audio:false,legStatic:true});
+    await page.evaluate(([key,pref,gameKey,game])=>{
+     localStorage.setItem(key,pref);
+     localStorage.setItem(gameKey,game);
+    },[key,pref,gameKey,primary[oldKey]]);
+    await page.reload();
+    await page.locator('#continueGame').waitFor();
+    assert.deepEqual(await page.evaluate(([k,gk])=>[Court.heroSkin,document.documentElement.dataset.heroSkin,
+     document.documentElement.dataset.scene,Court.legStatic,Court.audioChoice,localStorage.getItem(k),localStorage.getItem(gk)],
+     [key,gameKey]),[expected,expected,'ember',true,false,pref,primary[oldKey]],namespace+id);
+    await page.click('#continueGame');
+    await page.waitForFunction(()=>g.phase==='play');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(JSON.stringify(g))),JSON.parse(primary[oldKey]).g,namespace+id+' 续局内容改变');
+    assert.equal(await page.evaluate(()=>Court.heroSkin),expected);
+   }
+   await c.close();
+   console.log('PASS',namespace?'内测版':'正式版','旧限定皮回到原皮，已有三款与传说旧标识可用，外观偏好及牌局保留');
+  }
+  assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

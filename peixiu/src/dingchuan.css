@@ -1,5 +1,3 @@
-html[data-hero-skin=dingchuan]{--limitCover:var(--dcHomeStill);--limitPose:var(--dcPose)}
-html[data-hero-skin=canglong]{--limitCover:var(--ccHomeStill);--limitPose:var(--ccPose)}
 html[data-hero-skin=buzhang]{--limitCover:var(--bzHomeStill);--limitPose:var(--bzPose)}
 /* 限定皮肤的封面、牌桌与鉴赏阁共用静态后备图。 */
 #welcome .dc-preview{
@@ -7,72 +5,51 @@ html[data-hero-skin=buzhang]{--limitCover:var(--bzHomeStill);--limitPose:var(--b
  font:inherit;letter-spacing:.22em;text-shadow:0 2px 6px #181025;border:none;box-shadow:none
 }
 #welcome .dc-preview:hover{color:#fff7db;text-shadow:0 0 14px #f8d579}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
- background:var(--limitCover) 46% top/cover no-repeat!important;overflow:hidden;
+html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{
+ background:var(--limitCover) center/cover no-repeat!important;overflow:hidden;
  filter:contrast(1.04) saturate(1.04);pointer-events:none
 }
 @media (min-aspect-ratio:6/5) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
+ html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{
   top:0;right:0;bottom:0;aspect-ratio:auto;height:100dvh;width:min(77vw,177.77dvh);
-  background-position:38% center!important;
   mask-image:linear-gradient(90deg,transparent 0%,#0003 24%,#000 49%);
   -webkit-mask-composite:source-over;mask-composite:add
  }
 }
 /* Keep the four characters and the seal on one line, also with a fallback font. */
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcomeTitle{white-space:nowrap}
+html[data-hero-skin=buzhang] #welcomeTitle{white-space:nowrap}
 @media(orientation:landscape) and (min-height:691px) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcomeTitle{font-size:min(9.45vw,13.4dvh,146px)}
+ html[data-hero-skin=buzhang] #welcomeTitle{font-size:min(9.45vw,13.4dvh,146px)}
 }
 @media(orientation:landscape) and (max-height:525px) {
- html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]) #welcome .welcome-bio{width:78%}
+ html[data-hero-skin=buzhang] #welcome .welcome-bio{width:78%}
 }
 #dcPortrait,#dcCover,#dcGallery{
  position:absolute;inset:0;width:100%;height:100%;
  pointer-events:none;display:block;z-index:0;max-width:none
 }
 #dcPortrait[hidden],#dcCover[hidden],#dcGallery[hidden]{display:none!important}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #mine .artbox{
+html[data-hero-skin=buzhang]:not(.custom-me) #mine .artbox{
  background:var(--limitPose) center top/cover no-repeat,#1e1b28!important;overflow:hidden
 }
-html[data-hero-skin=canglong]:not(.custom-me) #mine .artbox{
- background-size:auto 141.5%!important;background-position:44% 29%!important
-}
 #dcPortrait{height:100%;transform:none}
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) .art-preview.me{background:var(--limitPose) center top/cover no-repeat!important}
+html[data-hero-skin=buzhang]:not(.custom-me) .art-preview.me{background:var(--limitPose) center top/cover no-repeat!important}
 #dcGallery{object-fit:contain;object-position:center;z-index:1}
-.dc-exhibit .gal-stage-frame{background:var(--dcStill) center/cover no-repeat}
+.dc-exhibit .gal-stage-frame{background:var(--bzHomeStill) center/cover no-repeat}
 .dc-exhibit :is(.gal-main-canvas,.gal-breakout-canvas,.gal-limited-seal){visibility:hidden}
 .dc-exhibit .gal-state-pill{color:#ffe4ba}
 .dc-exhibit .gal-state-pill.burst{background:linear-gradient(105deg,#482456df,#1b132acc)}
 .dc-exhibit .gal-fx-btn.active{background:linear-gradient(180deg,#704780,#412242);color:#fff6d9;box-shadow:inset 0 0 0 1px #f1c481}
 .dc-exhibit .gal-fx-btn span:first-child{letter-spacing:.35em}
-.dc-exhibit[data-preview-skin=canglong] :is([data-gal-fx=attack],[data-gal-fx=skill]) span:first-child{letter-spacing:.03em;white-space:nowrap}
-@media(max-width:900px),(max-height:520px){
- .dc-exhibit[data-preview-skin=canglong] .gal-fx-btn{padding-inline:4px;font-size:12px}
- .dc-exhibit[data-preview-skin=canglong] :is([data-gal-fx=attack],[data-gal-fx=skill]) .gal-play-ico{display:none}
-}
 .gal-tag.dc-tag,.gal-lim-tag.dc-tag{background:#633376;color:#ffe9b6;border:1px solid #d3a96c}
-.gal-tab-thumb.dingchuan,.hero-skin-pick .skin-thumb.dingchuan{
- background:var(--dcStill) 46% 0/auto 188% no-repeat
-}
 .skin-cabinet .gal-tab{min-width:0;white-space:nowrap}
-.gal-tab-thumb.canglong,.hero-skin-pick .skin-thumb.canglong{
- background:var(--ccPose) 47% 12%/cover no-repeat
-}
 .gal-tab-thumb.buzhang,.hero-skin-pick .skin-thumb.buzhang{
  background:var(--bzPose) center top/cover no-repeat
 }
-.dc-exhibit[data-preview-skin=buzhang] .gal-stage-frame{background-image:var(--bzHomeStill)}
 .gal-tab[data-gal-tab=buzhang] .dc-tag{background:#164780}
 .dc-exhibit[data-preview-skin=buzhang] .gal-state-pill.burst{background:linear-gradient(105deg,#1a5283df,#0d2547cc)}
 .dc-exhibit[data-preview-skin=buzhang] .gal-fx-btn.active{background:linear-gradient(#316fa5,#123961)}
-.dc-exhibit[data-preview-skin=canglong] .gal-stage-frame{background-image:var(--ccStill)}
 #dcBreakout{position:fixed;display:block;z-index:120;max-width:none;max-height:none;pointer-events:none}
-@media (min-aspect-ratio:6/5){
- html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{background-position:34% center!important}
-}
-html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{background-position:center!important}
 .skin-cabinet .gal-tabs{flex-wrap:nowrap;min-width:0}
 .skin-cabinet .gal-tab small{white-space:nowrap}
 @media(max-width:1180px){
@@ -84,9 +61,9 @@ html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{background-po
  .skin-cabinet .gal-tab small,.skin-cabinet .gal-tab.equipped .gal-eq-tag{display:none}
  .skin-cabinet .gal-tab.equipped b:after{content:' ✓';color:#ffdf8a;font-size:11px}
 }
-/* 给五字原皮多留一字宽，窄屏的五款皮肤仍在同一行。 */
+/* 给五字原皮多留一字宽，窄屏的三款皮肤仍在同一行。 */
 @media(max-width:620px), (orientation:portrait){
- .skin-cabinet .gal-tabs{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr));flex:auto}
+ .skin-cabinet .gal-tabs{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr));flex:auto}
 }
 @media(max-width:620px){
  .skin-cabinet .gal-tabs{gap:3px}
@@ -118,13 +95,12 @@ html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{background-po
  .skin-cabinet .gal-tabs{display:flex}
  .skin-cabinet .gal-custom-btn{width:auto}
 }
-/* 窄屏时把笔锋和龙首一并留在封面内，水面向下融入标题背景。 */
+/* 窄屏时让水面向下融入标题背景。 */
 @media(orientation:portrait) and (max-aspect-ratio:3/5){
- html:is([data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #welcome .welcome-art{
+ html[data-hero-skin=buzhang]:not(.custom-me) #welcome .welcome-art{
   height:min(105vw,51dvh);
   mask-image:linear-gradient(transparent,#000 7%,#000 42%,transparent 95%)
  }
- html[data-hero-skin=canglong]:not(.custom-me) #welcome .welcome-art{background-position:49% top!important}
 }
 @media(max-height:435px){
  html.mob-land .dc-exhibit .gal-bio-box{display:none}
@@ -157,4 +133,4 @@ html.mob-port #sheet:has(.skin-cabinet){
  html.mob-land #sheet .dc-exhibit .gal-skin-title small{display:none}
 }
 
-html:is([data-hero-skin=dingchuan],[data-hero-skin=canglong],[data-hero-skin=buzhang]):not(.custom-me) #mine .artbox:after{animation:none!important;content:none}
+html[data-hero-skin=buzhang]:not(.custom-me) #mine .artbox:after{animation:none!important;content:none}

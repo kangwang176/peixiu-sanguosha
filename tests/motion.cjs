@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {timeline,limited,faction}=require('./limited.cjs');
+const {timeline,faction}=require('./limited.cjs');
 const portrait='#dcPortrait',gal='#dcGallery';
 module.exports=({page,device,click,shot,mark,result,skin})=>{
  const desktop=device==='desktop';
@@ -22,7 +22,7 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
    const {frameImage,...row}=await handle.jsonValue();await handle.dispose();
    assert.equal(row.stats.active,selector.slice(1));
    assert(row.stats.textures>0&&row.stats.decodedBytes>0);
-   assert.equal(row.effect,expected==='canglong'?({attack:'龙吼',skill:'水滴'}[action]||action):action);
+   assert.equal(row.effect,action);
    const [left,top,w,h]=row.box,{width,height}=page.viewportSize();
    assert(left<width&&top<height&&left+w>0&&top+h>0,'画布在视口外');
    assert(Math.abs(row.width/row.height-w/h)<.055,'画布被非等比拉伸');
@@ -47,30 +47,26 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
        CustomArt.download();
      }finally{HTMLAnchorElement.prototype.click=save}
      const html=await exported;
-     if(!html||/<video\b|data:video\//i.test(html))return '页面异常';
+     if(!html||/<video\b|data:video\/|id="(?:cc|dc)Rig"/i.test(html))return '页面异常';
      const index=html.indexOf('id="'+id+'"');
      if(index<0)return '未嵌入骨骼贴图';
      const start=html.indexOf('>',index)+1,end=html.indexOf('</script>',start);
      return html.slice(start,end)===document.getElementById(id).textContent?'ok':'贴图包内容不一致';
    },prefix+'Rig');
    assert.equal(status,'ok');
-   mark('自定义导出保持内嵌贴图和音频完整');
+   mark('自定义导出仅含步丈山河动皮包，内嵌贴图完整');
  }
  async function gallery(){
-   // Switch models without leaving the gallery.
-   const other=limited.find(id=>id!==skin);
-   await click('#sheet [data-gal-tab="'+other+'"]');
-   await click(effect('idle'));await observe(gal,'idle',true,other);
+   await click('#sheet [data-gal-tab="'+skin+'"]');
+   await click(effect('idle'));await observe(gal,'idle');
+   await click('#sheet [data-gal-tab=default]');await absent(gal);
+   assert.equal(await page.locator('#sheet [data-gal-fx]:visible').count(),0);
    await click('#sheet [data-gal-tab="'+skin+'"]');
    assert((await page.locator('.gal-skin-title').innerText()).includes(name));
    assert((await page.locator('.gal-skin-title small').textContent()).startsWith(faction(skin)),'鉴赏阁势力有误');
    assert.deepEqual((await page.locator('#sheet [data-gal-fx]:visible').evaluateAll(xs=>xs.map(x=>x.dataset.galFx))).sort(),Object.keys(cuts).sort());
    for(const name of Object.keys(cuts)){
-     if(skin==='canglong'&&['attack','skill'].includes(name)){
-       const button=page.locator(effect(name));
-       assert((await button.innerText()).includes(name==='attack'?'龙吼':'水滴'));
-       assert(await button.evaluate(b=>b.scrollWidth<=b.clientWidth+1),'按钮文字溢出');
-     }
+     assert(await page.locator(effect(name)).evaluate(b=>b.scrollWidth<=b.clientWidth+1),'按钮文字溢出');
      await click(effect(name));
      await observe(gal,name);
      if(name==='idle')await shot('gallery');
@@ -99,9 +95,6 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
  }
  async function notBurst(){await observe(portrait,'idle',false)}
  async function continueGame(){await observe(portrait,'idle',false)}
- async function switched(other){
-   await absent(gal);await observe(portrait,'idle',false,other);
- }
  async function old(id){
    await absent(portrait);await absent(gal);
    // Exercise the exact adapter used by actions on a non-limited skin.
@@ -112,5 +105,5 @@ module.exports=({page,device,click,shot,mark,result,skin})=>{
    }
    if(id==='default')assert.equal(await page.locator('#mine .live-skin-canvas:visible').count(),0);
  }
- return {cover,gallery,start,battle,notBurst,continueGame,switched,old,verifyExport};
+ return {cover,gallery,start,battle,notBurst,continueGame,old,verifyExport};
 };

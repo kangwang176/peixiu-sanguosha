@@ -7,6 +7,7 @@ fs.mkdirSync(out,{recursive:true});
 for(const f of [file,path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.html'),path.resolve(__dirname,'../peixiu/peixiu-offline.html')]){
  const html=fs.readFileSync(f,'utf8');
  assert(!/<video\b|data:video\/|\.mp4\b|\.webm\b|src=["']https?:/i.test(html),f+' 包含视频或远程依赖');
+ assert(!/id="(?:cc|dc)Rig"|一笔定川|笔引苍龙/.test(html),'发现历史皮肤');
  for(const id of limited)assert.equal(html.split('id="'+timeline(id).prefix+'Rig"').length,2,id+' 骨骼包缺失或重复');
 }
 (async()=>{
@@ -17,7 +18,7 @@ for(const f of [file,path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.htm
   p.on('pageerror',e=>problems.push(e.message));
   p.on('request',r=>{if(/^https?:/.test(r.url()))problems.push(r.url())});
   await p.goto(pathToFileURL(file).href);
-  assert.deepEqual(await p.locator('[data-skin]').evaluateAll(items=>items.map(b=>b.dataset.skin)),limited);
+  assert.deepEqual(await p.locator('button[data-skin]').evaluateAll(items=>items.map(b=>b.dataset.skin)),limited);
   for(const id of limited.slice().reverse()){
    await p.click('[data-skin="'+id+'"]');
    assert.equal(await p.textContent('h1 i'),faction(id));
@@ -40,8 +41,11 @@ for(const f of [file,path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.htm
   }
   await p.click('#speed');assert.equal(await p.innerText('#speed'),'0.5×');
   await p.click('#audio');await p.click('#play');
-  await p.click('[data-skin=canglong]');await p.click('[data-skin=buzhang]');await p.click('[data-skin=dingchuan]');await p.click('[data-skin=canglong]');
-  await p.waitForFunction(()=>document.querySelector('#art').dataset.skin==='canglong'&&!document.querySelector('p').getClientRects().length);
+  for(const key of ['3','1','4','2'])await p.keyboard.press(key);
+  await p.waitForFunction(()=>{
+   const d=document.querySelector('#art').dataset;
+   return d.skin==='buzhang'&&d.action==='idle'&&!document.querySelector('p').getClientRects().length;
+  });
   for(const [width,height] of [[320,568],[390,844],[844,390],[1152,768]]){
    await p.setViewportSize({width,height});
    await p.waitForTimeout(180);
@@ -49,6 +53,6 @@ for(const f of [file,path.resolve(__dirname,'../peixiu/peixiu-dingchuan-beta.htm
    assert(sizes[0]<=width+1&&sizes[1]<=height+1,JSON.stringify({width,height,sizes}));
   }
   assert.deepEqual(problems,[]);
-  console.log('PASS 三款限定鉴赏，断网、十二段动作、定帧、步进、倍速、音效开关、快速换肤及四种屏幕');
+  console.log('PASS 步丈山河鉴赏，断网、四段动作、定帧、步进、倍速、音效开关、快速切换动作及四种屏幕');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

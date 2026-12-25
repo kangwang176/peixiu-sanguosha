@@ -6,7 +6,7 @@ assert(Number(process.versions.node.split('.')[0])>=22,'需要 Node.js 22 或更
 process.chdir(__dirname);
 const html='reports/extended-test.html';
 const steps=[
- 'verify.cjs','tests/cloth-buffer.cjs','peixiu/src/build.cjs','peixiu/src/build.cjs --extended '+html,'verify.cjs','peixiu/src/deck-test.cjs',
+ 'verify.cjs','peixiu/src/build.cjs','peixiu/src/build.cjs --extended '+html,'verify.cjs','peixiu/src/deck-test.cjs',
  'peixiu/src/terrain-test.cjs','peixiu/src/compact-test.cjs','peixiu/src/reference-test.cjs','peixiu/src/card-zip-test.cjs','peixiu/src/junzheng-test.cjs',
  'peixiu/src/duel-test.cjs 5000','peixiu/src/duel-test.cjs 5000 compact','peixiu/src/duel-test.cjs 5000 reference','peixiu/src/ui-test.cjs '+html,'peixiu/src/art-test.cjs '+html,
  'peixiu/src/pair-test.cjs','peixiu/src/rules-test.cjs','peixiu/src/session-test.cjs 1000','peixiu/src/session-test.cjs 1000 compact','peixiu/src/session-test.cjs 1000 reference'
@@ -47,12 +47,14 @@ for(const step of steps){
 }
 checkBaseline();
 console.log('\nPASS 原始 data/ 下 '+baseline.length+' 个文件的 SHA-256 未变。'+(archive?'已核对交接快照。':'Git 副本不含历史快照。'));
-for(const target of [html,'peixiu/peixiu-offline.html']){
+for(const target of [html,'peixiu/peixiu-offline.html','peixiu/peixiu-dingchuan-beta.html']){
 const delivered=fs.readFileSync(target,'utf8');
 const meta=JSON.parse(fs.readFileSync('peixiu/src/wide-rig/layers_meta.json','utf8'));
 const files=[...Object.keys(meta).map(k=>'xy-'+k),'xy-bg','scene','portraits','atlasink','peixiuXingyu','ink0','ink1','ink2','ink3','basic-sheet',
- 'ccHomeStill','ccPose','dcHomeStill','dcPose','dcStill','bzHomeStill','bzPose'];
+ 'bzHomeStill','bzPose'];
 for(const k of files)assert(delivered.includes(';base64,'+fs.readFileSync('peixiu/src/skin-data/'+k+'.webp').toString('base64')),k);
+assert.deepEqual([...delivered.matchAll(/<script type="application\/octet-stream" id="(\w+)">/g)].map(m=>m[1]),['bzRig']);
+assert(!/一笔定川|笔引苍龙|CCActor\(|CCWater\(|DCModel\(|--(?:cc|dc)(HomeStill|Pose|Still)\b/.test(delivered),'历史限定皮资源混入成品');
 const bzDir='peixiu/src/rig-bz/art';
 const bzPack=delivered.match(/id="bzRig">([^<]+)</)?.[1];
 assert(bzPack,'步丈山河资源包缺失');

@@ -49,7 +49,7 @@ async function exercise(browser,device,width,height,skin){
  const close=()=>click('#sheet [data-c=close]');
  const phase=w=>page.waitForFunction(q=>g.phase===q&&Junzheng.valid(g),w);
  const state=()=>page.evaluate(()=>JSON.stringify([g,selected,localStorage.getItem(scriptKey)]));
- const prefix=device+(control||skin==='dingchuan'?'':'-'+skin);
+ const prefix=device+(control?'':'-'+skin);
  const shot=label=>page.screenshot({path:path.join(out,prefix+'-'+label+'.jpg'),quality:88,type:'jpeg',timeout:12000});
  async function checkMenu(attr){
    const rows=await page.locator('#sheet [data-'+attr+']').evaluateAll((items,attr)=>
@@ -94,7 +94,7 @@ async function exercise(browser,device,width,height,skin){
    await page.locator('#startGame').waitFor();
    assert(await page.locator('#continueGame').isHidden());
    assert.deepEqual(await page.evaluate(()=>[localStorage.getItem(scriptKey),SealBook.summary().count]),[null,0]);
-   if(!control)assert.equal(await active(),release?'default':'dingchuan','无偏好时默认皮肤有误');
+   if(!control)assert.equal(await active(),release?'default':'buzhang','无偏好时默认皮肤有误');
    await safety();await click(studio);
    await checkMenu('hero-skin');
    for(const k of [...expectedSkins.filter(id=>id!==skin),skin])await choose(k);
@@ -164,13 +164,6 @@ async function exercise(browser,device,width,height,skin){
    if(animations)await animations.battle('skill','采风');
    mark('尽览、雁门落印、取消采风、确认采风换牌');
    const before=await state();
-   if(animations){
-    const other=limited.find(id=>id!==skin);
-    await click('#mine .skin-shirt');await click(tab(other));await click('[data-gal-equip]');await click('.gal-actions [data-c=close]');
-    assert.equal(await active(),other);assert.equal(await state(),before);
-    await animations.switched(other);
-    mark('局内直接换到'+skins[other]+'，牌局和存档完全一致');
-   }
    await click('#mine .skin-shirt');await click(tab('default'));await click('[data-gal-equip]');await click('.gal-actions [data-c=close]');
    assert.equal(await active(),'default');assert.equal(await state(),before);
    if(animations)await animations.old('default');
@@ -180,13 +173,14 @@ async function exercise(browser,device,width,height,skin){
    assert(await page.locator('#mine .live-skin-canvas').isVisible());
    if(animations)await animations.old('xingyu');
    mark('局内改回经典和传说后牌局完全一致');
+   if(animations){
+    if(!phone)await animations.verifyExport();
+    await click('#mine .skin-shirt');await click(tab(skin));await click('[data-gal-equip]');await click('.gal-actions [data-c=close]');
+    assert.equal(await active(),skin);assert.equal(await state(),before);
+    await animations.continueGame();
+    mark('换回'+skins[skin]+'，待机恢复，牌局和存档完全一致');
+   }
    if(!phone){
-    if(animations){
-     await animations.verifyExport();
-     await click('#mine .skin-shirt');await click(tab(skin));await click('[data-gal-equip]');await click('.gal-actions [data-c=close]');
-     assert.equal(await state(),before);
-     await animations.continueGame();
-    }
     await page.evaluate(()=>{window.__calls=[]});
     await click('#command [data-c=end]');await phase('discard');
     await click('#command [data-c=auto]');await click(confirm);await phase('choice');

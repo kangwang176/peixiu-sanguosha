@@ -1401,27 +1401,13 @@ const LiveSkin=(()=>{
   if(Dingchuan.supports(activeSkin()))Dingchuan.burst(kind);
  }
 
- // ==================== 9. 16:9 「典藏皮肤鉴赏阁」双品阶挂载控制器 ====================
+ // ==================== 9. 16:9 「典藏皮肤鉴赏阁」挂载控制器 ====================
  const SKIN_INFO={
   buzhang:{
    id:'buzhang',name:'步丈山河 · 裴秀',shortName:'步丈山河',
    badge:'限定',badgeCls:'limited',subtitle:'魏 · 限定动态皮肤',
    bio:'白鸟掠过舟头，红叶随水而下。裴秀停桨展图，循着岸线，细看两山之间的水路。',
    rigNote:'开局时乘舟登场。出【杀】时金光掠过图卷，确认【采风】换牌后，山水从卷中展开。',
-   hasXray:false
-  },
-  canglong:{
-   id:'canglong',name:'笔引苍龙 · 裴秀',shortName:'笔引苍龙',
-   badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
-   bio:'长风拂袖，江水倒悬。裴秀引笔过山峡，苍龙随笔势破浪而出。',
-   rigNote:'开局时苍龙出水。出【杀】时苍龙怒吼，确认【采风】换牌后，水滴从笔尖飞出。',
-   hasXray:false
-  },
-  dingchuan:{
-   id:'dingchuan',name:'一笔定川 · 裴秀',shortName:'一笔定川',
-   badge:'限定',badgeCls:'limited',subtitle:'晋 · 限定动态皮肤',
-   bio:'展卷看山河，落笔定川流。裴秀在群峰间提笔，一道水脉循着笔锋化作青龙。',
-   rigNote:'开局时登场，出【杀】时唤起青龙，采风换牌成功时挥笔。演出结束后自动回到待机。',
    hasXray:false
   },
   xingyu:{
@@ -1479,7 +1465,7 @@ const LiveSkin=(()=>{
    const legStatic=isLegStatic();
    const pill=rootEl.querySelector('.gal-state-pill');
    const txt=rootEl.querySelector('.gal-state-txt');
-   if(txt)txt.textContent=Dingchuan.supports(gObj.skin)?info.shortName+' · '+Dingchuan.names[gObj.state]+(SkinCatalog.get(gObj.skin).effects?.[gObj.state]?' · '+SkinCatalog.get(gObj.skin).effects[gObj.state]:''):info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
+   if(txt)txt.textContent=Dingchuan.supports(gObj.skin)?info.shortName+' · '+Dingchuan.names[gObj.state]:info.isStatic?'经典静态 · 原画赏析':(legStatic?'传说静态 · 高清原画赏析':'传说动态 · 原地柔动赏析');
    if(pill)pill.classList.toggle('burst',Dingchuan.supports(gObj.skin)&&gObj.state!=='idle');
    const hideFx=!!info.isStatic||!!info.noFxPanel;
    const fxHead=rootEl.querySelector('.gal-fx-head'),fxGrid=rootEl.querySelector('.gal-fx-grid');
@@ -1487,8 +1473,7 @@ const LiveSkin=(()=>{
    if(fxGrid){
     fxGrid.hidden=hideFx;
     fxGrid.querySelectorAll('[data-gal-fx]').forEach(b=>{
-     const action=b.dataset.galFx,effect=SkinCatalog.get(gObj.skin).effects?.[action];
-     const label=Dingchuan.names[action]+(effect?' · '+effect:'');
+     const action=b.dataset.galFx,label=Dingchuan.names[action];
      b.title=label;b.setAttribute('aria-label',label);
      const caption=b.querySelector('span:first-child');
      if(caption&&caption.textContent!==label)caption.textContent=label;

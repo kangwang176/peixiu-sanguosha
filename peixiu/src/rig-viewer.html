@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>裴秀行记 · 限定鉴赏</title>
+<title>裴秀行记 · 步丈山河限定鉴赏</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0,#223d41,transparent 75%),#050e14;color:#fae6b5;font:16px 'STKaiti','KaiTi','Songti SC',serif}
@@ -47,9 +47,9 @@ section{outline:none}
 @media(max-width:380px){h1{font-size:16px}.controls button{font-size:11px}output{min-width:66px;font-size:12px}}
 </style></head>
 <body><main>
-<header><h1><i>晋</i>裴秀行记 <small>限定鉴赏</small></h1>
+<header><h1><i>魏</i>裴秀行记 <small>限定鉴赏</small></h1>
 <nav aria-label="选择皮肤">
-<button data-skin="dingchuan">一笔定川</button><button data-skin="canglong">笔引苍龙</button><button data-skin="buzhang">步丈山河</button>
+<button data-skin="buzhang">步丈山河</button>
 </nav></header>
 <section><canvas id="art" width="960" height="540" aria-label="皮肤动作画面"></canvas><p role="status" id="status">正在展卷…</p></section>
 <div class="controls">
@@ -90,14 +90,14 @@ section{outline:none}
   for(const b of document.querySelectorAll('[data-skin]'))b.setAttribute('aria-pressed',b.dataset.skin===id);
   status.hidden=false;status.textContent='正在展卷…';
   $('footer').replaceChildren(...moves.map((move,i)=>{
-   const b=document.createElement('button'),k=document.createElement('kbd'),effect=skin.effects?.[move];
+   const b=document.createElement('button'),k=document.createElement('kbd');
    b.dataset.move=move;k.textContent=i+1;
-   b.append(k,['登场','待机','普攻','技能'][i]+(effect?' · '+effect:''));
+   b.append(k,['登场','待机','普攻','技能'][i]);
    b.onclick=()=>select(move);return b;
   }));
   select('entrance');
   try{
-   const rig=await LimitedRigs.open(id,false,()=>t!==ticket);
+   const rig=await LimitedRigs.open(id,()=>t!==ticket);
    if(t!==ticket){rig?.dispose();return}
    model=rig;status.hidden=true;reset();
   }catch(e){status.textContent='贴图加载失败，请重新选择皮肤。';console.error(e)}
@@ -151,6 +151,6 @@ section{outline:none}
   }
  };
  const initial=SkinCatalog.find(location.hash.slice(1));
- reveal();load(initial?.cuts?initial.id:'canglong');
+ reveal();load(initial?.cuts?initial.id:'buzhang');
 })();
 </script></body></html>

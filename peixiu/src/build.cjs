@@ -9,13 +9,13 @@ function uri(f){
 }
 require('./compile-pack.cjs').generate();
 const {core,tags}=require("./pack-rigs.cjs").bundle();
-const textures={ccHomeStill:'canglong-cover.jpg',ccPose:'canglong-pose.jpg',dcHomeStill:'dingchuan-cover.jpg',dcPose:'dingchuan-pose.jpg',dcStill:'dingchuan.jpg',scene:'desk2.jpg',portraits:'pairArt.jpg',atlasink:'landArt.jpg',zhouArt:'zhou-map.webp',pawn:'peixiu-pawn.png',peixiuXingyu:'peixiu-skin-xingyu.jpg',olPortraitOnly:'ol-portrait-only.png',olLeftCol:'ol-left-col.png',olRightCap:'ol-right-cap.png',olWeiFlag:'ol-wei-flag.png',olJinFlag:'ol-jin-flag.png',olQunBadge:'ol-qun-badge.png',ink0:'ink/classic0.png',ink1:'ink/classic1.png',ink2:'ink/classic2.png',ink3:'ink/classic3.png','basic-sheet':'ink/sheet0.png'};
+const textures={scene:'desk2.jpg',portraits:'pairArt.jpg',atlasink:'landArt.jpg',zhouArt:'zhou-map.webp',pawn:'peixiu-pawn.png',peixiuXingyu:'peixiu-skin-xingyu.jpg',olPortraitOnly:'ol-portrait-only.png',olLeftCol:'ol-left-col.png',olRightCap:'ol-right-cap.png',olWeiFlag:'ol-wei-flag.png',olJinFlag:'ol-jin-flag.png',olQunBadge:'ol-qun-badge.png',ink0:'ink/classic0.png',ink1:'ink/classic1.png',ink2:'ink/classic2.png',ink3:'ink/classic3.png','basic-sheet':'ink/sheet0.png'};
 for(const k of Object.keys(textures))if(fs.existsSync(path.join(__dirname,'skin-data',k+'.webp')))textures[k]='skin-data/'+k+'.webp';
 textures.bzHomeStill='skin-data/bzHomeStill.webp';
 textures.bzPose='skin-data/bzPose.webp';
 textures.monthlyFace='ink/monthly-face.svg';
 textures.monthlyBack='ink/monthly-back.svg';
-const css=':root{'+Object.entries(textures).map(([key,file])=>'--'+key+':url('+uri(file)+')').join(';')+';--ccStill:var(--ccHomeStill)}\n'+read('theme.css')+'\n'+read('table.css')+'\n'+read('catalog.css')+'\n'+read('card-art.css')+'\n'+read('cards.css')+'\n'+read('planner.css')+'\n'+read('polish.css')+'\n'+read('court.css')+'\n'+read('seals.css')+'\n'+read('journey-fx.css')+'\n'+read('vip.css')+'\n'+read('hand-choice.css')+'\n'+read('card-flow.css')+'\n'+read('landscape.css')+'\n'+read('zhou-map.css')+'\n'+read('dingchuan.css')+'\n'+read('judgment.css');
+const css=':root{'+Object.entries(textures).map(([key,file])=>'--'+key+':url('+uri(file)+')').join(';')+'}\n'+read('theme.css')+'\n'+read('table.css')+'\n'+read('catalog.css')+'\n'+read('card-art.css')+'\n'+read('cards.css')+'\n'+read('planner.css')+'\n'+read('polish.css')+'\n'+read('court.css')+'\n'+read('seals.css')+'\n'+read('journey-fx.css')+'\n'+read('vip.css')+'\n'+read('hand-choice.css')+'\n'+read('card-flow.css')+'\n'+read('landscape.css')+'\n'+read('zhou-map.css')+'\n'+read('dingchuan.css')+'\n'+read('judgment.css');
 // Refuse a release when a faction texture is referenced by the UI but not bundled.
 for(const [,key] of css.matchAll(/var\(--(ol[A-Z]\w*)\)/g)){
  if(!textures[key]||!css.includes('--'+key+':url(data:image/png;base64,'))throw Error('Missing portrait texture: '+key);
@@ -41,7 +41,7 @@ const src=jsList.map(f=>{
  let s=read(f).replace(/\r\n/g,'\n');
  if(!beta){
   s=s.replace(/'dc-beta-(?=peixiu-|river-atlas-)/g,()=>{stores++;return "'"});
-  if(f==='court.js')s=s.replace("heroSkin:'dingchuan'","heroSkin:'default'").replace(' · 内测  〉',' · 鉴赏  〉');
+  if(f==='court.js')s=s.replace("heroSkin:'buzhang'","heroSkin:'default'").replace(' · 内测  〉',' · 鉴赏  〉');
  }
  if(f==='dingchuan.js')s=core+'\n;\n'+s;
  if(f==='live-skin.js')s=s.replace('/*WIDE_RIG_START*/null/*WIDE_RIG_END*/',()=>wideRigJson);
@@ -51,7 +51,7 @@ if(/<\/script[ >]/i.test(src)) throw Error('Unexpected script close');
 new Function(src);
 if(!beta&&(stores!==5||src.includes('dc-beta-')))throw Error('Unexpected number of beta stores: '+stores);
 const frame=beta?read('frame.html'):read('frame.html').replace('data-channel="beta"','data-channel="release"')
- .replace('裴秀行记 · 内测版','裴秀行记').replace('一笔定川 · 内测  〉','地载十六州 · 鉴赏  〉');
+ .replace('裴秀行记 · 内测版','裴秀行记').replace('步丈山河 · 内测  〉','地载十六州 · 鉴赏  〉');
 const icon=uri('peixiu-icon.png');
 const page=frame.replace('/*SKIN_MEDIA*/',()=>tags).replaceAll('/*ICON*/',()=>icon).replace('/*STYLE*/',()=>css).replace('/*CORE*/',()=>src).replace(/\r\n/g,'\n');
 fs.writeFileSync(file,page);console.log(file,fs.statSync(file).size);

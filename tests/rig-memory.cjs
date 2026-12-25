@@ -45,17 +45,20 @@ const report={file:path.basename(file),bytes:fs.statSync(file).size,channel,view
   const r={label,id,processes:proc.length,privateMiB:sum('PrivateMemorySize64'),workingMiB:sum('WorkingSet64'),jsMiB:mib(usedSize),embedderMiB:mib(embedderHeapUsedSize),backingMiB:mib(backingStorageSize),stats};
   report.steps.push(r);console.log(label,r.privateMiB,r.workingMiB,r.jsMiB);
  }
- await sample('cover','dingchuan','idle','#dcCover');
+ const first=old?'dingchuan':'buzhang',second=old?'canglong':'buzhang';
+ await sample('cover',first,'idle','#dcCover');
  await page.click('#startGame');await page.click('#sheet [data-c=start]');
- await sample('game','dingchuan','idle');
- await page.evaluate(()=>Court.setHeroSkin('canglong'));
- await sample('switch','canglong','idle');
+ await sample('game',first,'idle');
+ await page.evaluate(()=>Court.setHeroSkin('default'));
+ await page.waitForSelector('#dcPortrait',{state:'detached'});
+ await page.evaluate(id=>Court.setHeroSkin(id),second);
+ await sample('switch',second,'idle');
  await page.evaluate(()=>Dingchuan.burst('skill'));
- await sample('burst','canglong','skill');
+ await sample('burst',second,'skill');
  await page.click('#mine .skin-shirt');await page.click('#sheet [data-gal-fx=idle]');
- await sample('gallery','canglong','idle','#dcGallery');
+ await sample('gallery',second,'idle','#dcGallery');
  await page.click('.gal-actions [data-c=close]');
- await sample('resume','canglong','idle');
+ await sample('resume',second,'idle');
  assert.deepEqual(errors,[]);
  fs.mkdirSync(path.join(base,'tests/results'),{recursive:true});
  fs.writeFileSync(path.join(base,'tests/results/rig-memory-'+(old?'before':'after')+'.json'),JSON.stringify(report,null,2));

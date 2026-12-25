@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
 const {pathToFileURL}=require('node:url')
 const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'../peixiu/peixiu-dingchuan-beta.html'))).href+'#map=1&seed=2524&demo=1&layout=reference'
 const {limited,timeline}=require('./limited.cjs')
-const samples={canglong:[125,205,306],dingchuan:[174,423,296],buzhang:[140,411,495]}
+const samples={buzhang:[140,411,495]}
 assert.deepEqual(Object.keys(samples).sort(),limited.slice().sort())
 const dir=__dirname+'/breakout/'
 fs.mkdirSync(dir,{recursive:true})

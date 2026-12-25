@@ -16,7 +16,7 @@ const asset=(html,id)=>{
 };
 function checksums(exported){
  const source=fs.readFileSync(file,'utf8'),bySkin={};
- assert(!/<video\b|data:video\//i.test(exported));
+ assert(!/<video\b|data:video\/|id="(?:cc|dc)Rig"/i.test(exported));
  for(const id of limited){
    const key=timeline(id).prefix+'Rig',data=asset(exported,key),sha256=sum(data);
    assert(data.length>0);assert.equal(sha256,sum(asset(source,key)),key+' 贴图包导出不完整');
@@ -48,13 +48,17 @@ async function playing(p,id,element,action){
  try{
    const p=await browserPage();
    await p.goto(pathToFileURL(file).href+route);
+   const initial=await p.evaluate(()=>document.documentElement.dataset.channel==='beta'?'buzhang':'default');
+   assert.equal(await p.evaluate(()=>Court.heroSkin),initial);
    await p.click('#startGame');await p.click('#sheet [data-c=start]');
    await p.click('nav [data-c=art]');
    await p.waitForFunction(()=>!CustomArt.busy());
    assert.deepEqual(await p.locator('[data-art-preset]').evaluateAll(items=>items.map(x=>[x.dataset.artPreset,x.textContent.trim()])),Object.entries(skins));
    // Switch skins before exporting.
-   await p.click('[data-art-preset=canglong]');
-   await playing(p,'canglong','dcPortrait','idle');
+   await p.click('[data-art-preset=xingyu]');
+   assert.equal(await p.evaluate(()=>Court.heroSkin),'xingyu');
+   await p.click('[data-art-preset=buzhang]');
+   await playing(p,'buzhang','dcPortrait','idle');
    const [download]=await Promise.all([p.waitForEvent('download'),p.click('[data-art=export]')]);
    await download.saveAs(shell);
    assert.equal(await download.failure(),null);
@@ -65,10 +69,10 @@ async function playing(p,id,element,action){
      const q=await browserPage();
      await q.goto(pathToFileURL(shell).href+route,{timeout:60000});
      assert.equal(await q.evaluate(()=>navigator.onLine),false);
-     assert.equal(await q.evaluate(()=>Court.heroSkin),'dingchuan');
+     assert.equal(await q.evaluate(()=>Court.heroSkin),initial);
      assert(await q.locator('#continueGame').isHidden());
      assert.equal(await q.evaluate(()=>localStorage.getItem(scriptKey)),null);
-     if(id!=='dingchuan'){
+     if(id!==initial){
        await q.click('#welcome [data-c=court]');
        await q.click('#sheet [data-hero-skin="'+id+'"]');
        await q.click('#sheet [data-c=close]');

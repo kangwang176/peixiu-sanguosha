@@ -602,10 +602,10 @@ html:not(.mob-port,.mob-land) #mine .portrait .ribbon{
  gap:0;padding:0 11% 0 1%;
  filter:drop-shadow(0 2px 5px rgba(0,0,0,.72));
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon{
+html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/100% 100% no-repeat!important;
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me) #mine .portrait .ribbon strong{
+html[data-hero-skin="xingyu"]:not(.custom-me) #mine .portrait .ribbon strong{
  text-shadow:
   -1px -1px 0 #1b0633,1px -1px 0 #1b0633,
   -1px 1px 0 #1b0633,1px 1px 0 #1b0633,
@@ -734,7 +734,7 @@ html:is(.mob-port,.mob-land) #mine .portrait .ribbon{
  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
  gap:0;padding:0;
 }
-html:is([data-hero-skin="xingyu"],[data-hero-skin="dingchuan"],[data-hero-skin="canglong"]):not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
+html[data-hero-skin="xingyu"]:not(.custom-me):is(.mob-port,.mob-land) #mine .portrait .ribbon{
  background:var(--olJinFlag) left center/auto 100% no-repeat!important;
 }
 html:is(.mob-port,.mob-land) #mine .portrait .ribbon i{
@@ -1542,7 +1542,7 @@ html.mob-port .phaseribbon,html.mob-land .phaseribbon{padding-left:15px}
  html:not(.mob-land,.mob-port) .desk #handstat .slotpair .slot.filled b{font-size:clamp(9.5px,.84vw,12px);letter-spacing:-.055em}
 }
 
-/* ==================== 11. 裴秀内置双品阶可替换皮肤（经典·地载十六州 / 传说·行舆开秘） ==================== */
+/* ==================== 11. 裴秀内置皮肤选择 ==================== */
 html[data-hero-skin=xingyu]:not(.custom-me) #mine .artbox,
 html[data-hero-skin=xingyu]:not(.custom-me) .art-preview.me{
  background:var(--peixiuXingyu) center 12%/cover no-repeat,#1f1711!important;
@@ -1563,9 +1563,9 @@ html[data-hero-skin=xingyu]:not(.custom-me) #welcome .welcome-art{
  transition:border-color .16s ease,background .16s ease,color .16s ease;
 }
 .studio-gal-link:hover{border-color:#ffe598;color:#2b1604;background:linear-gradient(180deg,#fff2bf,#dca342)}
-.hero-skin-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hero-skin-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .hero-skin-pick button{
- display:flex;align-items:center;gap:10px;text-align:left;padding:6px 10px 6px 6px;
+ display:flex;align-items:center;gap:7px;text-align:left;padding:6px;
  border:1px solid #c9a45c66;border-radius:4px;
  background:linear-gradient(180deg,rgba(255,236,184,.06),rgba(3,12,18,.78));
  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
@@ -1577,7 +1577,7 @@ html[data-hero-skin=xingyu]:not(.custom-me) #welcome .welcome-art{
  box-shadow:0 0 0 1px #c79540,0 0 18px #f5bc4838,inset 0 1px 0 #fff3c455;
 }
 .hero-skin-pick .skin-thumb{
- position:relative;flex:none;width:44px;aspect-ratio:3/4;border-radius:3px;
+ position:relative;flex:none;width:36px;aspect-ratio:3/4;border-radius:3px;
  border:1px solid #d9b66c99;box-shadow:0 2px 6px #000a;
  background:var(--portraits) left top/200.5% 100% no-repeat;
 }
@@ -1607,7 +1607,6 @@ html[data-hero-skin=xingyu]:not(.custom-me) #welcome .welcome-art{
 @media(max-width:560px){
  .hero-skin-pick{grid-template-columns:1fr;gap:6px}
  .hero-skin-pick button{gap:8px;padding:5px 8px 5px 5px}
- .hero-skin-pick .skin-thumb{width:36px}
  .hero-skin-pick b{font-size:13.5px}
  .hero-skin-pick small{font-size:10.5px}
 }

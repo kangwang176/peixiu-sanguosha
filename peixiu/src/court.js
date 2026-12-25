@@ -3,7 +3,7 @@ const Court=(()=>{
  const key='dc-beta-peixiu-studio-v1';
  const themes=[['jade','青山入画','玉青 · 晨光'],['ember','金陵夜宴','朱砂 · 暖灯'],['classic','旧时案几','原版 · 木纹']];
  const heroSkins=SkinCatalog.list.map(s=>[s.id,s.name,s.description]);
- let pref={scene:'jade',heroSkin:'dingchuan',legStatic:false,quiet:false,audio:null},stored=true;
+ let pref={scene:'jade',heroSkin:'buzhang',legStatic:false,quiet:false,audio:null},stored=true;
  const root=document.documentElement;
  function persist(){
   try{localStorage.setItem(key,JSON.stringify(pref));stored=true}catch{stored=false}
@@ -79,6 +79,7 @@ const Court=(()=>{
    if(themes.some(t=>t[0]===v?.scene))pref.scene=v.scene;
    if(v?.heroSkin==='chisu')pref.heroSkin='xingyu';
    else if(heroSkins.some(s=>s[0]===v?.heroSkin))pref.heroSkin=v.heroSkin;
+   else if(v?.heroSkin)pref.heroSkin='default'; // 旧版限定皮只在显示时回退，读取时保留原存档。
    pref.legStatic=v?.legStatic===true;
    pref.quiet=v?.quiet===true;
    if(typeof v?.audio==='boolean')pref.audio=v.audio;

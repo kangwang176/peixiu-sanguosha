@@ -16,11 +16,12 @@ assert.equal(evidence.assets.length,6);
   p.on('pageerror',e=>issues.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))issues.push(r.url().slice(0,80))});
   await p.goto(pathToFileURL(target).href+'#map=1&seed=2524&demo=1&layout=reference');
   await p.click('#startGame');await p.fill('#soldierHp','8');await p.click('#sheet [data-c=start]');
-  await p.waitForFunction(()=>g.phase==='play'&&document.getElementById('dcPortrait')?.dataset.action==='idle');
-  assert.equal(await p.evaluate(()=>Court.heroSkin),'dingchuan');
+  await p.waitForFunction(()=>g.phase==='play');
+  const initial=await p.evaluate(()=>document.documentElement.dataset.channel==='beta'?'buzhang':'default');
+  assert.equal(await p.evaluate(()=>Court.heroSkin),initial);
   for(const id of [...limited,'default','xingyu']){
    const name=faction(id),key=name==='魏'?'olWeiFlag':'olJinFlag';
-   if(id!=='dingchuan')await p.evaluate(x=>Court.setHeroSkin(x),id);
+   await p.evaluate(x=>Court.setHeroSkin(x),id);
    let media=null;
    if(limited.includes(id)){
     const {cuts}=timeline(id);
@@ -56,7 +57,7 @@ assert.equal(evidence.assets.length,6);
    evidence.runs.push({mode,id,media,...info});
    assert(info.me.matches&&info.foe.matches&&info.me.visible&&info.foe.visible);
    assert.deepEqual(info.text,[name,'群'].sort());assert.equal(info.hp,8);
-   if(media)await p.screenshot({path:path.join(out,mode+(id==='dingchuan'?'':'-'+id)+'-factions.jpg'),quality:92});
+   if(media)await p.screenshot({path:path.join(out,mode+'-'+id+'-factions.jpg'),quality:92});
    if(mode==='desktop'){
     for(let [j,sel] of ['#theirs .portrait','#mine'].entries()){
      const r=await p.locator(sel).boundingBox();
