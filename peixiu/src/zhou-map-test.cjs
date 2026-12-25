@@ -80,7 +80,7 @@ const out=process.argv[3];
   }
   console.log('PASS 参考图、旧版简图和原练习图在三种手机尺寸下逐州检查');
   await fit(390,844);await tap('#startGame');await tap('[data-c=start]');await p.waitForFunction(()=>!onCover&&g.initial===2524);
-  await tap('#cards .card');const before=await match(),raw=await save();
+  await tap('#cards .card[aria-label^="♦A 诸葛连弩"]');const before=await match(),raw=await save();
   await tap('.maphead .chop');await check();
   assert.equal(await el('.zhou-name.here').innerText(),'并州');
   await tap('[data-zhou="4"]');await tap('.zhou-actions [data-c=study-map]');

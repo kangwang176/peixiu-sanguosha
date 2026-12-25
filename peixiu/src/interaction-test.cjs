@@ -68,10 +68,15 @@ async function run(browser){
   await page.locator('#sheet [data-c=close]').first().click();
   assert.equal(await page.evaluate(()=>JSON.stringify(g)),beforeStudy,'点击空白路格推演不得移动实战棋子或改变对局');
   console.log('PASS 并州第 8 格直接推演与实战隔离');
-  await page.locator('#cards .card').first().dblclick();
+  const crossbow=page.locator('#cards .card[aria-label^="♦A 诸葛连弩"]');
+  await crossbow.dblclick();
   await phase('jinlan');
   assert.equal(await page.evaluate(()=>g.played),1);
   await cmd('pass').click();
+  // 连弩留在武器栏，另出一张顺手牵羊检查弃牌区的只读提示。
+  await page.locator('#cards .card[aria-label*="顺手牵羊"]').first().dblclick();
+  await phase('play');
+  assert.equal(await page.evaluate(()=>g.played),2);
   const readOnly=async selector=>{
    const tips=await page.locator(selector).evaluateAll(list=>list.map(el=>el.title));
    assert.ok(tips.length&&tips.every(t=>t&&!/单击|双击|上拖/.test(t)),'只读预览不应提示出牌');
@@ -160,30 +165,29 @@ async function run(browser){
   await size(375,667);
   const cdp=await ctx.newCDPSession(page);
   const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y,id:1}]});
-  const first=page.locator('#cards .card').first();
   // 窄屏选择手牌后仍可查看武将，关闭弹窗不应改变选牌状态。
-  await first.tap({position:{x:14,y:32}});
+  await crossbow.tap({position:{x:14,y:32}});
   const bubble=page.locator('#cardtip.show');
-  assert.equal(await bubble.locator('strong').innerText(),'顺手牵羊');
+  assert.equal(await bubble.locator('strong').innerText(),'诸葛连弩');
   await cmd('prompt-info').tap();
   assert.equal(await bubble.count(),0);
-  assert.equal(await page.locator('.prompt-detail .card .name').textContent(),'顺手牵羊');
+  assert.equal(await page.locator('.prompt-detail .card .name').textContent(),'诸葛连弩');
   assert.match(await page.locator('.prompt-path').innerText(),/第\s*24\s*格\s*→\s*第\s*14\s*格[\s\S]*雁门/);
   await page.locator('#sheet .buttons [data-c=close]').tap();
-  assert.equal(await first.getAttribute('aria-pressed'),'true');
+  assert.equal(await crossbow.getAttribute('aria-pressed'),'true');
   await page.locator('#mine .portrait').tap();
   assert.equal(await bubble.count(),0);
   assert.deepEqual(await page.locator('#sheet .skillbox b').allTextContents(),['茂著','尽览','采风']);
   await page.locator('#sheet .voicelist summary').tap();
   assert.equal(await page.locator('#sheet .voicelist[open] p:visible').count(),4);
   await page.locator('#sheet [data-c=close]').first().tap();
-  assert.equal(await first.getAttribute('aria-pressed'),'true');
-  assert.equal(await bubble.locator('strong').innerText(),'顺手牵羊');
-  await first.tap({position:{x:14,y:32}});
+  assert.equal(await crossbow.getAttribute('aria-pressed'),'true');
+  assert.equal(await bubble.locator('strong').innerText(),'诸葛连弩');
+  await crossbow.tap({position:{x:14,y:32}});
   assert.equal(await bubble.count(),0);
   assert.deepEqual(await page.evaluate(()=>[g.phase,g.played,selected.length]),['play',0,0]);
   console.log('PASS 触屏选牌提示、武将技能与台词、弹窗关闭后恢复选牌');
-  const rect=await first.boundingBox();
+  const rect=await crossbow.boundingBox();
   const x=rect.x+18,y=rect.y+rect.height/2;
   await touch('touchStart',x,y);
   await touch('touchMove',x,rect.y-75);

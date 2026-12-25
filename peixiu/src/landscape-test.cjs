@@ -70,7 +70,8 @@ async function run(){
   await p.evaluate(()=>Court.setHeroSkin('xingyu'));
   await p.waitForFunction(()=>Court.heroSkin==='xingyu'&&LiveSkin.ready().rig);
   await tap('#startGame');await tap('#sheet [data-c=start]');
-  await p.waitForFunction(()=>g.phase==='play'&&!CardArt.busy());await p.waitForTimeout(750);
+  // 双轴开卷时地图控件暂时不接收点击。等真实开卷结束再测可触范围。
+  await p.waitForFunction(()=>g.phase==='play'&&!CardArt.busy()&&!document.getElementById('atlas').hasAttribute('data-unroll'));
   const state=()=>p.evaluate(()=>JSON.stringify([g,selected,localStorage.getItem(scriptKey)]));
   const before=await state();
   await audit();
@@ -104,7 +105,7 @@ async function run(){
   failures.push(...await p.evaluate(check,true));
   await tap('.gal-actions [data-c=close]');
   assert.equal(await state(),before);
-  await tap('#cards .card');await p.waitForTimeout(260);
+  await tap('#cards .card[aria-label^="♦A 诸葛连弩"]');await p.waitForTimeout(260);
   assert.equal(await p.locator('#cards .sel').count(),1);
   await tap('[data-c=confirm]');await p.waitForFunction(()=>g.phase==='jinlan');
   const checkpoint=await state();

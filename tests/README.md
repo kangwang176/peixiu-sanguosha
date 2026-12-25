@@ -18,6 +18,7 @@ node tests/rig-cc/test-both-arms.cjs
 node tests/rig-cc/test-lining.cjs
 node tests/rig-water/test.cjs actor
 node tests/rig-water/test-current.cjs
+node tests/rig-water/test-crown.cjs
 node tests/rig-water/test-depth.cjs
 node peixiu/src/crest-test.cjs peixiu/peixiu-dingchuan-beta.html
 node tests/rig-cc/test-browser.cjs

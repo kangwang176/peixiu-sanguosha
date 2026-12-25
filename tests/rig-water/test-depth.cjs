@@ -20,7 +20,7 @@ async function assets(name,reduced){
  if(reduced)install(images,index)
  return images
 }
-async function check(reduced){
+async function check(reduced,over=false){
  const water=read('rig-water/rig.js').replace('return {paint,dispose','return {pose,coil,raw:()=>plane,paint,dispose')
  const actor=read('rig-cc/rig.js').replace('near.palm(c,right)','near.palm(c,right);report(near,right)')
  const palm=board(),scene=board(),near=board(),far=board(),whole=board()
@@ -40,10 +40,10 @@ async function check(reduced){
    for(const c of [palm,near,far,whole])c.clearRect(0,0,800,450)
    scene.clearRect(0,0,1600,900)
    player.paint(scene,f,reduced?.3:1)
-   dragon.coil(far,s,false);dragon.coil(near,s,true)
+   dragon.coil(far,s,false,over);dragon.coil(near,s,true,over)
    if(s.show>=.001&&f>=34){
      whole.globalAlpha=s.show
-     whole.drawImage(dragon.raw(),0,0)
+     whole.drawImage(dragon.raw(),0,450-dragon.raw().height)
    }
    const fg=pixels(near),bg=pixels(far),src=pixels(whole),p=pixels(palm)
    let overlap=0
@@ -60,7 +60,7 @@ async function check(reduced){
      if(fg[4*(Math.round(y)*800+Math.round(x))+3]>180)scrollCount++
    }
  }
- console.log({reduced,samples:frames.length,largest,holes,doubled,scrollCount,palmCount})
+ console.log({reduced,over,samples:frames.length,largest,holes,doubled,scrollCount,palmCount})
  assert(palmCount>100000,'writing hand mask missing')
  assert(largest<.5,'foreground arc cuts across brush or hand')
  assert(scrollCount>=8,'jaw hidden by scroll hand')
@@ -68,4 +68,4 @@ async function check(reduced){
  assert.equal(doubled,0,'two depths visible at the same pixel')
  dragon.dispose();player.dispose()
 }
-;(async()=>{await check(false);await check(true)})().catch(e=>{console.error(e);process.exitCode=1})
+;(async()=>{await check(false);await check(true);await check(true,true)})().catch(e=>{console.error(e);process.exitCode=1})

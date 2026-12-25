@@ -101,8 +101,9 @@ for(const seed of [31,2524,2026]){
  assert.equal(D.map(classic),T.maps[0]);
  classic.hp[0]=small.hp[0]=3;
  const opening=small.hand[0].slice(0,4);
- assert.equal(opening.map(c=>c.s).join(''),'ULDR');
- for(const [i,c] of opening.entries()){
+ assert.equal(opening.map(c=>c.s).join(''),'LRUD');
+ const route=Array.from('ULDR',s=>opening.find(c=>c.s===s));
+ for(const [i,c] of route.entries()){
   for(const g of [small,classic]){D.act(g,'confirm',[c.id]);assert.ok(J.valid(g));assert.equal(g.phase,'play')}
   for(const key of ['hp','pile','bin','hand','table','pool','slash','steps','finished','cities']){
    assert.deepEqual(small[key],classic[key],'并州教学差异 '+key)

@@ -51,7 +51,7 @@ const LimitedRigs=(()=>{
    paint(ctx,frame,pass,q){
     const tip=actor.nib?.(frame);
     const layer=kind=>{
-     ctx.save();water.paint(ctx,frame,kind,q,tip);ctx.restore();
+     ctx.save();water.paint(ctx,frame,kind,q,tip,pass==='front');ctx.restore();
     };
     if(pass!=='front')layer('back');
     if(pass!=='back'){

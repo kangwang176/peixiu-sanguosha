@@ -98,13 +98,15 @@ assert.equal(initial.length,6,'四种起手花色已齐，首轮正常摸两张'
 assert(state().journal.some(e=>e.msg.includes('裴秀摸 2 张')));
 if(els.atlas.innerHTML.includes('自动走图'))click('walkmode');
 assert(els.atlas.innerHTML.includes('询问走图'));
-click('card',initial[0].id);assert(els.atlas.innerHTML.includes('routevec'));
+const route=Array.from('ULDR',s=>initial.find(c=>c.s===s));
+assert(els.command.innerHTML.includes('♦ 诸葛连弩'));
+click('card',route[0].id);assert(els.atlas.innerHTML.includes('routevec'));
 const preview=JSON.stringify(state());
 click('prompt-info');
-assert(els.sheet.innerHTML.includes('顺手牵羊')&&els.sheet.innerHTML.includes('雁门'));
+assert(els.sheet.innerHTML.includes('诸葛连弩')&&els.sheet.innerHTML.includes('雁门'));
 assert.match(els.sheet.innerHTML,/第\s*19\s*格\s*→\s*第\s*4\s*格/);
 click('close');assert.equal(JSON.stringify(state()),preview);
-assert.deepEqual(pressed({els}),[initial[0].id],'收起提示应保留手牌选择');
+assert.deepEqual(pressed({els}),[route[0].id],'收起提示应保留手牌选择');
 document.listeners.change({target:{id:'walk',checked:false}});assert(!els.atlas.innerHTML.includes('routevec'));
 document.listeners.change({target:{id:'walk',checked:true}});click('confirm');
 assert.equal(state().phase,'jinlan');assert.equal(state().steps,0);
@@ -113,7 +115,7 @@ const waiting=JSON.stringify(state());
 click('prompt-info');assert(els.sheet.innerHTML.includes('雁门'));click('close');
 assert.equal(JSON.stringify(state()),waiting,'查看与关闭提示不能代替尽览响应');
 click('confirm');
-for(const c of initial.slice(1,4)){
+for(const c of route.slice(1)){
  click('card',c.id);click('confirm');
  assert.equal(state().phase,'jinlan');assert.equal(state().pending.s,c.s);
  click('confirm')

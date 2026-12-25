@@ -48,6 +48,11 @@ const {chromium} = require('playwright');
 const input = path.resolve(process.argv[2] || path.join(__dirname, '../peixiu-offline.html'));
 const reports = path.resolve(__dirname, '../../reports');
 const errors = [];
+// 教学起手按 ♥♠♦♣ 发牌，并州的走图顺序为北、西、南、东。
+function tutorialRoute({cards}) {
+  assert.deepEqual(cards.slice(0, 4).map(c => c.s+c.t), ['L无中生有','R顺手牵羊','U诸葛连弩','D过河拆桥']);
+  return [2,0,3,1].map(i=>cards[i]);
+}
 
 async function run(browser, url, width, height) {
   const context = await browser.newContext({
@@ -367,7 +372,7 @@ async function run(browser, url, width, height) {
     await click('study-reset');
     assert.equal(await page.locator('.study-cell.current').getAttribute('data-pos'),'24');
     await close();assert.deepEqual(await state(),demo);
-    assert.deepEqual(demo.cards.slice(0, 4).map(c => c.s), ['U', 'L', 'D', 'R']);
+    const [north]=tutorialRoute(demo);
     const mobilePortrait=width<height&&width<=768;
     const metrics = await page.evaluate(port => {
       const outside = ['#theirs .portrait', '#mine .portrait', '#atlas', '#tray', '#command', '#supply',
@@ -418,9 +423,9 @@ async function run(browser, url, width, height) {
       await page.setViewportSize({width,height});
     }
     await close();
-    await pick(demo.cards[0].id);
+    await pick(north.id);
     const tip=page.locator('#cardtip.show');
-    assert.equal(await tip.locator('strong').innerText(),'顺手牵羊');
+    assert.equal(await tip.locator('strong').innerText(),'诸葛连弩');
     assert.match(await tip.locator('.ct-dir').innerText(),/北↑/);
     const tipBox=await tip.boundingBox();
     assert(tipBox&&tipBox.x>=0&&tipBox.x+tipBox.width<=width+1&&tipBox.y>=0);
@@ -433,7 +438,7 @@ async function run(browser, url, width, height) {
       assert.match(await journey.innerText(),/第\s*24\s*格\s*→\s*第\s*14\s*格[\s\S]*雁门/);
     }
     if(width===1366){await page.mouse.move(1,1);await shot('并州走图')}
-    await pick(demo.cards[0].id);
+    await pick(north.id);
     assert.equal(await tip.count(),0,'取消选牌应收起气泡');
     await catalog();
     await click('exchange');
@@ -451,9 +456,9 @@ async function run(browser, url, width, height) {
     assert.deepEqual(await state(), demo);
     console.log('PASS ' + width + '×' + height + ' · 随机局、教学设置、视口、查牌 160 张、采风、恢复及重练');
     if (width === 390 || width === 1366) {
-     for(const [seed,compact] of [[4932,false],[1512,true]]){
+     for(const [seed,compact] of [[4932,false],[2880,true]]){
       const start = await deal(seed, true, compact);
-      for (const card of start.cards.slice(0, 4)) await walkWith(card);
+      for (const card of tutorialRoute(start)) await walkWith(card);
       for (let i = 0; i < 2; ++i) {
         const draw=(await state()).cards.find(c=>c.t==='无中生有');
         if(!i) await walkWith(draw);
@@ -503,7 +508,7 @@ async function run(browser, url, width, height) {
     assert.equal(after.cards.length,equipped.cards.length+1);
     assert.notEqual(after.cards.at(-1).s,'R');
     console.log('PASS '+width+'px · 装备采风及刷新续选');
-    if(width===390)await treasure(20,'兖州',['杀','顺手牵羊'],'泰山','螭纹玉佩');
+    if(width===390)await treasure(8,'兖州',['顺手牵羊','诸葛连弩'],'泰山','螭纹玉佩');
     if(width===1366)await treasure(606,'司州',['过河拆桥'],'温县','虚妄之冕');
     if (width !== 1366) return;
     await deal(409);
@@ -523,7 +528,8 @@ async function run(browser, url, width, height) {
     await enterGame(page);
     await page.waitForFunction(()=>g.reference&&g.demo&&g.initial===2524);
     const tutorial=await state();
-    for (const [i,card] of tutorial.cards.slice(0, 4).entries()) await walkWith(card,i===0);
+    for (const [i,card] of tutorialRoute(tutorial).entries()) await walkWith(card,i===0);
+    assert.equal((await state()).weapon,'诸葛连弩');
     assert.equal((await state()).finished, 1);
     assert.equal((await state()).cities, 4);
     await click('fold');

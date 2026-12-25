@@ -76,7 +76,8 @@ for(const [idx,ref] of cases.entries()){
 const g=D.create({seed:2524,reference:true,demo:true});
 const initial=g.hand[0].slice(0,4);
 assert.equal(g.pos+1,24);
-for(const [j,c] of initial.entries()){
+const route=Array.from('ULDR',s=>initial.find(c=>c.s===s));
+for(const [j,c] of route.entries()){
  const n=T.step(D.map(g),g.pos,g.mask,c.s);
  assert.equal(n.pos+1,[14,12,17,20][j]);
  if(!j)assert.equal(n.path.map(x=>x+1).join(','),'19,14,9,4,9,14');

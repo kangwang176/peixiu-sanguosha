@@ -18,7 +18,8 @@ async function run(browser,id,fp,fixture){
   p.on('pageerror',e=>report.errors.push(e.message.slice(0,160)))
   p.on('request',r=>{const s=r.url().split('#')[0];if(!/^(blob|data):/.test(s)&&s!==url)report.external.push(s.slice(0,140))})
   await ctx.route(/^https?:/,r=>r.abort())
-  await p.goto(url+'#map=1&seed=2524&demo=1&layout=reference')
+  // 18 号教学局首轮摸到 ♠10 杀，出杀后装备 ♦A 连弩可以向北进入雁门。
+  await p.goto(url+'#map=1&seed=18&demo=1&layout=reference')
   const click=sel=>p.locator(sel).first().click()
   const phase=key=>p.waitForFunction(k=>g.phase===k&&Junzheng.valid(g),key)
   const check=()=>p.evaluate(()=>JSON.stringify([g,selected,localStorage.getItem(scriptKey)]))
@@ -60,9 +61,9 @@ async function run(browser,id,fp,fixture){
    await click('#sheet [data-c=close]')
    mark(r,'导入立绘、实际下载、校验内嵌 WebP')
   }
-  for(const i of [16,85]){
-   await click('#cards .card[data-i="'+i+'"]');await click('#command [data-c=confirm]')
-   if(i===16){await p.waitForFunction(()=>g.played===1&&g.top?.t==='杀');await phase('play')}
+  for(const face of ['♠10 杀','♦A 诸葛连弩']){
+   await click('#cards .card[aria-label^="'+face+'"]');await click('#command [data-c=confirm]')
+   if(face==='♠10 杀'){await p.waitForFunction(()=>g.played===1&&g.top?.t==='杀');await phase('play')}
   }
   await phase('jinlan')
   const before=await check()
@@ -74,7 +75,7 @@ async function run(browser,id,fp,fixture){
   assert.equal(await check(),before)
   await click('#command [data-c=confirm]');await phase('play')
   assert.deepEqual(await p.evaluate(()=>[g.steps,g.cities,SealBook.summary().count]),[1,1,1])
-  mark(r,'杀、顺手牵羊、尽览等待中刷新续玩，断点与皮肤一致，后续结算通过')
+  mark(r,'杀、诸葛连弩、尽览等待中刷新续玩，断点与皮肤一致，后续结算通过')
   return r
  }finally{await ctx.close()}
 }

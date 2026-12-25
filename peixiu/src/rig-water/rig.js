@@ -57,6 +57,179 @@ const Foam = (assets,tile)=>{
  }
 }
 
+// Stage coordinates, 800 × 450. The tail curls behind the foreground spray.
+function drawLower(c,assets,s){
+ const img=assets['water-lower.webp'],{t,atk,skill,gust,power}=s
+ if(!img||(!atk&&!skill))return
+ const ramp=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)))
+ const gate=atk?ramp(0,4)*ramp(71,66):ramp(30,36)*ramp(78,71)
+ if(gate<=0)return
+ const tile=assets.drawTile||((ctx,p,...args)=>ctx.drawImage(p,...args))
+ const u=(t+(atk?11:4))/6,k=Math.floor(u),w=u-k
+ const dx=1.6*Math.sin(t*.21)-2*gust,dy=2.1*Math.sin(t*.16)+gust-21*power-15*(1-gate)
+ const a=c.globalAlpha*gate
+ c.save()
+ c.translate(dx,dy)
+ function frame(i,opacity){
+   if(opacity<.001)return
+   c.globalAlpha=a*opacity
+   const y=(i%4)*232
+   if(atk)tile(c,img,600,y,232,168,487+13*gust,337,229,158)
+   tile(c,img,0,y,600,232,82,345,592,216)
+ }
+ frame(k,(1-w)/(1-.9*a*w))
+ frame(k+1,w)
+ c.restore()
+}
+
+// Five sheets of spray leave the roar at staggered intervals.
+// Positions are in the original water plane; x < 0 and y < 0 are intentional.
+function drawLeft(c,assets,s) {
+ const f=s.f;
+ if(f<=207||f>=229)return;
+ const {sin,cos,PI,min,max}=Math,rad=PI/180;
+ // Frame, centre, radii, shear at the crown, coverage. Independent curves
+ // retain the double exposures during the two holds in the source.
+ const pulses=[
+  [[207,290,156,29,49,0,0],[209,258,161,67,79,6,.1],[211,201,164,85,101,5,.2],
+   [212,148,165,92,126,4,.91],[213,111,167,103,131,6,.97],[214,78,167,111,139,6,1],
+   [215,73,167,113,140,6,1],[216,39,166,118,148,7,.97],[217,13,165,121,153,8,.66],
+   [218,-16,165,127,158,7,.29],[219,-45,164,130,163,6,0]],
+  [[210,288,163,42,58,1,0],[212,259,165,71,82,3,.57],[213,224,166,83,94,5,.71],
+   [214,176,166,103,103,6,.83],[215,167,166,105,106,6,.85],[216,113,167,107,122,6,.89],
+   [217,79,168,115,133,7,.64],[218,44,168,120,143,8,.39],[219,9,168,125,153,9,0]],
+  [[212,288,160,45,63,4,0],[214,219,164,89,102,5,.68],[215,211,165,90,102,5,.61],
+   [216,204,165,91,102,5,.6],[217,177,166,97,111,6,.72],[218,143,166,106,126,6,.79],
+   [219,112,167,110,140,6,.59],[220,79,167,117,152,7,.23],[221,44,168,125,163,7,0]],
+  [[214,282,162,54,68,1,0],[216,267,166,73,83,3,.41],[217,243,165,84,96,4,.53],
+   [218,221,166,93,108,5,.68],[219,184,165,108,124,6,.82],[220,141,165,126,150,7,.96],
+   [221,110,167,136,166,8,1],[222,101,167,138,169,8,.92],[223,79,166,144,177,9,.63],
+   [224,53,167,149,189,9,.21],[225,24,166,156,201,9,0]],
+  [[221,288,160,42,59,2,0],[223,256,166,70,80,4,.35],[224,205,166,93,95,4,.72],
+   [225,162,165,103,112,5,.76],[226,122,165,115,131,6,.51],[227,103,165,124,144,6,.31],
+   [228,62,165,133,161,7,.1],[229,27,166,137,172,7,0]]
+ ];
+ for(let k=pulses.length-1;k>=0;k--){
+  const keys=pulses[k];
+  if(f<=keys[0][0]||f>=keys[keys.length-1][0])continue;
+  let i=1;while(keys[i][0]<f)i++;
+  const l=keys[i-1],r=keys[i],u=(f-l[0])/(r[0]-l[0]);
+  const [,cx,cy,rx,ry,shear,alpha]=l.map((v,j)=>v+(r[j]-v)*u);
+  if(alpha<.015)continue;
+  const split=k===0||k===2, tall=k===3||k===4;
+  const tau=(f-210)*.11+.9*k, size=min(1,ry/142);
+  c.save();
+  c.translate(cx,cy);
+  c.globalAlpha*=alpha;
+  function color(stops){
+   const g=c.createLinearGradient(-rx,0,rx,0);
+   for(let j=0;j<stops.length;j++)g.addColorStop(j/(stops.length-1),stops[j]);
+   return g
+  }
+  const crown=color(['#77aada','#82d7e6','#508ec6','#35588d','#83b3da']);
+  const base=color(tall?['#78aedd','#93e8ff','#4466ae','#335a9c','#6493c2']:
+   ['#4067a1','#88bce6','#669ecf','#467ab5','#8fd6ed']);
+  // Sweep a variable-width, forked sheet along each rim. Its light core
+  // shears past the darker lip as the spray travels away from the dragon.
+  function strand(a,b,width,color,opacity,offset=0,twist=0){
+   const n=max(5,Math.ceil((b-a)/2.9));
+   const left=[],right=[];
+   for(let j=0;j<=n;j++){
+    const p=j/n,t=(a+p*(b-a))*rad,x=sin(t),z=-cos(t);
+    const jitter=sin(7*t+tau)+.48*sin(15*t-2.2*tau)+.19*sin(45*t+1.7*tau);
+    const q=(.73+.23*cos(12*t+2*tau)+.16*sin(5*t-.9*tau)+.07*sin(37*t+tau));
+    const e=min(1,p*7,(1-p)*6);
+    const taper=e*(2-e);
+    const w=width*size*taper*q;
+    const radius=offset*size+twist*sin(p*PI)+jitter*(.57+width*.063);
+    const X=x*(rx+radius)-shear*z,Y=z*(ry+radius);
+    left.push([X+x*w,Y+z*w]);right.push([X-x*w,Y-z*w]);
+   }
+   c.save();c.globalAlpha*=opacity;c.fillStyle=color;c.beginPath();
+   for(let j=0;j<=n;j++)c.lineTo(left[j][0],left[j][1]);
+   for(let j=n;j>=0;j--)c.lineTo(right[j][0],right[j][1]);
+   c.closePath();c.fill();c.restore();
+  }
+  const turn=5*sin(.27*f+2*k);
+  const l0=split?-62:-87,l1=split?72:76;
+  const b0=split?103:87,b1=split?269:257;
+  const w=split?4.3:3.7;
+  // Taper both edges instead of cutting a full-width stroke at the frame.
+  for(let j=0;j<2;j++){
+   let a=(j?b0:l0)+turn,b=(j?b1:l1)+turn,ink=j?base:crown;
+   strand(a,b,w*1.87,ink,.16);
+   strand(a,b,w,ink,.77);
+   strand(a+3,b-8,.64,'#a5e8ff',.42,.61*w);
+   strand(a+12,b-1,.53,'#4472ad',.56,-.76*w);
+   // The faint veining comes from the same water texture as the mane.
+   // Keep the texture inside the vector rim; no strip reaches a broken tip.
+   const veil=assets['water-veil.webp'];
+   if(veil&&alpha>.25&&size>.56){
+    for(let n=1;n<15;n++){
+     const t=(a+(b-a)*n/15)*rad,si=sin(t),co=cos(t);
+     const dx=rx*co-shear*si,dy=ry*si;
+     const len=Math.hypot(dx,dy)*(b-a)*rad/15;
+     const offset=1.5*sin(7*t+tau);
+     const height=size*(7+7*cos(5*t+tau)**2+2*cos(11*t));
+     c.save();c.translate((rx+offset)*si+shear*co,-(ry+offset)*co);
+     c.rotate(Math.atan2(dy,dx));
+     c.globalAlpha*=.36*min(1,(alpha-.25)*4)*min(1,n/3,(15-n)/3);
+     c.drawImage(veil,(31*n+47*k)%384,0,64,96,-len*.51,-height*.5,len*1.02,height);
+     c.restore();
+    }
+   }
+  }
+  if(split){
+   strand(-68+turn,-29+turn,1.2,'#9fefff',.82,-3.4,1.2);
+   strand(-62+turn,-40+turn,1.45,'#74cbea',.87,4.4,.68);
+   strand(-52+turn,-15+turn,1.1,'#bcf9ff',.73,1.7);
+   strand(-3+turn,18+turn,2.15,'#4568ab',.9,8,1.2);
+   strand(8+turn,32+turn,1.35,'#507dbe',.83,-4.8);
+   strand(265+turn,287+turn,2.4,'#5480bd',.71,.5);
+   strand(275+turn,284+turn,1.5,'#6f9fd6',.83,4.5);
+   strand(168+turn,193+turn,2.5,'#629fce',.82,6,.85);
+   strand(191+turn,228+turn,1.5,'#a0e1fa',.74,1.6);
+  }else{
+   strand(-105+turn,-63+turn,2.85,'#639acd',.85,1.5);
+   strand(-94+turn,-71+turn,1.35,'#99c9ff',.73,-5,1.2);
+   strand(-29+turn,9+turn,2.9,'#9fe5f0',.67,-1.4);
+   strand(6+turn,49+turn,5.2,'#3e64a4',.84,1.1);
+   strand(16+turn,54+turn,.67,'#77cce0',.58,-3.6);
+   strand(124+turn,176+turn,1.8,'#3e65ad',.78,6,1.2);
+   strand(151+turn,190+turn,3.3,'#385caa',.82,-3.4);
+   strand(202+turn,251+turn,.98,'#b4eafc',.7,1.5);
+  }
+  c.restore();
+ }
+}
+
+// Water that crosses the upper and left edges of the casting plate.
+function drawCastTip(c,assets,s){
+ const img=assets['water-cast-tip.webp']
+ if(!img||!s.skill||s.t<36||s.t>=72)return
+ const tile=assets.drawTile||((ctx,im,...a)=>ctx.drawImage(im,...a))
+ const t=s.t,n=Math.round(t)
+ c.save()
+ if(n<52){
+   const i=n<40?0:n<41?1:n<43?2:n<46?3:n<48?4:n<50?5:6
+   c.globalAlpha*=Math.min(1,(t-36)/2)
+   tile(c,img,i%3*240,240+Math.floor(i/3)*64,240,64,148,-48,240,64)
+   if(n>=39&&n<=47){
+     const j=n<41?0:n<43?1:n<46?2:3
+     tile(c,img,736+j%2*64,240+Math.floor(j/2)*96,64,96,528,-80,64,96)
+   }
+ }else if(n<=56){
+   const i=n===52?0:n<=54?1:n===55?2:3
+   tile(c,img,i%2*432,Math.floor(i/2)*120,432,120,-136,-96,432,120)
+ }else{
+   const i=n===57?0:n<=60?1:n===61?2:n<=63?3:Math.min(8,n-60)
+   c.globalAlpha*=Math.min(1,(72-t)/4)
+   if(t>68)c.translate(-8*(t-68),-1.7*(t-68))
+   tile(c,img,i%5*168,432+Math.floor(i/5)*108,168,108,[358,340,324,282,268,252,235,220,201][i],-92,168,108)
+ }
+ c.restore()
+}
+
 const CCWater=(assets,trackNib)=>{
  const tile=assets.drawTile||((c,img,...args)=>c.drawImage(img,...args))
  const mistLayer=Foam(assets,tile)
@@ -160,18 +333,69 @@ const CCWater=(assets,trackNib)=>{
  const textures=["fx-curve0.webp","fx-curve1.webp","fx-curve2.webp","fx-curve3.webp","fx-curve4.webp","fx-curve5.webp","fx-curve6.webp","fx-curve7.webp"].map(name=>assets[name])
  const live=Array.from({length:69},(_,i)=>109+i).filter(n=>Array.isArray(plates[n]))
  const strike=attackExposures.map(i=>typeof plates[i]==='number'?plates[i]:i)
+ // The table needs another 80 pixels above the original stage. The crown
+ // shares a premultiplied strip with the old arch before the two depth passes.
+ const crests=[180,185,190,191,194,196,198,200,203,204,205,207,211,215,218,221,224,226,228,230,232,235,238,241,244,245,264,274,281,285]
+ function crest(s){
+   if(!s.atk&&!s.skill||!s.show||s.skill&&s.t>=36&&s.t<=68)return
+   const f=s.atk?s.f:s.t<37?252+s.t:245+(s.t-68)*7/40
+   let j=0
+   while(j<crests.length-2&&crests[j+1]<=f)j++
+   // The head changes direction on the cut. Hold the last exposure up to it.
+   const t=crests[j]===204||crests[j]===244||crests[j]===190?0:sat((f-crests[j])/(crests[j+1]-crests[j]))
+   pp.save()
+   pp.globalCompositeOperation='destination-out'
+   pp.globalAlpha=1
+   const seam=pp.createLinearGradient(0,9,0,31)
+   for(const a of [0,.25,.5,.75,1])seam.addColorStop(a,'rgba(0,0,0,'+(1-ease(0,1,a))+')')
+   pp.fillStyle=seam
+   pp.fillRect(92,0,532,32)
+   if(f>=211&&f<=228){
+     const side=pp.createLinearGradient(100,0,129,0)
+     side.addColorStop(0,'#000');side.addColorStop(1,'transparent')
+     pp.fillStyle=side;pp.fillRect(82,0,48,106)
+   }
+   pp.globalCompositeOperation='lighter'
+   const atlas=material('crown'),w=atlas.width/3,h=atlas.height/10
+   for(const i of [j,j+1]){
+     pp.globalAlpha=i===j?1-t:t
+     if(pp.globalAlpha>.001)pp.drawImage(atlas,w*(i%3),h*floor(i/3),w,h,112,-80,512,112)
+   }
+   // The old key includes small patches of blue sky under the near bend.
+   // Feather across the tangent to keep the purple filaments on the rim.
+   if(f>=205&&f<232){
+     pp.globalCompositeOperation='destination-out'
+     pp.globalAlpha=ease(232,228,f)
+     function dry(x,y,r){
+       const g=pp.createRadialGradient(x,y,.68*r,x,y,r)
+       g.addColorStop(0,'#000');g.addColorStop(1,'transparent')
+       pp.fillStyle=g;pp.fillRect(x-r,y-r,2*r,2*r)
+     }
+     dry(269,39,25);dry(281,29,22);dry(433,16,12)
+     if(f>=221&&f<=227){dry(393,46,16);dry(407,42,11)}
+   }
+   pp.restore()
+ }
  let plane,pp,stamp=-1
- function buildLayer(c,s){
-   if(stamp===s.f&&plane)return
-   if(!plane){
-     if(typeof OffscreenCanvas!=='undefined')plane=new OffscreenCanvas(800,450)
-     else if(typeof document!=='undefined'){
-       plane=document.createElement('canvas');plane.width=800;plane.height=450
-     }else plane=new c.canvas.constructor(800,450)
+ function buffer(c,w,h){
+   if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h)
+   if(typeof document==='undefined')return new c.canvas.constructor(w,h)
+   const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv
+ }
+ function buildLayer(c,s,over=false){
+   const pad=over?80:0,height=450+pad
+   if(stamp===s.f&&plane?.height===height)return
+   if(!plane||plane.height!==height){
+     plane=buffer(c,800,height)
      pp=plane.getContext('2d')
+     pp.translate(0,pad)
    }
    stamp=s.f
-   pp.clearRect(0,0,800,450)
+   pp.clearRect(0,-pad,800,height)
+   assemble(s)
+   if(over)crest(s)
+ }
+ function assemble(s){
    // Interpolation is in premultiplied alpha. Thin edges do not double up
    // at sub-frame times, even against a light sky.
    pp.globalCompositeOperation='lighter'
@@ -223,32 +447,40 @@ const CCWater=(assets,trackNib)=>{
      else if(t>68)expose(90+(t-68)*19/40)
    }
  }
- function coil(c,s,front){
+ function coil(c,s,front,over=false){
    if(s.show<.001||s.f<34)return
-   buildLayer(c,s)
+   buildLayer(c,s,over)
    // Partition a single exposure. The rear arch passes behind the brush
    // and hair, the low coil crosses the robe, and the charging head must
    // stay in front of the scroll. During the lift the tip of the brush
    // extends much farther to the right than the fingers.
    const f=s.f,opening=f<43,side=f>=43&&f<66,near=f>=66&&f<70
    const charging=f>=205&&f<245
-   const x=opening?340:side?550:near?370:charging?374:441
-   const y=opening?144:side||near?214:146
-   const high=f>=196&&f<205?465:x
+   let x=opening?340:side?550:near?370:charging?374:441
+   let y=opening?144:side||near?214:146
+   let high=f>=196&&f<205?465:x,bend=52
+   if(over&&(s.atk||s.skill)){
+     // At fractional table zoom, two half-covered clip edges leave a dark
+     // hairline through the crest. Share an exact device pixel boundary.
+     const m=c.getTransform()
+     const edge=(v,k,d)=>(Math.round(v*k+d)-d)/k
+     x=edge(x,m.a,m.e);high=edge(high,m.a,m.e)
+     y=edge(y,m.d,m.f);bend=edge(bend,m.d,m.f)
+   }
    c.save()
    c.globalAlpha*=s.show
    c.beginPath()
-   if(front)c.rect(-2,-2,804,454)
-   c.moveTo(-1,-1);c.lineTo(high,-1);c.lineTo(high,52)
-   c.lineTo(x,52);c.lineTo(x,y);c.lineTo(-1,y);c.closePath()
+   if(front)c.rect(-2,-82,804,534)
+   c.moveTo(-1,-81);c.lineTo(high,-81);c.lineTo(high,bend)
+   c.lineTo(x,bend);c.lineTo(x,y);c.lineTo(-1,y);c.closePath()
    c.clip('evenodd')
-   c.drawImage(plane,0,0,800,450)
+   c.drawImage(plane,0,450-plane.height)
    c.restore()
  }
 
 // Offsets in 800x450 stage coordinates, registered to the existing bank
 // (including its own motion) and the moment the visible ankle meets foam.
-function contactBank(c,s,rear=false){
+function contactBank(c,s,rear=false,over=false){
  const {f,early}=s
  const z=early?track(f,[[0,0],[11,0],[14,14],[16,16],[19,19],[21,15],[24,24],[26,28],[29,50],[32,69],[35,67],[39,46],[41,54],[45,65],[48,58],[53,48],[57,48],[60,50],[64,64],[68,65]]):
    track(f,[[68,16],[78,19],[90,12],[100,13],[109,20],[122,24],[135,29],[143,25],[156,17],[168,14],[180,12],[186,13],[189,18],[193,37],[196,43],[202,32],[209,23],[214,26],[220,23],[228,17],[236,24],[241,30],[244,23],[248,14],[252,12],[266,16],[280,23],[295,29],[306,29],[314,32],[320,29],[328,23],[341,15],[352,13],[360,12]])
@@ -259,13 +491,29 @@ function contactBank(c,s,rear=false){
  [252,3],[273,3],[290,1],[298,4],[307,8],[315,8],[323,4],[339,2],[360,3]])
  c.save()
  c.transform(1,slope,0,1,0,z-lift-slope*(early?370:404))
- if(rear)bank(c,s)
+ if(rear)bank(c,s,over)
  else mistLayer(c,s,2)
  c.restore()
 }
 
- function bank(c,s){
+ // Remove the stretched apron of the gallery background on the table.
+ // The isolated spray and returning tail have their own moving silhouettes.
+ let shore
+ function bank(c,s,over){
    const {time,phase,gust,f,q,early,flow}=s
+   const exposed=over&&(s.atk||s.skill)
+   if(exposed&&!shore){
+     const w=tide.width,h=tide.height
+     shore=buffer(c,w,h)
+     const mask=shore.getContext('2d')
+     mask.drawImage(tide,0,0)
+     mask.globalCompositeOperation='destination-out'
+     for(const p of [[0,0,.20*w,0],[.89*w,0,.62*w,0],[0,.89*h,0,.64*h]]){
+       const g=mask.createLinearGradient(...p)
+       g.addColorStop(0,'#000');g.addColorStop(1,'transparent')
+       mask.fillStyle=g;mask.fillRect(0,0,w,h)
+     }
+   }
    const dx=sin(phase)*7-8*gust,dy=4*cos(phase)+10*gust-5-6*s.power+(early?track(f,[[0,256],[14,108],[24,46],[29,71],[38,95],[45,18],[53,44],[66,80],[69,62]]):0)
    c.save()
    c.translate(dx,dy)
@@ -276,7 +524,7 @@ function contactBank(c,s,rear=false){
    for(let x=-18;x<818;x+=22){
      const h=liftAt(x)-(early?11:6),slope=(liftAt(x+22)-liftAt(x))/22
      c.save();c.transform(1,slope,0,1,0,h-slope*x)
-     c.drawImage(tide,(x+18)*tide.width/836,0,22.7*tide.width/836,tide.height,x,202,22.7,317.3)
+     c.drawImage(exposed?shore:tide,(x+18)*tide.width/836,0,22.7*tide.width/836,tide.height,x,202,22.7,317.3)
      c.restore()
    }
    // Crest spray rides above the ankles, occluding the heel at contact.
@@ -340,11 +588,12 @@ function contactBank(c,s,rear=false){
  // The dilating front has a dark outer bank and two sharper light rims.
  // Each surge opens from a small wet ring then rips apart twice. Graduated
  // speeds keep the leading wall of air ahead of the later curls of water.
- function roar(c,s){
+ function roar(c,s,over){
    const {t,head}=s
    if(t<22||t>56)return
    const x=head.x-48,y=head.y+49
-   for(let i=0;i<5;i++){
+   if(over)drawLeft(c,assets,s)
+   else for(let i=0;i<5;i++){
      const v=t-[23.8,28.3,30,35.8,39.9][i]
      const u=v/21
      if(u<0||u>1)continue
@@ -410,7 +659,30 @@ function contactBank(c,s,rear=false){
  }
  // From the dry cut in the original action. A broad bloom sits behind the
  // shoulders, while only the fast leading wave passes across the sleeves.
- function cast(c,s,front,nib){
+ let droplets,dropFrame=-1
+ function castArt(c,tick,over){
+   if(!over)return poseTile(c,casting,tick,464,238,5,0,0,580,297)
+   // Feather the two edges where the spray crosses the old camera. Both
+   // sides of the brush sample the same exposure and the same matte.
+   if(dropFrame!==Math.round(tick)){
+     droplets??=buffer(c,580,297)
+     const d=droplets.getContext('2d')
+     d.clearRect(0,0,580,297)
+     poseTile(d,casting,tick,464,238,5,0,0,580,297)
+     d.save();d.globalCompositeOperation='destination-out'
+     for(const coords of [[0,0,0,10],[0,0,10,0]]){
+       const g=d.createLinearGradient(...coords)
+       g.addColorStop(0,'#000');g.addColorStop(1,'transparent')
+       d.fillStyle=g;d.fillRect(0,0,580,297)
+     }
+     const cap=d.createRadialGradient(285,-18,28,285,-18,52)
+     cap.addColorStop(0,'#000');cap.addColorStop(1,'transparent')
+     d.fillStyle=cap;d.fillRect(232,0,106,36)
+     d.restore();dropFrame=Math.round(tick)
+   }
+   c.drawImage(droplets,0,0)
+ }
+ function cast(c,s,front,nib,over){
    const {t}=s
    if(t<32||t>79)return
    const [x,y]=nib&&nib.length===2?[nib[0]*.5,nib[1]*.5]:[235,42]
@@ -436,7 +708,7 @@ function contactBank(c,s,rear=false){
      }
      if(art>0){
        c.globalAlpha=art
-       poseTile(c,casting,tick,464,238,5,0,0,580,297)
+       castArt(c,tick,over)
      }
      c.restore()
      return
@@ -458,7 +730,7 @@ function contactBank(c,s,rear=false){
      c.lineTo(358,72);c.quadraticCurveTo(389,101,437,96);c.lineTo(520,107);c.lineTo(543,174)
      c.lineTo(316,114);c.lineTo(242,127);c.lineTo(0,128);c.closePath();c.clip()
      c.globalAlpha=release
-     poseTile(c,casting,tick,464,238,5,0,0,580,297)
+     castArt(c,tick,over)
      c.restore()
      const lead=450-548*ease(47,54,t),end=550-592*ease(53,61,t)
      c.save();c.globalCompositeOperation='screen'
@@ -524,19 +796,20 @@ function contactBank(c,s,rear=false){
    c.drawImage(impact,-473,-140,800,450)
    c.restore()
  }
- function paint(c,frame,pass,quality=1,nib){
+ function paint(c,frame,pass,quality=1,nib,over=false){
    const s=last&&last.f===frame&&last.q===quality?last:(last=pose(frame,quality))
    c.save();c.scale(2,2)
    if(pass==='back')valley(c,s)
    if(pass==='rear'){
-     contactBank(c,s,true);if(!s.early){c.save();c.globalCompositeOperation='screen';glow(c,394+6*sin(s.phase),351+21*s.gust,214,93,.19,-.19);c.restore()}
-     petalsLayer(c,s,false);coil(c,s,false)
-     if(s.skill)cast(c,s,false,nib)
+     contactBank(c,s,true,over);if(!s.early){c.save();c.globalCompositeOperation='screen';glow(c,394+6*sin(s.phase),351+21*s.gust,214,93,.19,-.19);c.restore()}
+     petalsLayer(c,s,false);coil(c,s,false,over)
+     if(s.skill)cast(c,s,false,nib,over)
    }
    if(pass==='front'){
      petalsLayer(c,s,true)
-     coil(c,s,true)
+     coil(c,s,true,over)
      contactBank(c,s)
+     if(over)drawLower(c,assets,s)
      // Fine mist at the ankle and in the bend beneath the brush.
      c.save();c.globalCompositeOperation="screen"
 
@@ -546,12 +819,15 @@ function contactBank(c,s,rear=false){
        glow(c,634,328,208,94,.17*s.show,.6)
      }
      c.restore()
-     if(s.atk)roar(c,s)
-     if(s.skill)cast(c,s,true,nib)
+     if(s.atk)roar(c,s,over)
+     if(s.skill){
+       cast(c,s,true,nib,over)
+       if(over)drawCastTip(c,assets,s)
+     }
      if(s.atk||s.skill)trace(c,s,nib)
      flash(c,frame)
    }
    c.restore()
  }
- return {paint,dispose(){last=null;plane=pp=null;stamp=-1}}
+ return {paint,dispose(){last=null;droplets=shore=plane=pp=null;dropFrame=stamp=-1}}
 }

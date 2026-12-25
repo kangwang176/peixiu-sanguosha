@@ -80,7 +80,7 @@ test('开局、教学发牌、序列化与异常牌号',()=>{
   for (const demo of [false,true]) {
     const g=D.create({demo,seed:42,start:0}); check(g);
     const copy=JSON.parse(JSON.stringify(g)); check(copy);
-    if (demo) assert.deepEqual(names(copy.hand[0].slice(0,4)),['顺手牵羊','无中生有','过河拆桥','杀']);
+    if (demo) assert.deepEqual(Array.from(copy.hand[0].slice(0,4),c=>c.s+c.t),['L无中生有','R顺手牵羊','U诸葛连弩','D过河拆桥']);
     const original=copy.pile[0];
     copy.pile[0]=copy.hand[0][0]; assert.equal(J.valid(copy),false);
     copy.pile[0]={...original,r:0}; assert.equal(J.valid(copy),false);

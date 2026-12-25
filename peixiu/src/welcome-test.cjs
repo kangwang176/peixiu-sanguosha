@@ -55,7 +55,7 @@ async function run(){
   await ensureHit(p.locator('#startGame'));
   await setup();await ensureHit(p.locator('.cover-setup [data-c=start]'));await act('start');
   await p.waitForFunction(()=>!onCover&&g.initial===2524);
-  const id=await p.evaluate(()=>g.hand[0][0].id);
+  const id=await p.evaluate(()=>g.hand[0].find(c=>c.s==='U'&&c.t==='诸葛连弩').id);
   const hand=p.locator('#cards [data-i="'+id+'"]');
   await hand.tap();assert.deepEqual(await p.evaluate(()=>selected),[id]);
   const chosen=await current();
@@ -101,7 +101,7 @@ async function run(){
   const cdp=await q.context().newCDPSession(q);
   const sendTouch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y,id:1}]});
   async function dragUp(right,cancel){
-   const r=await q.locator('#cards .card').first().boundingBox();
+   const r=await q.locator('#cards .card[aria-label^="♦A 诸葛连弩"]').boundingBox();
    const x=r.x+r.width/2,y=right?r.y+16:r.y+r.height-16;
    await sendTouch('touchStart',x,y);
    await sendTouch('touchMove',right?r.x+r.width+75:r.x-75,y);

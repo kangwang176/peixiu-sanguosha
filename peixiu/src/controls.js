@@ -35,15 +35,18 @@ function renderCommand(){
  switch(g.phase){
   case 'play':{
    const a=predicted(),t=convert&&playable?'杀':pc?.t;
+   // 旧教学存档仍可能拿着方块顺手牵羊。按实际手牌提示并州的第一步。
+   const opener=g.demo&&!pc&&!convert&&g.round===1&&g.played===0&&g.m===0&&g.finished===0&&!g.swapped&&!g.drunk
+    &&g.hand[0].find(card=>card.s==='U'&&['诸葛连弩','顺手牵羊'].includes(card.t));
    title=pc?suit[pc.s]+' '+t:g.drunk?'酒效生效':'出牌阶段';
    if(c&&whySel){
     blockedCard=true;
     msg=`${whySel} · ${info[c.t]}`;
     compactMsg=whySel;
    }else{
-    msg=pc?(a?`结算后可向${dir[pc.s]}${a.path.length?'行进':'（已到边界）'}${a.taken.length?'，途经 '+a.taken.map(i=>D.map(g).cities[i].name).join('、'):''} · `:'')+info[t]:(convert?'选择一张黑色牌当杀使用。':g.drunk?'本回合下一张杀伤害加一。':g.demo&&g.round===1&&g.played===0&&g.m===0&&g.finished===0&&!g.swapped?'选 ♦ 顺手牵羊，双击/上拖或点「确定」向北走到雁门。':'请选择一张卡牌（支持双击或上拖直接出牌）');
+    msg=pc?(a?`结算后可向${dir[pc.s]}${a.path.length?'行进':'（已到边界）'}${a.taken.length?'，途经 '+a.taken.map(i=>D.map(g).cities[i].name).join('、'):''} · `:'')+info[t]:(convert?'选择一张黑色牌当杀使用。':g.drunk?'本回合下一张杀伤害加一。':opener?`选 ♦ ${opener.t}，双击/上拖或点「确定」向北走到雁门。`:'请选择一张卡牌（支持双击或上拖直接出牌）');
     if(a)compactMsg=shortRoute(pc.s,a);
-    else if(g.demo&&!pc&&!convert&&g.round===1&&g.played===0&&g.m===0&&g.finished===0&&!g.swapped&&!g.drunk)compactMsg='选 ♦ 顺手牵羊，点「确定」前往雁门';
+    else if(opener)compactMsg=`选 ♦ ${opener.t}，点「确定」前往雁门`;
    }
    ops=btn('confirm','确定','primary',!playable)+btn('clear','取消','',!c&&!convert)+btn('end','结束','endturn')+
     btn('sort','整理手牌','arrange',false,'aria-keyshortcuts="S" title="切换类型与花色排序（S）"');break}

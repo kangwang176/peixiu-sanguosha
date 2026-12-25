@@ -125,7 +125,7 @@ test('开局、随机种子、缺花色补齐',()=>{
   assert.equal(g.hand[1].length,4);
   assert.equal(g.hp.join(','),'4,4');
   assert.equal(g.round,1);assert.equal(g.pool[0].name,'并州');
-  assert.equal(g.hand[0].slice(0,4).map(c=>c.s).join(''),'ULDR');
+  assert.equal(g.hand[0].slice(0,4).map(c=>c.s).join(''),'LRUD');
   assert.equal(JSON.stringify(g),JSON.stringify(start()));
   let max=0;
   for(let seed=1;seed<=100;seed++){
@@ -169,15 +169,16 @@ test('尽览开关、沿途收集、转向、连续开图、采风刷新',()=>{
   act(g,'exchange');act(g,'confirm',[g.hand[0][4].id]);
   g.hp[0]=3;
   const next=g.order[0];
-  card(g,'U顺手牵羊');assert.equal(g.pos,4);assert.equal(g.hand[0].length,7);
+  card(g,'U诸葛连弩');assert.equal(g.pos,4);assert.equal(g.hand[0].length,6);
+  assert.equal(g.equip[0].武器.t,'诸葛连弩');
   card(g,'L无中生有');assert.equal(g.pos,0);
   card(g,'D过河拆桥');assert.equal(g.trail.join(),'0,7,14,21,28,21,14');
-  assert.ok(g.swapped);card(g,'R杀');
+  assert.ok(g.swapped);card(g,'R顺手牵羊');
   assert.equal(g.finished,1);assert.equal(g.cities,4);assert.equal(g.steps,4);
   assert.equal(g.round,1);assert.equal(g.m,next);assert.equal(g.pool.length,6);
   assert.equal(g.pos,T.maps[next].start);assert.equal(g.mask,0);
   assert.equal(g.hp[0],4);assert.equal(suits(g),4);assert.equal(g.swapped,false);
-  assert.equal(g.slash,1);
+  assert.equal(g.slash,0);
   act(g,'exchange');expectPhase(g,'exchange');act(g,'cancel');
   act(g,'end');if(g.phase==='discard')act(g,'confirm',ids(g,g.hand[0].length-D.handLimit(g,0)));
   assert.equal(g.offers.length,3);

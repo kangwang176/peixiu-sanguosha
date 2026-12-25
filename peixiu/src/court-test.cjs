@@ -36,7 +36,7 @@ async function run(){
   }
   await p.fill('#soldierHp','4');await click('#sheet [data-c=start]');
   await p.waitForTimeout(600);
-  await click('#cards .card');await click('#command [data-c=confirm]');
+  await click('#cards .card[aria-label^="♦A 诸葛连弩"]');await click('#command [data-c=confirm]');
   await p.waitForFunction(()=>g.phase==='jinlan');
   assert.equal(await p.evaluate(()=>SealBook.summary().count),0);
   const marks=await p.evaluate(()=>{

@@ -307,7 +307,7 @@ const Duel=(()=>{
   const g={seed,compact:compact||reference,...(reference?{reference:true}:{}),...(aiMode==='standard'?{aiMode:'standard'}:{}),initial:seed,requestedMap:idx,round:0,hp:[4,soldierHp],maxHp:[4,soldierHp],crown:false,nextId:Junzheng.cards.length,hand:[[],[]],bin:[],table:[],equip:[{},{}],judge:[[],[]],chain:[false,false],journal:[],phase:'play',turn:0,buff:null,won:null,finished:0,cities:0,steps:0,demo,top:null,freeNext:null,eastSea:null,qinzhou:false,xuzhou:false,endStep:false};
   g.start=idx<0?Math.floor(rng(g)*16):idx;g.order=shuffle(g,Terrain.maps.map((_,i)=>i).filter(i=>i!==g.start));g.pile=deck(g);
   if(demo){
-   for(const [s,t] of [['U','顺手牵羊'],['L','无中生有'],['D','过河拆桥'],['R','杀']])find(g,0,1,c=>c.s===s&&c.t===t);
+   for(const [s,t] of [['L','无中生有'],['R','顺手牵羊'],['U','诸葛连弩'],['D','过河拆桥']])find(g,0,1,c=>c.s===s&&c.t===t);
    find(g,1,1,c=>c.t==='杀');
    if(soldierHp>=2)find(g,1,1,c=>c.t==='闪');
    if(soldierHp>2)find(g,1,Math.min(soldierHp-2,2),c=>c.t!=='无懈可击');

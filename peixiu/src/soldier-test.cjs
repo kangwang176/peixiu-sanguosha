@@ -22,7 +22,8 @@ function checkStarts(){
    check(state.hp[0]===4&&D.maxHp(state,0)===4&&state.phase==='play'&&state.turn===0,'裴秀起局错误');
    if(demo){
     check(state.hand[1][0].t==='杀'&&(n===1||state.hand[1][1].t==='闪'),'士兵教学牌不符');
-    check(state.hand[0].slice(0,5).map(c=>c.t).join()==='顺手牵羊,无中生有,过河拆桥,杀,闪','裴秀教学起手与首摸不符');
+    check(state.hand[0].slice(0,4).map(c=>c.s+c.t).join()==='L无中生有,R顺手牵羊,U诸葛连弩,D过河拆桥','裴秀教学手牌的顺序、花色或牌名不符');
+    check(state.hand[0].length===6&&state.hand[0][4].t==='闪','裴秀教学首摸不符');
    }
    const ids=savedZones(state).flat().map(c=>c.id).sort((a,b)=>a-b);
    check(ids.length===160&&ids.every((id,i)=>id===i),'实体编号缺失或重复');

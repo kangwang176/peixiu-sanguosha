@@ -104,12 +104,32 @@ function lamp(c,pieces,t,f,enter,bob){
  bloom(c,1278,322,42,37,'#ffdd8c',.11+.066*sin(6*t));
  c.restore();c.restore()
 }
+// Track the shore independently from the nearer hull. The anchor is the
+// corner of the colonnade, (788,252) in the rest view. The first two knots
+// allow for the missing area on the far left of the wide-angle source.
+const bankKeys=[
+ [0,.848,.882,811,171.9],[4,.853,.906,809.9,172.2],[8,.863,.935,806.5,177.1],
+ [12,.881,.968,802.5,186],[16,.909,.990,798.6,196.3],[20,.939,1.015,794.4,207],
+ [24,.972,1.040,790.2,217.2],[28,1.002,1.069,786.7,225.6],[32,1.031,1.093,784,231.6],
+ [40,1.079,1.126,781.3,241.3],[44,1.099,1.138,781.1,246.6],[52,1.131,1.155,782.3,256.8],
+ [60,1.154,1.165,785.1,264.7],[68,1.171,1.173,788.1,267.1],[72,1.177,1.176,789.7,265],
+ [76,1.178,1.177,791,261.4],[80,1.160,1.158,791.3,257.5],[84,1.125,1.123,790.9,254.9],
+ [92,1.043,1.042,789.2,252.5],[96,1.014,1.013,788.4,252.2],[100,1,1,788,252]
+];
+function bankCamera(c,f){
+ const [s,y]=Glide.camera(f),[sx,sy,tx,ty]=Glide.curve(bankKeys,f);
+ const tilt=1-smooth(f/70);
+ c.translate(720+(tx-720)/s,405+(ty-y)/s);
+ c.transform(sx/s,-.005*tilt/s,-.009*tilt/s,sy/s,0,0);
+ c.translate(-788,-252)
+}
 function draw(c,f,img,entrance=false,fx=true){
  const scene=img['lake-valley.webp'],boat=img['lake-boat.webp'],pieces=img['lake-pieces.webp'];
  const t=(entrance?f-100:f)*turn/281;
  const bob=4.2*sin(2*t-.22)+2.6*sin(5*t+.3);
  c.save();
- water(c,scene,t,fx);
+ c.save();if(entrance)bankCamera(c,f);
+ water(c,scene,t,fx);c.restore();
  c.save();c.translate(480,411+bob);c.rotate(.006*sin(2*t)+.002*cos(5*t));
  c.translate(-480,-411);
  c.drawImage(boat,44,236);

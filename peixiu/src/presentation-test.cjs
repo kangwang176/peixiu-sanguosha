@@ -102,7 +102,7 @@ async function run(){
   await page.locator('.tabs [data-i="0"]').click();
   assert.equal(await page.evaluate(()=>navigator.onLine),false);
   await click('new');await audit('开局');await click('replay');
-  await page.keyboard.press('1');
+  await page.keyboard.press('3'); // ♦ 诸葛连弩，向北
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.c),'confirm','键盘选牌后回车应执行确认');
   await audit('选牌');
   const before=await page.evaluate(()=>JSON.stringify([g,selected,plan]));
@@ -112,7 +112,7 @@ async function run(){
   await esc();
   assert.equal(await page.evaluate(()=>JSON.stringify([g,selected,plan])),before);
   await page.keyboard.press('Escape');
-  await click('rules');await esc();await page.keyboard.press('1');await page.keyboard.press('Enter');
+  await click('rules');await esc();await page.keyboard.press('3');await page.keyboard.press('Enter');
   await page.waitForFunction(()=>g.phase==='jinlan');
   assert.equal(await page.evaluate(()=>g.initial),2524);
   assert(await page.locator('#walk').isDisabled());
@@ -130,7 +130,7 @@ async function run(){
   }
   await audit('牌表');
   await esc();await click('pass');assert.equal(await page.evaluate(()=>g.pos),23);
-  await deal(6);await click('hint');await page.keyboard.press('1');
+  await deal(6);await click('hint');await page.keyboard.press('3');
   assert.match(await page.locator('.message').innerText(),/无解|无法走完/,'青州向北不能走完，需提醒');
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
   console.log('PASS '+channel+' '+browser.version()+' 断网，'+sizes.length+' 个尺寸 × 5 个场景，选牌气泡、键盘焦点、尽览断点、路线预警与宝物查牌');

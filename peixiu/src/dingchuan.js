@@ -139,9 +139,10 @@ const Dingchuan=(()=>{
    const punch=cc?(hit?curve(16,26,32,57):curve(34,49,60,90)):(hit?curve(20,40,48,79):curve(40,69,85,124));
    amount=curve(0,cc?14:19,len-(hit?19:26),len-1);
    if(cc){
-    // Raise the brush and head above the rim without losing the belt line
-    // behind the surf. Animate the camera independently of the limb lengths.
-    return {cx:757+27*rise+74*punch,top:31+72*rise+87*punch,height:636-25*rise-18*punch,amount};
+    // Hold room for the right whiskers while the coil is visible. The cast
+    // comes back in towards the brush as the coil dissolves into droplets.
+    const arc=curve(0,11,hit?60:93,len-1)*(hit?1:1-curve(31,45,60,74));
+    return {cx:757+294*arc+17*punch,top:31+59*rise+45*punch,height:636+318*arc+12*rise,amount};
    }
    zoom+=.15*rise+.12*punch;
    dx=7*rise+14*punch;
@@ -163,26 +164,29 @@ const Dingchuan=(()=>{
    document.body.append(canvas);
   }
   const e=p.edge,{canvas,trim:c}=e;
-  const height=box.height,scale=height/450;
-  const left=box.left+box.width*.5-575*scale,top=box.bottom-640*scale;
+  const height=box.height,scale=height/450,cc=p.skin==='canglong';
+  // Let the expanding rings and the cast droplets finish beyond the old
+  // stage. Grow only up and left, keeping the portrait and badges anchored.
+  const W=cc?1000:832,H=cc?732:640,cx=W-257;
+  const left=box.left+box.width*.5-cx*scale,top=box.bottom-H*scale;
   const badge=skinBounds(document.querySelector('#mine .handpill'));
   const title=skinBounds(p.v.closest('.portrait')?.querySelector('.ribbon'));
   const geometry=[left,top,scale,density,box.width,badge?.left,badge?.top,badge?.width,title?.bottom].join(',');
   if(e.geometry===geometry)return e;
   e.geometry=geometry;
-  size(canvas,832*scale*density,640*scale*density);size(c.canvas,canvas.width,canvas.height);
-  Object.assign(canvas.style,{left:left+'px',top:top+'px',width:832*scale+'px',height:640*scale+'px'});
+  size(canvas,W*scale*density,H*scale*density);size(c.canvas,canvas.width,canvas.height);
+  Object.assign(canvas.style,{left:left+'px',top:top+'px',width:W*scale+'px',height:H*scale+'px'});
   e.x=(box.left-left)*density;e.y=(box.top-top)*density;
-  const w=box.width/scale,x=575-w/2,y=190,h=450;
+  const w=box.width/scale,x=cx-w/2,y=H-450,h=450;
   const lip=title?Math.max(9,(title.bottom-top)/scale-y+4):9;
   // Only the pixels crossing the border should cover the frame and ribbon.
   c.resetTransform();c.clearRect(0,0,canvas.width,canvas.height);
-  c.scale(canvas.width/832,canvas.height/640);
+  c.scale(canvas.width/W,canvas.height/H);
   const across=c.createLinearGradient(x,y,x+w,y),down=c.createLinearGradient(x,y+lip,x,y+lip+22);
   for(const [k,a] of [[0,0],[.08,1],[.92,1],[1,0]])across.addColorStop(k,'rgba(0,0,0,'+a+')');
   c.fillStyle=across;c.fillRect(x,y,w,h);
   down.addColorStop(0,'transparent');down.addColorStop(1,'#000');
-  c.globalCompositeOperation='destination-in';c.fillStyle=down;c.fillRect(0,0,832,640);
+  c.globalCompositeOperation='destination-in';c.fillStyle=down;c.fillRect(0,0,W,H);
   c.globalCompositeOperation='source-over';
   if(badge?.width){
    const bx=(badge.left+badge.width*.5-left)/scale,by=(badge.top+badge.height*.5-top)/scale;
@@ -193,9 +197,9 @@ const Dingchuan=(()=>{
   }
   // Soften the outside limit of the available artwork.
   c.globalCompositeOperation='source-over';
-  for(const [dx,dy,a,b] of [[1,0,0,135],[0,1,0,50],[0,-1,-640,-462],[-1,0,-832,-797]]){
+  for(const [dx,dy,a,b] of [[1,0,0,cc?89:135],[0,1,0,50],[0,-1,-H,(cc?128:178)-H],[-1,0,-W,35-W]]){
    const g=c.createLinearGradient(a*dx,a*dy,b*dx,b*dy);
-   g.addColorStop(0,'#000');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,0,832,640);
+   g.addColorStop(0,'#000');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,0,W,H);
   }
   return e;
  }
@@ -206,6 +210,7 @@ const Dingchuan=(()=>{
   const q=v.height/cam.height;
   const ox=v.width*.5-cam.cx*q,oy=-cam.top*q;
   c.setTransform(q,0,0,q,ox,oy);
+  if(p.skin==='canglong'&&cam.top+cam.height>900)c.scale(1,(cam.top+cam.height)/900);
   model.paint(c,frame,'back',q);
   c.resetTransform();
   const paintActor=(ctx,x,y)=>{

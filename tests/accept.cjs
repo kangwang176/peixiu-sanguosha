@@ -10,6 +10,8 @@ assert(!(control&&release),'旧版对照与正式版验收不可同时指定');
 const target=path.resolve(args.find(k=>!k.startsWith('--'))||path.resolve(__dirname,'../peixiu/',release?'peixiu-offline.html':'peixiu-dingchuan-beta.html'));
 const local=release?'':'dc-beta-',otherChannel=release?'dc-beta-':'';
 const url=pathToFileURL(target).href;
+// 旧版对照沿用原种子。新版 18 号教学局首轮摸到 ♠10 杀，再用无中补牌以保留弃牌场景。
+const seed=control?2524:18;
 const tmp=path.resolve(__dirname,'.tmp'),out=path.resolve(__dirname,control?'control':args.includes('--parallel')?'parallel':'results',release?'release':'.');
 for(const f of [tmp,out])fs.mkdirSync(f,{recursive:true});
 for(const k of ['TMP','TEMP','TMPDIR'])process.env[k]=tmp;
@@ -87,7 +89,7 @@ async function exercise(browser,device,width,height,skin){
      const open=IDBFactory.prototype.open;
      IDBFactory.prototype.open=function(name,...rest){window.__betaDb.push(name);return open.call(this,name,...rest)};
    },control?null:protect);
-   await page.goto(url+'#map=1&seed=2524&demo=1&layout=reference');
+   await page.goto(url+'#map=1&seed='+seed+'&demo=1&layout=reference');
    assert.equal(await page.evaluate(()=>navigator.onLine),false);
    await page.locator('#startGame').waitFor();
    assert(await page.locator('#continueGame').isHidden());
@@ -116,7 +118,7 @@ async function exercise(browser,device,width,height,skin){
    assert.equal(await active(),skin);mark('鉴赏换装和旧皮可用');
    await watch();await click('#startGame');await click('#sheet [data-c=start]');
    await phase('play');await page.waitForFunction(()=>!CardArt.busy());
-   assert.equal(await page.evaluate(()=>g.initial),2524);
+   assert.equal(await page.evaluate(()=>g.initial),seed);
    assert.equal(await page.locator('#cards .card').count(),6);
    if(animations){
     assert.deepEqual(await calls(),[['entrance']]);
@@ -125,12 +127,20 @@ async function exercise(browser,device,width,height,skin){
    }
    await shot('table');
    const cardPlay=async id=>{await click(card(id));assert(await page.locator(confirm).isEnabled());await click(confirm)};
-   await cardPlay(16);
+   const {slash,draw,north,flash}=await page.evaluate(()=>({
+     slash:g.hand[0].find(c=>c.t==='杀').id,
+     draw:g.hand[0].find(c=>c.t==='无中生有').id,
+     north:g.hand[0].slice(0,4).find(c=>c.s==='U').id,
+     flash:g.hand[0].find(c=>c.t==='闪').id
+   }));
+   await cardPlay(slash);
    await page.waitForFunction(()=>g.played===1&&g.top?.t==='杀');
    if(animations)await animations.battle('attack','杀');
    assert.deepEqual(await calls(),[['attack','杀']]);
-   await phase('play');await cardPlay(85);await phase('jinlan');
-   assert.equal((await calls()).length,1,'未确认走图时顺手牵羊不触发技能');
+   await phase('play');
+   if(!control){await cardPlay(draw);await phase('play')}
+   await cardPlay(north);await phase('jinlan');
+   assert.equal((await calls()).length,1,'未确认走图时出牌不触发技能');
    if(animations)await animations.notBurst();
    const checkpoint=await state();
    await page.reload();await page.locator('#continueGame').waitFor();
@@ -144,11 +154,11 @@ async function exercise(browser,device,width,height,skin){
    assert.deepEqual(await calls(),[],'尽览走图不触发限定皮技能动画');
    if(animations)await animations.notBurst();
    await click('#skills [data-c=exchange]');await phase('exchange');
-   await click(card(129));await click('#command [data-c=cancel]');await phase('play');
+   await click(card(flash));await click('#command [data-c=cancel]');await phase('play');
    assert.deepEqual(await calls(),[],'取消采风不播放技能动画');
    assert.equal(await page.evaluate(()=>!!g.swapped),false);
    await click('#skills [data-c=exchange]');await phase('exchange');
-   await click(card(129));await click(confirm);await phase('play');
+   await click(card(flash));await click(confirm);await phase('play');
    assert(await page.evaluate(()=>g.swapped));
    assert.deepEqual(await calls(),[['skill','采风']],'确认采风只触发一次技能动画');
    if(animations)await animations.battle('skill','采风');
